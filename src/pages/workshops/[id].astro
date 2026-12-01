@@ -25,7 +25,7 @@ const isUpcoming = !!end && end.valueOf() >= today().valueOf();
       </div>
       <aside class="side">
         <div class="card">
-          <span class={isUpcoming ? 'chip' : 'chip chip-gold'}>{isUpcoming ? 'Upcoming' : 'Past workshop'}</span>
+          <span class={isUpcoming ? 'chip c-orange' : 'chip'}>{isUpcoming ? 'Upcoming' : 'Past workshop'}</span>
           <dl class="facts" style="margin-top: 18px">
             <div><dt>Grades</dt><dd>{d.grades}</dd></div>
             {d.startDate && <div><dt>Dates</dt><dd>{dateRange(d.startDate, d.endDate)}</dd></div>}
@@ -36,7 +36,7 @@ const isUpcoming = !!end && end.valueOf() >= today().valueOf();
           </dl>
           {isUpcoming && d.registerUrl && (
             <>
-              <a class="btn btn-gold" style="width: 100%" href={d.registerUrl}>Register on Zeffy</a>
+              <a class="btn btn-ink" style="width: 100%" href={d.registerUrl}>Register on Zeffy</a>
               <p style="font-size: 13px; color: var(--subtle); margin: 12px 0 0">Zeffy is free for nonprofits. The tip it suggests at checkout is optional and can be set to $0.</p>
             </>
           )}

@@ -12,6 +12,6 @@ const details = [w.grades && `Grades ${w.grades}`, dateRange(w.startDate, w.endD
     <h3><a href={`/workshops/${workshop.id}/`}>{w.title}</a></h3>
     <p>{details}</p>
   </div>
-  {showRegister && w.registerUrl && <a class="btn btn-gold" href={w.registerUrl}>Register<span class="sr-only"> for {w.title}</span></a>}
+  {showRegister && w.registerUrl && <a class="btn btn-ink" href={w.registerUrl}>Register<span class="sr-only"> for {w.title}</span></a>}
 </div>
 <style>.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }</style>

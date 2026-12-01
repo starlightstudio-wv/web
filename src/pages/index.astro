@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import PostCard from '../components/PostCard.astro';
 import WorkshopRow from '../components/WorkshopRow.astro';
-import { getNews, getWorkshops, getProjects, dateRange } from '../lib/content';
+import { getNews, getWorkshops, getProjects, getResources, dateRange } from '../lib/content';
 import site from '../data/site.json';
 
 const news = (await getNews()).slice(0, 3);
@@ -11,28 +11,23 @@ const { upcoming, past } = await getWorkshops();
 const next = upcoming[0];
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
+const games = (await getResources()).filter((r) => r.data.type === 'Game').slice(0, 3);
 ---
 <Base>
   <section class="hero">
-    <svg class="stars" aria-hidden="true">
-      <circle cx="8%" cy="20%" r="1.5" fill="#fff" opacity="0.6" /><circle cx="22%" cy="70%" r="1" fill="#fff" opacity="0.5" />
-      <circle cx="38%" cy="12%" r="1.2" fill="#fff" opacity="0.5" /><circle cx="64%" cy="30%" r="1.6" fill="#F2B33D" opacity="0.8" />
-      <circle cx="78%" cy="76%" r="1.2" fill="#fff" opacity="0.5" /><circle cx="90%" cy="18%" r="1.4" fill="#fff" opacity="0.6" />
-      <circle cx="52%" cy="86%" r="1" fill="#fff" opacity="0.4" />
-    </svg>
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <p class="eyebrow">{site.location}</p>
         <h1>{site.tagline}</h1>
         <p class="lead">{site.intro}</p>
         <div class="btn-row">
-          <a class="btn btn-gold" href="/workshops/">See workshops</a>
-          <a class="btn btn-ghost" href="/resources/">Explore resources</a>
+          <a class="btn btn-ink" href="/workshops/">See workshops</a>
+          <a class="btn btn-outline" href="/resources/">Explore resources</a>
         </div>
       </div>
       {next && (
         <div class="feature-card">
-          <span class="chip">Upcoming · Grades {next.data.grades}</span>
+          <span class="chip c-orange">Upcoming · Grades {next.data.grades}</span>
           <h2>{next.data.title}</h2>
           <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{next.data.summary}</p>
           <dl class="facts">
@@ -49,20 +44,20 @@ const featured = projects.find((p) => p.data.featured) ?? projects[0];
 
   <section class="wrap section" aria-label="What we do">
     <div class="tiles">
-      <a class="card tile" href="/workshops/">
-        <span style="color: var(--teal)"><Icon name="calendar" /></span>
+      <a class="card tile t-orange" href="/workshops/">
+        <span class="ico"><Icon name="calendar" /></span>
         <h3>Workshops</h3>
         <p>Five-week, hands-on sessions in local elementary schools, led by licensed teachers.</p>
         <span class="more">Upcoming &amp; past →</span>
       </a>
-      <a class="card tile" href="/resources/">
-        <span style="color: var(--teal)"><Icon name="book" /></span>
+      <a class="card tile t-blue" href="/resources/">
+        <span class="ico"><Icon name="book" /></span>
         <h3>Resources &amp; games</h3>
         <p>Free lessons, review guides and games, searchable by subject and grade.</p>
         <span class="more">Browse the catalog →</span>
       </a>
-      <a class="card tile" href="/projects/">
-        <span style="color: var(--teal)"><Icon name="wave" /></span>
+      <a class="card tile t-green" href="/projects/">
+        <span class="ico"><Icon name="wave" /></span>
         <h3>Community projects</h3>
         <p>Real science instruments and builds the community can follow and use.</p>
         <span class="more">See projects →</span>
@@ -74,18 +69,18 @@ const featured = projects.find((p) => p.data.featured) ?? projects[0];
     <section class="wrap section" style="padding-top: 0">
       <div class="panel">
         <div>
-          <p class="eyebrow">Featured project</p>
+          <p class="eyebrow" style="color: var(--green-text)">Featured project</p>
           <h2>{featured.data.title}</h2>
           <p>{featured.data.summary}</p>
           <div class="btn-row">
             <a class="btn btn-ink" href={`/projects/${featured.id}/`}>Learn more</a>
-            <a class="btn" style="color: var(--ink)" href="/projects/">All projects →</a>
+            <a class="btn btn-outline" href="/projects/">All projects →</a>
           </div>
         </div>
         {featured.data.image ? (
           <img src={featured.data.image} alt="" />
         ) : (
-          <div style="background: var(--ink); border-radius: 16px; padding: 32px; color: var(--gold); display: flex; align-items: center; justify-content: center; min-height: 220px">
+          <div style="background: var(--green-tint); border-radius: 16px; padding: 32px; color: var(--green-text); display: flex; align-items: center; justify-content: center; min-height: 220px">
             <Icon name="wave" size={96} />
           </div>
         )}
@@ -115,20 +110,37 @@ const featured = projects.find((p) => p.data.featured) ?? projects[0];
     </div>
   </section>
 
+  {games.length > 0 && (
+    <section class="wrap section" style="padding-top: 0">
+      <div class="arcade">
+        <div>
+          <img class="logo" src="/brand/arcade-logo-white.png" alt="Starlight Studio Arcade" width="360" height="90" />
+          <p>Games and lessons from Starlight Studio, free to play in your browser.</p>
+          <a class="btn btn-ghost" href="/resources/?type=Game">Browse the arcade</a>
+        </div>
+        <ul class="arcade-list">
+          {games.map((g) => (
+            <li><a href={g.data.url}><span>{g.data.title}<small>{g.data.summary}</small></span><span aria-hidden="true">→</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
   <section class="wrap section" style="padding-top: 0; padding-bottom: 80px">
     <div class="support">
       <div>
         <h2>Help more kids learn by doing</h2>
         <p>Your support helps expand workshops to more schools and grades, and build a permanent community center and maker space near Shepherdstown.</p>
         <div class="btn-row">
-          <a class="btn btn-gold" href="/donate/">Donate</a>
-          <a class="btn btn-ghost" href={site.shopUrl}>Visit the shop</a>
+          <a class="btn btn-donate" href="/donate/">Donate</a>
+          <a class="btn btn-outline" href={site.shopUrl}>Visit the shop</a>
         </div>
       </div>
       {site.newsletterUrl && (
         <div>
-          <p style="margin: 0 0 12px"><strong style="color: #fff">Get workshop and news updates</strong><br />About once a month.</p>
-          <a class="btn btn-ghost" href={site.newsletterUrl}>Sign up for the newsletter</a>
+          <p style="margin: 0 0 12px"><strong style="color: var(--ink)">Get workshop and news updates</strong><br />About once a month.</p>
+          <a class="btn btn-ink" href={site.newsletterUrl}>Sign up for the newsletter</a>
         </div>
       )}
     </div>

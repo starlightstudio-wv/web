@@ -1,6 +1,5 @@
 ---
 import '../styles/global.css';
-import Star from '../components/Star.astro';
 import site from '../data/site.json';
 
 interface Props { title?: string; description?: string; image?: string }
@@ -24,7 +23,8 @@ const year = new Date().getFullYear();
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
@@ -32,14 +32,15 @@ const year = new Date().getFullYear();
   <body>
     <a class="skip" href="#main">Skip to content</a>
     {site.announcement && <div class="announcement">{site.announcement}</div>}
+    <div class="stripe" aria-hidden="true"></div>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/"><Star /> starlight studio</a>
+        <a class="brand" href="/"><img src="/brand/starlight-studio-logo.png" alt="Starlight Studio home" width="191" height="64" /></a>
         <nav class="nav" aria-label="Main">
           {nav.map((n) => (
             <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
-          <a class="btn btn-gold" href="/donate/">Donate</a>
+          <a class="btn btn-donate" href="/donate/">Donate</a>
         </nav>
       </div>
     </header>
