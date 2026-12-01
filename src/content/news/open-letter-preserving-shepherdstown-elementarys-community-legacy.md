@@ -2,7 +2,10 @@
 title: "Open Letter: Preserving Shepherdstown Elementary’s Community Legacy"
 date: 2026-01-16
 category: Community
-summary: A proposal to keep part of the old Shepherdstown Elementary site, including Donley Grove and the Town Run woods, in community use.
+summary: >-
+  A proposal to keep part of the old Shepherdstown Elementary site, including
+  Donley Grove and the Town Run woods, in community use.
+draft: true
 ---
 <!-- Interim text. Replace with the original letter from the WordPress export. -->
 
