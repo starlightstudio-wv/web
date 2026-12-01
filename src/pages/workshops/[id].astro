@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { dateRange, today } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const all = await getCollection('workshops', ({ data }) => !data.draft);
+  return all.map((w) => ({ params: { id: w.id }, props: { w } }));
+}
+const { w } = Astro.props;
+const { Content } = await render(w);
+const d = w.data;
+const end = d.endDate ?? d.startDate;
+const isUpcoming = !!end && end.valueOf() >= today().valueOf();
+---
+<Base title={d.title} description={d.summary} image={d.image}>
+  <section class="wrap section">
+    <a class="back" href="/workshops/">← All workshops</a>
+    <div class="two-col">
+      <div class="main">
+        <h1 style="font-size: clamp(34px, 5vw, 48px); margin-bottom: 14px">{d.title}</h1>
+        <p class="lead" style="margin-top: 0">{d.summary}</p>
+        {d.image && <img class="article-hero" src={d.image} alt="" />}
+        <div class="prose"><Content /></div>
+      </div>
+      <aside class="side">
+        <div class="card">
+          <span class={isUpcoming ? 'chip' : 'chip chip-gold'}>{isUpcoming ? 'Upcoming' : 'Past workshop'}</span>
+          <dl class="facts" style="margin-top: 18px">
+            <div><dt>Grades</dt><dd>{d.grades}</dd></div>
+            {d.startDate && <div><dt>Dates</dt><dd>{dateRange(d.startDate, d.endDate)}</dd></div>}
+            {d.schedule && <div><dt>When</dt><dd>{d.schedule}</dd></div>}
+            {d.location && <div><dt>Where</dt><dd>{d.location}</dd></div>}
+            {d.instructors && <div><dt>Instructors</dt><dd>{d.instructors}</dd></div>}
+            {d.price && <div><dt>Cost</dt><dd>{d.price}</dd></div>}
+          </dl>
+          {isUpcoming && d.registerUrl && (
+            <>
+              <a class="btn btn-gold" style="width: 100%" href={d.registerUrl}>Register on Zeffy</a>
+              <p style="font-size: 13px; color: var(--subtle); margin: 12px 0 0">Zeffy is free for nonprofits. The tip it suggests at checkout is optional and can be set to $0.</p>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>

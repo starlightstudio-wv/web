@@ -1,0 +1,257 @@
+# Pages CMS configuration: defines the forms editors see at https://app.pagescms.org
+# Docs: https://pagescms.org/docs/
+
+media:
+  input: public/media
+  output: /media
+  categories: [image, document]
+
+content:
+  - name: news
+    label: News & stories
+    type: collection
+    path: src/content/news
+    filename: '{primary}.md'
+    create:
+      label: New post
+    view:
+      fields: [title, category, date, draft]
+      primary: title
+      sort: [date, title]
+      search: [title, summary]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: date
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: category
+        type: select
+        required: true
+        options:
+          values: [Fundraiser, Launch, Community, Stories]
+      - name: summary
+        type: text
+        required: true
+        description: One or two sentences. Shown on cards and in search results.
+      - name: image
+        type: image
+        description: Optional photo shown at the top of the post and on its card.
+      - name: draft
+        type: boolean
+        default: false
+        description: Drafts are saved but not shown on the website.
+      - name: body
+        type: rich-text
+
+  - name: workshops
+    label: Workshops
+    type: collection
+    path: src/content/workshops
+    filename: '{primary}.md'
+    create:
+      label: New workshop
+    view:
+      fields: [title, grades, startDate, endDate]
+      primary: title
+      sort: [startDate, title]
+      default:
+        sort: startDate
+        order: desc
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: summary
+        type: text
+        required: true
+        description: One sentence about what students will do.
+      - name: grades
+        type: string
+        required: true
+        description: For example 3–5 or K–2
+      - name: startDate
+        label: First session
+        type: date
+        default: ''
+        options:
+          format: yyyy-MM-dd
+        description: The workshop shows as Upcoming until the last session, then moves to Past on its own.
+      - name: endDate
+        label: Last session
+        type: date
+        default: ''
+        options:
+          format: yyyy-MM-dd
+      - name: schedule
+        type: string
+        description: 'For example: Mondays, 3:30–4:30 pm (no class Nov 23)'
+      - name: location
+        type: string
+      - name: instructors
+        type: string
+      - name: price
+        type: string
+        description: 'For example: $50 per student'
+      - name: registerUrl
+        label: Zeffy registration link
+        type: string
+      - name: image
+        type: image
+      - name: draft
+        type: boolean
+        default: false
+      - name: body
+        label: Description
+        type: rich-text
+
+  - name: resources
+    label: Resources & games
+    type: collection
+    path: src/content/resources
+    filename: '{primary}.md'
+    create:
+      label: New resource
+    view:
+      fields: [title, type, subject, grades]
+      primary: title
+      sort: [title, type]
+      search: [title, subject, summary]
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: type
+        type: select
+        required: true
+        options:
+          values: [Lesson, Game, Tool]
+      - name: subject
+        type: string
+        required: true
+        description: 'For example: Physics, Earth Science, Art. Use the same spelling each time so filters group them.'
+      - name: grades
+        label: Grade level
+        type: select
+        required: true
+        options:
+          values: [K–5, 6–8, 9–12, College, All ages]
+      - name: summary
+        type: text
+        required: true
+      - name: url
+        label: Link
+        type: string
+        required: true
+        description: Where the Open / Play button goes. A page on this site (like /learn/my-file.html) or a full web address.
+      - name: buttonLabel
+        label: Button text
+        type: string
+        description: Optional. Defaults to Open (or Play for games).
+      - name: image
+        type: image
+      - name: featured
+        type: boolean
+        default: false
+        description: Featured resources are listed first.
+      - name: draft
+        type: boolean
+        default: false
+
+  - name: projects
+    label: Projects
+    type: collection
+    path: src/content/projects
+    filename: '{primary}.md'
+    create:
+      label: New project
+    view:
+      fields: [title, status, featured, draft]
+      primary: title
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: status
+        type: select
+        required: true
+        options:
+          values: [Active, In progress, Planned, Completed]
+      - name: summary
+        type: text
+        required: true
+      - name: image
+        type: image
+      - name: featured
+        type: boolean
+        default: false
+        description: The featured project appears on the homepage.
+      - name: order
+        type: number
+        default: 10
+        description: Lower numbers are listed first.
+      - name: draft
+        type: boolean
+        default: false
+      - name: body
+        type: rich-text
+
+  - name: about
+    label: About page
+    type: file
+    path: src/pages/about.md
+    fields:
+      - name: layout
+        type: string
+        hidden: true
+        default: ../layouts/Page.astro
+      - name: title
+        type: string
+        required: true
+      - name: summary
+        type: text
+      - name: body
+        type: rich-text
+
+  - name: settings
+    label: Site settings
+    type: file
+    path: src/data/site.json
+    fields:
+      - name: announcement
+        type: string
+        description: Optional banner shown at the top of every page. Leave empty to hide it.
+      - name: tagline
+        label: Homepage headline
+        type: string
+      - name: intro
+        label: Homepage intro
+        type: text
+      - name: location
+        type: string
+      - name: contactEmail
+        label: Contact email
+        type: string
+      - name: shopUrl
+        label: Shop link (Zeffy)
+        type: string
+      - name: donateFormEmbedUrl
+        label: Donation form embed link (Zeffy)
+        type: string
+      - name: newsletterUrl
+        label: Newsletter signup link
+        type: string
+        description: Optional. When set, a signup button appears on the homepage.
+      - name: facebook
+        type: string
+      - name: instagram
+        type: string
+      - name: name
+        type: string
+        hidden: true

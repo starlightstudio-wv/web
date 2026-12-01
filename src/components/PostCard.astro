@@ -1,0 +1,11 @@
+---
+import { longDate } from '../lib/content';
+const { post } = Astro.props;
+const { title, date, category, summary, image } = post.data;
+---
+<article class="post" data-cat={category}>
+  {image && <img src={image} alt="" loading="lazy" />}
+  <p class="meta"><strong>{category}</strong> · <time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time></p>
+  <h3><a href={`/news/${post.id}/`}>{title}</a></h3>
+  <p>{summary}</p>
+</article>

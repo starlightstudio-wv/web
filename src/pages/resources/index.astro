@@ -1,0 +1,109 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import ResourceCard from '../../components/ResourceCard.astro';
+import { getResources } from '../../lib/content';
+
+const resources = await getResources();
+const uniq = (xs: string[]) => [...new Set(xs)];
+const types = uniq(resources.map((r) => r.data.type));
+const subjects = uniq(resources.map((r) => r.data.subject)).sort();
+const gradeOrder = ['K–5', '6–8', '9–12', 'College', 'All ages'];
+const grades = gradeOrder.filter((g) => resources.some((r) => r.data.grades === g));
+const groups = [
+  { key: 'type', label: 'Type', options: types },
+  { key: 'subject', label: 'Subject', options: subjects },
+  { key: 'grades', label: 'Grade level', options: grades },
+];
+---
+<Base title="Resources" description="Free lessons, review guides, games and tools from Starlight Studio.">
+  <section class="page-hero">
+    <div class="wrap">
+      <h1>Resources</h1>
+      <p class="lead">Free lessons, review guides, games and tools from Starlight Studio. Use them in class, at home, or anywhere curiosity strikes.</p>
+      <label class="search">
+        <Icon name="search" size={20} />
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search resources</span>
+        <input id="res-search" type="search" placeholder="Search by title, subject or topic" autocomplete="off" />
+      </label>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="catalog">
+      <div class="filters">
+        {groups.map((g) => (
+          <fieldset>
+            <legend>{g.label}</legend>
+            <div class="pills" data-group={g.key}>
+              <button type="button" class="pill" aria-pressed="true" data-value="">All</button>
+              {g.options.map((o) => <button type="button" class="pill" aria-pressed="false" data-value={o}>{o}</button>)}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <div class="catalog-results">
+        <div class="results-bar">
+          <p style="margin: 0; color: var(--muted)" aria-live="polite">Showing <strong id="res-count">{resources.length}</strong> of {resources.length} resources</p>
+          <button type="button" class="linkish" id="res-reset">Clear filters</button>
+        </div>
+        <div class="grid" id="res-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))">
+          {resources.map((r) => <ResourceCard resource={r} />)}
+        </div>
+        <div class="empty" id="res-empty" hidden>
+          <p style="margin: 0 0 8px; font-weight: 600; color: var(--ink)">No resources match those filters yet.</p>
+          <p style="margin: 0">Try another subject or grade, or clear the filters.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const state: Record<string, string> = { type: '', subject: '', grades: '', q: '' };
+  const cards = [...document.querySelectorAll<HTMLElement>('.res-card')];
+  const count = document.getElementById('res-count')!;
+  const empty = document.getElementById('res-empty')!;
+  const search = document.getElementById('res-search') as HTMLInputElement;
+
+  // Allow links like /resources/?type=Game
+  const params = new URLSearchParams(location.search);
+  for (const k of ['type', 'subject', 'grades']) if (params.get(k)) state[k] = params.get(k)!;
+  if (params.get('q')) { state.q = params.get('q')!; search.value = state.q; }
+
+  function apply() {
+    let shown = 0;
+    const q = state.q.trim().toLowerCase();
+    for (const c of cards) {
+      const ok = (!state.type || c.dataset.type === state.type)
+        && (!state.subject || c.dataset.subject === state.subject)
+        && (!state.grades || c.dataset.grades === state.grades)
+        && (!q || (c.dataset.search ?? '').includes(q));
+      c.hidden = !ok;
+      if (ok) shown++;
+    }
+    count.textContent = String(shown);
+    empty.hidden = shown > 0;
+    document.querySelectorAll<HTMLElement>('.pills').forEach((group) => {
+      group.querySelectorAll<HTMLButtonElement>('.pill').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.value === state[group.dataset.group!]));
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.pills').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.pill');
+      if (!b) return;
+      state[group.dataset.group!] = b.dataset.value ?? '';
+      apply();
+    });
+  });
+  search.addEventListener('input', () => { state.q = search.value; apply(); });
+  document.getElementById('res-reset')!.addEventListener('click', () => {
+    Object.assign(state, { type: '', subject: '', grades: '', q: '' });
+    search.value = '';
+    apply();
+  });
+  apply();
+</script>

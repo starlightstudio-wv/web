@@ -1,0 +1,17 @@
+---
+import { dateRange, monthShort, dayNum } from '../lib/content';
+const { workshop, showRegister = true } = Astro.props;
+const w = workshop.data;
+const details = [w.grades && `Grades ${w.grades}`, dateRange(w.startDate, w.endDate), w.location, w.price].filter(Boolean).join(' · ');
+---
+<div class="card row-card">
+  {w.startDate && (
+    <div class="date" aria-hidden="true"><small>{monthShort(w.startDate)}</small><b>{dayNum(w.startDate)}</b></div>
+  )}
+  <div class="body">
+    <h3><a href={`/workshops/${workshop.id}/`}>{w.title}</a></h3>
+    <p>{details}</p>
+  </div>
+  {showRegister && w.registerUrl && <a class="btn btn-gold" href={w.registerUrl}>Register<span class="sr-only"> for {w.title}</span></a>}
+</div>
+<style>.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }</style>

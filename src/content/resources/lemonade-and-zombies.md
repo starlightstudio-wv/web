@@ -1,0 +1,10 @@
+---
+title: Lemonade and Zombies
+type: Game
+subject: Strategy
+grades: All ages
+summary: Part tycoon, part tower defense. Sell lemonade by day to earn money, then defend your stand at night with lemon-powered defenses.
+url: /arcade/lemonade-zombies-app/
+buttonLabel: Play in browser
+featured: true
+---

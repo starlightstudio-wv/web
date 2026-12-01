@@ -1,0 +1,69 @@
+---
+import '../styles/global.css';
+import Star from '../components/Star.astro';
+import site from '../data/site.json';
+
+interface Props { title?: string; description?: string; image?: string }
+const { title, description = site.intro, image } = Astro.props;
+const fullTitle = title ? `${title} · Starlight Studio` : 'Starlight Studio · Learning by doing';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/workshops/', label: 'Workshops' },
+  { href: '/resources/', label: 'Resources' },
+  { href: '/projects/', label: 'Projects' },
+  { href: '/news/', label: 'News' },
+  { href: '/about/', label: 'About' },
+];
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {site.announcement && <div class="announcement">{site.announcement}</div>}
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"><Star /> starlight studio</a>
+        <nav class="nav" aria-label="Main">
+          {nav.map((n) => (
+            <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
+          ))}
+          <a class="btn btn-gold" href="/donate/">Donate</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="col" style="flex: 1 1 360px">
+          <strong>starlight studio</strong>
+          <span>A program of the Groff Family Foundation, a 501(c)(3) non-profit, in the Eastern Panhandle of West Virginia.</span>
+          <span>© {year} Groff Family Foundation</span>
+        </div>
+        <div class="col">
+          <a href="/about/">About &amp; board</a>
+          {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}
+          <a href={site.shopUrl}>Shop</a>
+          <a href="/donate/">Donate</a>
+        </div>
+        <div class="col">
+          <a href={site.facebook}>Facebook</a>
+          <a href={site.instagram}>Instagram</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

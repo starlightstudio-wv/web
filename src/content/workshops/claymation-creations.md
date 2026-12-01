@@ -1,0 +1,7 @@
+---
+title: "Claymation Creations: Bringing Stories to Life"
+summary: Build clay characters and sets, shoot simple stop-motion scenes, and put them together into a short animated film.
+grades: "3–5"
+---
+
+Over five weeks, students design clay characters and sets, learn the basics of stop-motion animation, and combine their scenes into a short animated film. No experience is required; the focus is on storytelling and teamwork.

@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorkshopRow from '../../components/WorkshopRow.astro';
+import { getWorkshops } from '../../lib/content';
+
+const { upcoming, past } = await getWorkshops();
+---
+<Base title="Workshops" description="Hands-on STEAM workshops for K-5 students in local schools.">
+  <section class="page-hero">
+    <div class="wrap">
+      <h1>Workshops</h1>
+      <p class="lead">Five-week, hands-on sessions in local elementary schools, led by licensed K-12 teachers. Registration and payment are handled through Zeffy, which is free for nonprofits. The tip Zeffy suggests at checkout is optional and can be set to $0.</p>
+    </div>
+  </section>
+  <section class="wrap section">
+    <h2 style="font-size: 30px; margin-bottom: 18px">Upcoming</h2>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      {upcoming.length > 0
+        ? upcoming.map((w) => <WorkshopRow workshop={w} />)
+        : <div class="empty">No workshops are scheduled right now. Follow us on Facebook or Instagram to hear about the next one.</div>}
+    </div>
+    {past.length > 0 && (
+      <>
+        <h2 style="font-size: 30px; margin: 48px 0 18px">Past workshops</h2>
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          {past.map((w) => <WorkshopRow workshop={w} showRegister={false} />)}
+        </div>
+      </>
+    )}
+  </section>
+</Base>

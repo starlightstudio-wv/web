@@ -1,0 +1,68 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+// Each collection matches one form in Pages CMS (see .pages.yml).
+// Images are paths under public/media, e.g. "/media/pumpkins.jpg".
+
+const news = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/news' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    category: z.enum(['Fundraiser', 'Launch', 'Community', 'Stories']),
+    summary: z.string(),
+    image: z.string().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+const workshops = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/workshops' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    grades: z.string(),
+    // Leave dates empty for workshops you don't have dates for; they are listed as past.
+    startDate: z.coerce.date().optional(),
+    endDate: z.coerce.date().optional(),
+    schedule: z.string().optional(),
+    location: z.string().optional(),
+    instructors: z.string().optional(),
+    price: z.string().optional(),
+    registerUrl: z.string().optional(),
+    image: z.string().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+const resources = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/resources' }),
+  schema: z.object({
+    title: z.string(),
+    type: z.enum(['Lesson', 'Game', 'Tool']),
+    subject: z.string(),
+    grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
+    summary: z.string(),
+    url: z.string(),
+    buttonLabel: z.string().optional(),
+    image: z.string().optional(),
+    featured: z.boolean().default(false),
+    draft: z.boolean().default(false),
+  }),
+});
+
+const projects = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
+  schema: z.object({
+    title: z.string(),
+    status: z.enum(['Active', 'In progress', 'Planned', 'Completed']),
+    summary: z.string(),
+    image: z.string().optional(),
+    featured: z.boolean().default(false),
+    order: z.number().default(10),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { news, workshops, resources, projects };

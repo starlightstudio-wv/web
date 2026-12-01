@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+const { resource } = Astro.props;
+const r = resource.data;
+const icon = r.type === 'Game' ? 'game' : r.type === 'Tool' ? 'tool' : 'book';
+const label = r.buttonLabel || (r.type === 'Game' ? 'Play' : 'Open');
+const search = [r.title, r.summary, r.subject, r.type].join(' ').toLowerCase();
+---
+<article class="card res-card" data-type={r.type} data-subject={r.subject} data-grades={r.grades} data-search={search}>
+  <div class="res-thumb">
+    {r.image ? <img src={r.image} alt="" loading="lazy" /> : <Icon name={icon} size={44} />}
+  </div>
+  <div class="res-body">
+    <div><span class="chip">{r.type}</span></div>
+    <h3>{r.title}</h3>
+    <p class="summary">{r.summary}</p>
+    <p class="meta">{r.subject} · {/^\d|^K/.test(r.grades) ? `Grades ${r.grades}` : r.grades}</p>
+    <a class="btn btn-ink" href={r.url}>{label}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">: {r.title}</span></a>
+  </div>
+</article>

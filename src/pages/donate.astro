@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+---
+<Base title="Donate" description="Support Starlight Studio and the Shepherdstown community center.">
+  <section class="page-hero">
+    <div class="wrap">
+      <h1>Support Starlight Studio</h1>
+      <p class="lead">Donations fund our workshops and our effort to establish a community center near Shepherdstown, in Jefferson County, WV. It would be our home base and let us offer after-school and summer programs more often.</p>
+    </div>
+  </section>
+  <section class="wrap section">
+    <div class="two-col">
+      <div class="main">
+        <iframe class="embed" title="Donation form" src={site.donateFormEmbedUrl} allowpaymentrequest loading="lazy"></iframe>
+      </div>
+      <aside class="side">
+        <div class="card">
+          <h2 style="font-size: 22px; margin-bottom: 10px">About giving</h2>
+          <p style="margin: 0 0 12px; color: var(--muted); font-size: 15px">Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) non-profit.</p>
+          <p style="margin: 0 0 12px; color: var(--muted); font-size: 15px">Donations are processed by Zeffy, which is free for nonprofits. Zeffy suggests a tip at checkout. It's optional and can be set to $0.</p>
+          <a href={site.shopUrl}>Prefer to shop? Visit our shop →</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>

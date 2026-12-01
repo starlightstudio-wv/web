@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getNews } from '../../lib/content';
+
+const news = await getNews();
+const cats = ['Fundraiser', 'Launch', 'Community', 'Stories'].filter((c) => news.some((n) => n.data.category === c));
+---
+<Base title="News & stories" description="Fundraisers, launches, community news and stories from Starlight Studio.">
+  <section class="page-hero">
+    <div class="wrap">
+      <h1>News &amp; stories</h1>
+      <p class="lead">Fundraisers, launches, community news and stories from Starlight Studio.</p>
+      <div class="pills" id="news-filter" style="margin-top: 24px">
+        <button type="button" class="pill" aria-pressed="true" data-value="">All</button>
+        {cats.map((c) => <button type="button" class="pill" aria-pressed="false" data-value={c}>{c}</button>)}
+      </div>
+    </div>
+  </section>
+  <section class="wrap section">
+    <div class="grid" id="news-grid">
+      {news.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</Base>
+<script>
+  const bar = document.getElementById('news-filter')!;
+  bar.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.pill');
+    if (!b) return;
+    const v = b.dataset.value ?? '';
+    bar.querySelectorAll('.pill').forEach((p) => p.setAttribute('aria-pressed', String(p === b)));
+    document.querySelectorAll<HTMLElement>('#news-grid .post').forEach((p) => { p.hidden = !!v && p.dataset.cat !== v; });
+  });
+</script>
