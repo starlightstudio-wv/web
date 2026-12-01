@@ -7,4 +7,5 @@ summary: Part tycoon, part tower defense. Sell lemonade by day to earn money, th
 url: /arcade/lemonade-zombies-app/
 buttonLabel: Play in browser
 featured: true
+arcade: true
 ---

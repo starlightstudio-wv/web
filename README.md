@@ -28,10 +28,15 @@ Tips:
 | Site settings (contact email, Zeffy links, banner) | `src/data/site.json` |
 | Uploaded images and files | `public/media/` |
 | Hand-built HTML (games, lessons, mini market) | `public/` (e.g. `public/arcade/…`, `public/learn/…`) |
+| Logos for the web (resized from the originals in the project's `graphics/` folder) | `public/brand/` |
 | Page templates | `src/pages/`, `src/components/`, `src/layouts/` |
 | Styles | `src/styles/global.css` |
 | CMS forms | `.pages.yml` |
 | Old WordPress URL redirects | `astro.config.mjs` |
+
+## Starlight Studio Arcade
+
+Resources with **Starlight Studio Arcade** turned on get an Arcade tag in the catalog, can be filtered by the *Collection* filter, and are listed in the dark Arcade section on the homepage. Turn it on for games and lessons published under the Arcade brand.
 
 ## Working on the code
 

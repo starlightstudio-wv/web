@@ -72,8 +72,8 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .site-header { background: #fff; border-bottom: 1px solid var(--line); }
 .site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
 .brand { display: block; line-height: 0; }
-.brand img { height: 64px; width: auto; }
-@media (max-width: 640px) { .brand img { height: 52px; } }
+.brand img { height: 88px; width: auto; }
+@media (max-width: 640px) { .brand img { height: 64px; } }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .nav a { color: var(--muted); text-decoration: none; padding: 12px; font-size: 15px; font-weight: 500; }
 .nav a:hover, .nav a[aria-current='page'] { color: var(--ink); }
@@ -159,6 +159,7 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .res-card[data-type='Tool'] .res-thumb { background: var(--green-tint); color: var(--green-text); }
 .res-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .res-body h3 { font-size: 20px; }
+.res-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .res-body p { margin: 0; font-size: 14px; color: var(--muted); }
 .res-body .summary { flex: 1; }
 .res-body .meta { font-size: 13px; color: var(--subtle); }
@@ -189,7 +190,9 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .arcade-list a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border: 1px solid #3a3a44; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; }
 .arcade-list a:hover { border-color: #fff; }
 .arcade-list small { display: block; color: var(--on-ink); font-weight: 400; font-size: 14px; }
-.page-hero .arcade-mark { height: 56px; width: auto; margin-bottom: 18px; }
+.arcade-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--ink); color: #fff; }
+.arcade-tag .pixels { gap: 2px; }
+.arcade-tag .pixels i { width: 6px; height: 6px; }
 
 /* Support band */
 .support { background: var(--wash); border-radius: 24px; padding: 44px; display: flex; flex-wrap: wrap; gap: 36px; align-items: center; position: relative; overflow: hidden; }

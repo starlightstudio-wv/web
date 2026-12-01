@@ -160,6 +160,11 @@ content:
         type: boolean
         default: false
         description: Featured resources are listed first.
+      - name: arcade
+        label: Starlight Studio Arcade
+        type: boolean
+        default: false
+        description: Published under the Arcade brand. Tagged in the catalog and listed in the homepage Arcade section.
       - name: draft
         type: boolean
         default: false

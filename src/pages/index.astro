@@ -11,7 +11,7 @@ const { upcoming, past } = await getWorkshops();
 const next = upcoming[0];
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
-const games = (await getResources()).filter((r) => r.data.type === 'Game').slice(0, 3);
+const games = (await getResources()).filter((r) => r.data.arcade).slice(0, 3);
 ---
 <Base>
   <section class="hero">
@@ -114,9 +114,9 @@ const games = (await getResources()).filter((r) => r.data.type === 'Game').slice
     <section class="wrap section" style="padding-top: 0">
       <div class="arcade">
         <div>
-          <img class="logo" src="/brand/arcade-logo-white.png" alt="Starlight Studio Arcade" width="360" height="90" />
+          <img class="logo" src="/brand/starlight-studio-arcade-logo-white.png" alt="Starlight Studio Arcade" width="360" height="90" />
           <p>Games and lessons from Starlight Studio, free to play in your browser.</p>
-          <a class="btn btn-ghost" href="/resources/?type=Game">Browse the arcade</a>
+          <a class="btn btn-ghost" href="/resources/?collection=Starlight%20Studio%20Arcade">Browse the arcade</a>
         </div>
         <ul class="arcade-list">
           {games.map((g) => (

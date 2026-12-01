@@ -48,6 +48,8 @@ const resources = defineCollection({
     buttonLabel: z.string().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
+    // Published under the Starlight Studio Arcade brand (tagged on its card, listed in the homepage Arcade band)
+    arcade: z.boolean().default(false),
     draft: z.boolean().default(false),
   }),
 });

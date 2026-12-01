@@ -14,12 +14,12 @@ const groups = [
   { key: 'type', label: 'Type', options: types },
   { key: 'subject', label: 'Subject', options: subjects },
   { key: 'grades', label: 'Grade level', options: grades },
+  ...(resources.some((r) => r.data.arcade) ? [{ key: 'collection', label: 'Collection', options: ['Starlight Studio Arcade'] }] : []),
 ];
 ---
 <Base title="Resources" description="Free lessons, review guides, games and tools from Starlight Studio.">
   <section class="page-hero">
     <div class="wrap">
-      <img class="arcade-mark" src="/brand/arcade-logo.png" alt="Starlight Studio Arcade" width="224" height="56" />
       <h1>Resources</h1>
       <p class="lead">Free lessons, review guides, games and tools from Starlight Studio. Use them in class, at home, or anywhere curiosity strikes.</p>
       <label class="search">
@@ -61,7 +61,7 @@ const groups = [
 </Base>
 
 <script>
-  const state: Record<string, string> = { type: '', subject: '', grades: '', q: '' };
+  const state: Record<string, string> = { type: '', subject: '', grades: '', collection: '', q: '' };
   const cards = [...document.querySelectorAll<HTMLElement>('.res-card')];
   const count = document.getElementById('res-count')!;
   const empty = document.getElementById('res-empty')!;
@@ -69,7 +69,7 @@ const groups = [
 
   // Allow links like /resources/?type=Game
   const params = new URLSearchParams(location.search);
-  for (const k of ['type', 'subject', 'grades']) if (params.get(k)) state[k] = params.get(k)!;
+  for (const k of ['type', 'subject', 'grades', 'collection']) if (params.get(k)) state[k] = params.get(k)!;
   if (params.get('q')) { state.q = params.get('q')!; search.value = state.q; }
 
   function apply() {
@@ -79,6 +79,7 @@ const groups = [
       const ok = (!state.type || c.dataset.type === state.type)
         && (!state.subject || c.dataset.subject === state.subject)
         && (!state.grades || c.dataset.grades === state.grades)
+        && (!state.collection || c.dataset.collection === state.collection)
         && (!q || (c.dataset.search ?? '').includes(q));
       c.hidden = !ok;
       if (ok) shown++;
@@ -102,7 +103,7 @@ const groups = [
   });
   search.addEventListener('input', () => { state.q = search.value; apply(); });
   document.getElementById('res-reset')!.addEventListener('click', () => {
-    Object.assign(state, { type: '', subject: '', grades: '', q: '' });
+    Object.assign(state, { type: '', subject: '', grades: '', collection: '', q: '' });
     search.value = '';
     apply();
   });
