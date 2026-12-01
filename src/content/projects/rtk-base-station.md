@@ -1,11 +1,13 @@
 ---
 title: Starlight RTK Base Station
 status: Active
-summary: A permanent GNSS base station on the Shepherd University Farm that provides free, centimeter-level GPS corrections around the clock.
+summary: >-
+  A permanent GNSS base station on the Shepherd University Farm that provides
+  free, centimeter-level GPS corrections around the clock.
 featured: true
 order: 1
+draft: true
 ---
-
 ## What is RTK?
 
 Real-Time Kinematic (RTK) positioning uses a fixed base station to correct errors in ordinary GPS signals. Standard GPS is typically accurate to about 10–30 feet; with RTK corrections, a receiver can reach centimeter-level precision in real time.
