@@ -50,7 +50,7 @@ npm run build    # production build into dist/
 
 1. **GitHub Pages:** in the repository go to Settings → Pages and set **Source** to **GitHub Actions**.
 2. **Preview domain:** verify `starlightstudio.cc` under your GitHub account (Settings → Pages → Add a domain) *before* changing DNS. Then in the repository's Settings → Pages, set the custom domain to `new.starlightstudio.cc`.
-3. **DNS:** at your domain registrar, add a CNAME record `new` → `gff2023.github.io`. Leave everything else alone for now. When the certificate is ready, turn on **Enforce HTTPS**. This can take up to 24 hours.
+3. **DNS:** at your domain registrar, add a CNAME record `new` → `starlightstudio-wv.github.io`. Leave everything else alone for now. When the certificate is ready, turn on **Enforce HTTPS**. This can take up to 24 hours.
 4. **Pages CMS:** sign in at app.pagescms.org with GitHub, open this repository, and invite editors by email from its settings.
 
 ## Launch checklist (switching starlightstudio.cc to this site)
@@ -61,6 +61,6 @@ npm run build    # production build into dist/
 - [ ] Freeze WordPress edits and do a final content check.
 - [ ] Change `site` in `astro.config.mjs` to `https://starlightstudio.cc` and `public/CNAME` to `starlightstudio.cc`.
 - [ ] In Settings → Pages, change the custom domain to `starlightstudio.cc`.
-- [ ] At the registrar, replace the apex A records with GitHub's: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. Add a `www` CNAME → `gff2023.github.io`. **Do not touch MX (email) records.**
+- [ ] At the registrar, replace the apex A records with GitHub's: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. Add a `www` CNAME → `starlightstudio-wv.github.io`. **Do not touch MX (email) records.**
 - [ ] Once HTTPS is available, turn on **Enforce HTTPS**.
 - [ ] Keep the Azure server running for a few weeks as a fallback. Pointing the A records back restores the old site.
