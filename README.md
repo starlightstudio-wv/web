@@ -13,8 +13,26 @@ Tips:
 
 - **Workshops** move from *Upcoming* to *Past* on their own after the last session date. The site rebuilds every night to keep this current.
 - Set **Draft** on anything that isn't ready. It's saved but not shown.
-- Photos straight from a phone are large. If you can, resize them to about 2000 px wide before uploading.
+- See **Images** below for the right image size.
 - Every change is saved in the site's history, so mistakes can be undone.
+
+## Images
+
+Images are **never cropped**. Every image is shown whole:
+
+- **On cards** (news, projects, homepage), images sit in a 16:9 frame. A 16:9 image fills the frame exactly. A square or tall image (like a book cover) is centered with a light gray background on either side.
+- **At the top of a post or project page**, the image is shown at its own shape, up to 720 px wide and 640 px tall. It's never stretched larger than its real size.
+
+| | Recommended |
+| --- | --- |
+| Shape | Landscape, **16:9** (fills cards edge to edge) |
+| Size | **1600 × 900 px**. At least 1200 px wide, or it will look soft on large screens |
+| Format | **JPG** for photos. **PNG** only for graphics, logos or images that need a transparent background |
+| File size | Under **500 KB**. Phone photos are often 3–5 MB; resize them first (on a Mac: open in Preview → Tools → Adjust Size) |
+| Margins | Crop away empty borders or transparent padding before uploading, so the subject fills the image |
+| File name | Lowercase words with dashes, e.g. `pumpkin-patch-2026.jpg` |
+
+Square and tall images (book covers, posters, flyers) are fine. They'll look best at least 1200 px tall.
 
 ## Where things live
 

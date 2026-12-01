@@ -42,7 +42,7 @@ content:
         description: One or two sentences. Shown on cards and in search results.
       - name: image
         type: image
-        description: Optional photo shown at the top of the post and on its card.
+        description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
       - name: draft
         type: boolean
         default: false
@@ -104,6 +104,7 @@ content:
         type: string
       - name: image
         type: image
+        description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
       - name: draft
         type: boolean
         default: false
@@ -156,6 +157,7 @@ content:
         description: Optional. Defaults to Open (or Play for games).
       - name: image
         type: image
+        description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
       - name: featured
         type: boolean
         default: false
@@ -193,6 +195,7 @@ content:
         required: true
       - name: image
         type: image
+        description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
       - name: featured
         type: boolean
         default: false
