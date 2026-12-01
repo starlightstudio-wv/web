@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/Page.astro
-title: About Starlight Studio
+title: About
 summary: >-
   Experiential learning opportunities for K-12 and college students, with a
   focus on STEAM.

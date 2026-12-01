@@ -6,10 +6,10 @@ import { getNews } from '../../lib/content';
 const news = await getNews();
 const cats = ['Fundraiser', 'Launch', 'Community', 'Stories'].filter((c) => news.some((n) => n.data.category === c));
 ---
-<Base title="News & stories" description="Fundraisers, launches, community news and stories from Starlight Studio.">
+<Base title="News" description="Fundraisers, launches, community news and stories from Starlight Studio.">
   <section class="page-hero">
     <div class="wrap">
-      <h1>News &amp; stories</h1>
+      <h1>News</h1>
       <p class="lead">Fundraisers, launches, community news and stories from Starlight Studio.</p>
       <div class="pills" id="news-filter" style="margin-top: 24px">
         <button type="button" class="pill" aria-pressed="true" data-value="">All</button>

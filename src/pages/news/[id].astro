@@ -16,7 +16,7 @@ const d = post.data;
     <a class="back" href="/news/">← All news</a>
     <header class="article-head">
       <p class="meta"><strong>{d.category}</strong> · <time datetime={d.date.toISOString().slice(0, 10)}>{longDate(d.date)}</time></p>
-      <h1 style="font-size: clamp(34px, 5vw, 52px); margin-bottom: 14px">{d.title}</h1>
+      <h1 class="page-title">{d.title}</h1>
       <p class="lead" style="margin: 0">{d.summary}</p>
     </header>
     {d.image && <img class="article-hero" src={d.image} alt="" />}

@@ -8,7 +8,7 @@ media:
 
 content:
   - name: news
-    label: News & stories
+    label: News
     type: collection
     path: src/content/news
     filename: '{primary}.md'

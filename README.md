@@ -5,7 +5,7 @@ The starlightstudio.cc website, built with [Astro](https://astro.build), edited 
 ## Editing content (no code needed)
 
 1. Go to <https://app.pagescms.org> and sign in (or use the email invitation you received).
-2. Open this repository and choose a section in the sidebar: **News & stories**, **Workshops**, **Resources & games**, **Projects**, **About page** or **Site settings**.
+2. Open this repository and choose a section in the sidebar: **News**, **Workshops**, **Resources & games**, **Projects**, **About page** or **Site settings**.
 3. Fill in the form, upload images, and click **Save**.
 4. The site rebuilds automatically, and changes are live in about 1–2 minutes.
 
