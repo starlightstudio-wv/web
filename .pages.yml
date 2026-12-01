@@ -41,8 +41,13 @@ content:
         required: true
         description: One or two sentences. Shown on cards and in search results.
       - name: image
+        label: Image (top of the post, and the card if no card image)
         type: image
         description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
+      - name: cardImage
+        label: Card image (optional)
+        type: image
+        description: "A different image for the post's card on the homepage and News page. Leave empty to use the image above. Best at 16:9, e.g. 1600 × 900 px."
       - name: draft
         type: boolean
         default: false

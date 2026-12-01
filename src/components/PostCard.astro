@@ -1,7 +1,8 @@
 ---
 import { longDate } from '../lib/content';
 const { post } = Astro.props;
-const { title, date, category, summary, image } = post.data;
+const { title, date, category, summary } = post.data;
+const image = post.data.cardImage || post.data.image;
 ---
 <article class="post" data-cat={category}>
   {image && <img class="frame" src={image} alt="" loading="lazy" />}

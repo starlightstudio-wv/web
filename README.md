@@ -32,6 +32,8 @@ Images are **never cropped**. Every image is shown whole:
 | Margins | Crop away empty borders or transparent padding before uploading, so the subject fills the image |
 | File name | Lowercase words with dashes, e.g. `pumpkin-patch-2026.jpg` |
 
+**News posts can use two images:** *Image* appears at the top of the post, and the optional *Card image* replaces it on the post's card (homepage and News page). Leave *Card image* empty to use the same image in both places. A card image looks best at 16:9.
+
 Square and tall images (book covers, posters, flyers) are fine. They'll look best at least 1200 px tall.
 
 ## Where things live

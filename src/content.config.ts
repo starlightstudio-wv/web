@@ -13,6 +13,8 @@ const news = defineCollection({
     category: z.enum(['Fundraiser', 'Launch', 'Community', 'Stories']),
     summary: z.string(),
     image: z.string().optional(),
+    // Optional different image for the news cards (homepage and News page). Falls back to image.
+    cardImage: z.string().optional(),
     draft: z.boolean().default(false),
   }),
 });
