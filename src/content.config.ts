@@ -46,6 +46,9 @@ const resources = defineCollection({
     summary: z.string(),
     url: z.string(),
     buttonLabel: z.string().optional(),
+    // Optional second button, e.g. "Get the app"
+    secondUrl: z.string().optional(),
+    secondLabel: z.string().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
     // Published under the Starlight Studio Arcade brand (tagged on its card, listed in the homepage Arcade band)

@@ -16,6 +16,9 @@ const search = [r.title, r.summary, r.subject, r.type, r.arcade ? 'arcade' : '']
     <h3>{r.title}</h3>
     <p class="summary">{r.summary}</p>
     <p class="meta">{r.subject} · {/^\d|^K/.test(r.grades) ? `Grades ${r.grades}` : r.grades}</p>
-    <a class="btn btn-ink" href={r.url}>{label}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">: {r.title}</span></a>
+    <div class="btn-row res-actions">
+      <a class="btn btn-ink" href={r.url}>{label}<span class="sr-only">: {r.title}</span></a>
+      {r.secondUrl && <a class="btn btn-outline" href={r.secondUrl}>{r.secondLabel || 'More'}<span class="sr-only">: {r.title}</span></a>}
+    </div>
   </div>
 </article>

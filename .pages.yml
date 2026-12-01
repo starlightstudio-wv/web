@@ -155,6 +155,14 @@ content:
         label: Button text
         type: string
         description: Optional. Defaults to Open (or Play for games).
+      - name: secondUrl
+        label: Second button link
+        type: string
+        description: 'Optional. For example the install page of a game: /arcade/my-game/?install=true'
+      - name: secondLabel
+        label: Second button text
+        type: string
+        description: 'For example: Get the app'
       - name: image
         type: image
         description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."

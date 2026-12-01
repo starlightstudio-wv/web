@@ -166,7 +166,9 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .res-body p { margin: 0; font-size: 14px; color: var(--muted); }
 .res-body .summary { flex: 1; }
 .res-body .meta { font-size: 13px; color: var(--subtle); }
-.res-body .btn { align-self: flex-start; min-height: 44px; font-size: 14px; margin-top: 8px; }
+.res-actions { gap: 8px; margin-top: 8px; }
+.res-body .btn { min-height: 44px; font-size: 14px; padding: 0 18px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .catalog { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
 .filters { flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 24px; }
