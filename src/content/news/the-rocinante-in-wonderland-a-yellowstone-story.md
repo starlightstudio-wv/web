@@ -5,7 +5,8 @@ category: Launch
 summary: >-
   Jeff Groff's new book blends travel writing, natural history and reflection on
   six nights in Yellowstone with a van full of college students.
-image: /media/rocinante-cover-art.png
+image: /media/rocinante-cover.png
+cardImage: /media/rocinante-bison.png
 draft: false
 ---
 <!-- Interim text. Replace with the original post from the WordPress export. -->
