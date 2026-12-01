@@ -13,7 +13,7 @@ const { upcoming, past } = await getWorkshops();
     </div>
   </section>
   <section class="wrap section">
-    <h2 style="font-size: 30px; margin-bottom: 18px">Current and Upcoming</h2>
+    <h2 style="font-size: 30px; margin-bottom: 18px">Current & Upcoming</h2>
     <div style="display: flex; flex-direction: column; gap: 14px">
       {upcoming.length > 0
         ? upcoming.map((w) => <WorkshopRow workshop={w} />)
@@ -21,7 +21,7 @@ const { upcoming, past } = await getWorkshops();
     </div>
     {past.length > 0 && (
       <>
-        <h2 style="font-size: 30px; margin: 48px 0 18px">Past workshops</h2>
+        <h2 style="font-size: 30px; margin: 48px 0 18px">Past Workshops</h2>
         <div style="display: flex; flex-direction: column; gap: 14px">
           {past.map((w) => <WorkshopRow workshop={w} showRegister={false} />)}
         </div>
