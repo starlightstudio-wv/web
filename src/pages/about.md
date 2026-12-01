@@ -1,10 +1,11 @@
 ---
 layout: ../layouts/Page.astro
 title: About Starlight Studio
-summary: Experiential, learning-by-doing opportunities for K-12 students and higher education, with a focus on STEAM.
+summary: >-
+  Experiential learning opportunities for K-12 and college students, with a
+  focus on STEAM.
 ---
-
-Starlight Studio provides and supports experiential, "learning by doing" opportunities for K-12 students and higher education institutions. Our primary focus is STEAM (science, technology, engineering, arts and mathematics), and we value interdisciplinary learning that includes the humanities and social sciences.
+Starlight Studio provides and supports experiential, "learning-by-doing" opportunities for K-12 students and higher education institutions. Our primary focus is STEAM (science, technology, engineering, arts and mathematics), and we value interdisciplinary learning that includes the humanities and social sciences.
 
 Starlight Studio is a program and registered d/b/a of the Groff Family Foundation, a 501(c)(3) non-profit located in the Eastern Panhandle of West Virginia.
 
