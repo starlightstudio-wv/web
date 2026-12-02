@@ -69,12 +69,9 @@ content:
     create:
       label: New workshop
     view:
-      fields: [title, grades, startDate, endDate]
+      fields: [title, grades]
       primary: title
-      sort: [startDate, title]
-      default:
-        sort: startDate
-        order: desc
+      sort: [title]
     fields:
       - name: title
         type: string
@@ -87,42 +84,52 @@ content:
         type: string
         required: true
         description: For example 3–5 or K–2
-      - name: startDate
-        label: First session
-        type: date
-        default: ''
-        options:
-          format: yyyy-MM-dd
-        description: Before the first session the workshop shows as Upcoming, between the first and last session as In progress, and after the last session it moves to Past on its own.
-      - name: endDate
-        label: Last session
-        type: date
-        default: ''
-        options:
-          format: yyyy-MM-dd
-      - name: schedule
-        type: string
-        description: 'For example: Mondays, 3:30–4:30 pm (no class Nov 23)'
-      - name: location
-        type: string
-      - name: instructors
-        type: string
-      - name: price
-        type: string
-        description: 'For example: $50 per student'
-      - name: registerUrl
-        label: Zeffy registration link
-        type: string
-      - name: registrationDeadline
-        label: Registration deadline
-        type: date
-        default: ''
-        options:
-          format: yyyy-MM-dd
-        description: Last day to register, which can be after the first session to allow late sign-ups. After this day the Register button changes to "Registration closed". Leave empty to keep registration open until the last session.
       - name: image
         type: image
         description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."
+      - name: offerings
+        label: Offerings
+        type: object
+        list: true
+        description: Each time the workshop runs is one offering. To run it again, add a new offering with the new dates, location, instructors, cost and Zeffy link. Keep the old ones; they're shown on the workshop's page under "Offered before".
+        fields:
+          - name: startDate
+            label: First session
+            type: date
+            required: true
+            options:
+              format: yyyy-MM-dd
+            description: Before the first session this offering shows as Upcoming, until the last session as In progress, and after that it moves to the history.
+          - name: endDate
+            label: Last session
+            type: date
+            default: ''
+            options:
+              format: yyyy-MM-dd
+          - name: schedule
+            type: string
+            description: 'For example: Mondays, 3:30–4:30 pm (no class Nov 23)'
+          - name: location
+            type: string
+          - name: instructors
+            type: string
+          - name: price
+            type: string
+            description: 'For example: $50 per student'
+          - name: registerUrl
+            label: Zeffy registration link
+            type: string
+            description: Make a new Zeffy form for each offering.
+          - name: registrationDeadline
+            label: Registration deadline
+            type: date
+            default: ''
+            options:
+              format: yyyy-MM-dd
+            description: Last day to register, which can be after the first session to allow late sign-ups. After this day the Register button changes to "Registration closed". Leave empty to keep registration open until the last session.
+          - name: note
+            type: string
+            description: 'Optional. For example: "Held at the new school building."'
       - name: draft
         type: boolean
         default: false

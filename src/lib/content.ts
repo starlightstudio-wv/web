@@ -7,20 +7,34 @@ const live = ({ data }: { data: { draft?: boolean } }) => !data.draft;
 export const todayKey = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const key = (d?: Date) => (d ? d.toISOString().slice(0, 10) : undefined);
 
-type WorkshopData = { startDate?: Date; endDate?: Date; registerUrl?: string; registrationDeadline?: Date };
+export type Offering = {
+  startDate: Date; endDate?: Date; schedule?: string; location?: string; instructors?: string;
+  price?: string; registerUrl?: string; registrationDeadline?: Date; note?: string;
+};
 
-// past: the last session is before today (or no dates at all)
+// past: the last session is before today
 // current: today is between the first and last session
 // upcoming: the first session is after today
 // Registration is open until the deadline (inclusive); with no deadline, until the last session.
-export function workshopStatus(w: WorkshopData) {
+export function offeringStatus(o: Offering) {
   const t = todayKey();
-  const start = key(w.startDate);
-  const end = key(w.endDate ?? w.startDate);
-  const status: 'past' | 'current' | 'upcoming' = !start || !end || end < t ? 'past' : start > t ? 'upcoming' : 'current';
-  const closes = w.registrationDeadline ?? w.endDate ?? w.startDate;
-  const registration: 'open' | 'closed' | 'none' = !w.registerUrl || status === 'past' ? 'none' : closes && key(closes)! < t ? 'closed' : 'open';
-  return { status, registration, closesOn: w.registrationDeadline };
+  const start = key(o.startDate)!;
+  const end = key(o.endDate ?? o.startDate)!;
+  const status: 'past' | 'current' | 'upcoming' = end < t ? 'past' : start > t ? 'upcoming' : 'current';
+  const closes = o.registrationDeadline ?? o.endDate ?? o.startDate;
+  const registration: 'open' | 'closed' | 'none' = !o.registerUrl || status === 'past' ? 'none' : key(closes)! < t ? 'closed' : 'open';
+  return { status, registration, closesOn: o.registrationDeadline };
+}
+
+const newestFirst = (a: Offering, b: Offering) => b.startDate.valueOf() - a.startDate.valueOf();
+
+// A workshop's offerings split into active (current or upcoming, soonest first) and past (newest first).
+export function splitOfferings(offerings: Offering[]) {
+  const active = offerings
+    .filter((o) => offeringStatus(o).status !== 'past')
+    .sort((a, b) => (offeringStatus(a).status === 'current' ? 0 : 1) - (offeringStatus(b).status === 'current' ? 0 : 1) || a.startDate.valueOf() - b.startDate.valueOf());
+  const past = offerings.filter((o) => offeringStatus(o).status === 'past').sort(newestFirst);
+  return { active, past };
 }
 
 export async function getNews() {
@@ -29,12 +43,16 @@ export async function getNews() {
 
 export async function getWorkshops() {
   const all = await getCollection('workshops', live);
-  const byStart = (a: (typeof all)[number], b: (typeof all)[number]) => (a.data.startDate?.valueOf() ?? 0) - (b.data.startDate?.valueOf() ?? 0);
-  const current = all.filter((w) => workshopStatus(w.data).status === 'current').sort(byStart);
-  const upcomingOnly = all.filter((w) => workshopStatus(w.data).status === 'upcoming').sort(byStart);
-  const past = all.filter((w) => workshopStatus(w.data).status === 'past').sort((a, b) => byStart(b, a));
-  // "upcoming" = current and upcoming together, current first (used by the homepage and Workshops page)
-  return { current, upcomingOnly, upcoming: [...current, ...upcomingOnly], past };
+  // Every current or upcoming offering, as its own row (current first, then soonest)
+  const upcoming = all
+    .flatMap((workshop) => splitOfferings(workshop.data.offerings).active.map((offering) => ({ workshop, offering })))
+    .sort((a, b) => (offeringStatus(a.offering).status === 'current' ? 0 : 1) - (offeringStatus(b.offering).status === 'current' ? 0 : 1) || a.offering.startDate.valueOf() - b.offering.startDate.valueOf());
+  // Workshops with nothing scheduled, most recently offered first
+  const past = all
+    .filter((w) => splitOfferings(w.data.offerings).active.length === 0)
+    .map((workshop) => ({ workshop, offering: splitOfferings(workshop.data.offerings).past[0] as Offering | undefined, times: workshop.data.offerings.length }))
+    .sort((a, b) => (b.offering?.startDate.valueOf() ?? 0) - (a.offering?.startDate.valueOf() ?? 0));
+  return { upcoming, past };
 }
 
 export async function getResources() {

@@ -165,6 +165,10 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .row-chip { margin-bottom: 6px; }
 .register { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
 .register small { font-size: 13px; color: var(--subtle); }
+.offered-before { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); max-width: 720px; }
+.offered-before ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.offered-before li { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--muted); }
+.offered-before strong { color: var(--ink); }
 .btn-closed { background: var(--wash); color: var(--subtle); border-color: var(--line-2); cursor: default; }
 
 /* Resource cards */

@@ -21,23 +21,31 @@ const news = defineCollection({
   }),
 });
 
+// Pages CMS saves an empty date field as '' — treat that as "not set".
+const optionalDate = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.date().optional());
+
+// One run of a workshop. A workshop that runs again gets a new offering; old ones stay as history.
+const offering = z.object({
+  startDate: z.coerce.date(),
+  endDate: optionalDate,
+  schedule: z.string().optional(),
+  location: z.string().optional(),
+  instructors: z.string().optional(),
+  price: z.string().optional(),
+  registerUrl: z.string().optional(),
+  // Last day to register (inclusive). Empty = registration stays open until the last session.
+  registrationDeadline: optionalDate,
+  note: z.string().optional(),
+});
+
 const workshops = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/workshops' }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),
     grades: z.string(),
-    // Leave dates empty for workshops you don't have dates for; they are listed as past.
-    startDate: z.coerce.date().optional(),
-    endDate: z.coerce.date().optional(),
-    schedule: z.string().optional(),
-    location: z.string().optional(),
-    instructors: z.string().optional(),
-    price: z.string().optional(),
-    registerUrl: z.string().optional(),
-    // Last day to register (inclusive). Empty = registration stays open until the last session.
-    registrationDeadline: z.coerce.date().optional(),
     image: z.string().optional(),
+    offerings: z.array(offering).default([]),
     draft: z.boolean().default(false),
   }),
 });

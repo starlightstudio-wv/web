@@ -16,14 +16,14 @@ const { upcoming, past } = await getWorkshops();
     <h2 class="section-title">Current & Upcoming</h2>
     <div style="display: flex; flex-direction: column; gap: 14px">
       {upcoming.length > 0
-        ? upcoming.map((w) => <WorkshopRow workshop={w} />)
+        ? upcoming.map(({ workshop, offering }) => <WorkshopRow workshop={workshop} offering={offering} />)
         : <div class="empty">No workshops are scheduled right now. Follow us on Facebook or Instagram to hear about the next one.</div>}
     </div>
     {past.length > 0 && (
       <>
         <h2 class="section-title" style="margin-top: 48px">Past Workshops</h2>
         <div style="display: flex; flex-direction: column; gap: 14px">
-          {past.map((w) => <WorkshopRow workshop={w} showRegister={false} />)}
+          {past.map(({ workshop, offering, times }) => <WorkshopRow workshop={workshop} offering={offering} times={times} past={true} />)}
         </div>
       </>
     )}

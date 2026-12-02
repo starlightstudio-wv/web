@@ -1,18 +1,21 @@
 ---
+// One row on the Workshops page: an active offering (with registration), or a past workshop.
 import { dateRange, monthShort, dayNum } from '../lib/content';
 import WorkshopRegister from './WorkshopRegister.astro';
-const { workshop, showRegister = true } = Astro.props;
+const { workshop, offering, past = false, times = 0 } = Astro.props;
 const w = workshop.data;
-const details = [w.grades && `Grades ${w.grades}`, dateRange(w.startDate, w.endDate), w.location, w.price].filter(Boolean).join(' · ');
+const details = past
+  ? [w.grades && `Grades ${w.grades}`, offering && `Last offered ${dateRange(offering.startDate, offering.endDate)}`, times > 1 && `Offered ${times} times`].filter(Boolean).join(' · ')
+  : [w.grades && `Grades ${w.grades}`, offering && dateRange(offering.startDate, offering.endDate), offering?.location, offering?.price].filter(Boolean).join(' · ');
 ---
 <div class="card row-card">
-  {w.startDate && (
-    <div class="date" aria-hidden="true"><small>{monthShort(w.startDate)}</small><b>{dayNum(w.startDate)}</b></div>
+  {!past && offering && (
+    <div class="date" aria-hidden="true"><small>{monthShort(offering.startDate)}</small><b>{dayNum(offering.startDate)}</b></div>
   )}
   <div class="body">
-    {showRegister && <div class="row-chip"><WorkshopRegister workshop={workshop} button={false} /></div>}
+    {!past && offering && <div class="row-chip"><WorkshopRegister offering={offering} title={w.title} button={false} /></div>}
     <h3><a href={`/workshops/${workshop.id}/`}>{w.title}</a></h3>
     <p>{details}</p>
   </div>
-  {showRegister && <WorkshopRegister workshop={workshop} chip={false} />}
+  {!past && offering && <WorkshopRegister offering={offering} title={w.title} chip={false} />}
 </div>
