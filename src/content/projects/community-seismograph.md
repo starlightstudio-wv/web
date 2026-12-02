@@ -48,7 +48,7 @@ Earthquakes are uncommon in the Eastern Panhandle, but they do happen in the reg
 The recordings belong to the Raspberry Shake network, and anyone can explore them for free using Raspberry Shake's own tools:
 
 - **On the map:** [StationView](https://stationview.raspberryshake.org/#/?net=AM&sta=R5D61) shows our station among thousands worldwide, with recent earthquakes.
-- **Live, in a browser:** open [DataView](https://dataview.raspberryshake.org/) and search for **R5D61**.
+- **Live, in a browser:** see our station in [DataView](https://dataview.raspberryshake.org/#/AM/R5D61/00/EHZ).
 - **On your phone:** install the free **ShakeNet** app for iPhone or Android, search for **R5D61** and tap Follow.
 - **For classrooms:** **Swarm** is a free desktop program for scrolling back through past recordings day by day. The [Raspberry Shake manual](https://manual.raspberryshake.org/) explains how to connect it.
 - **For programmers:** download recordings with Python and ObsPy from Raspberry Shake's data service. Data becomes available about 30 minutes after it's recorded, up to 24 hours per request.

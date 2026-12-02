@@ -9,7 +9,7 @@ const { station, latitude, longitude } = Astro.props;
 const [net, sta] = station.split('.');
 const embedUrl = `https://dataview.raspberryshake.org/#/embed/${net}/${sta}/00/EHZ`;
 const stationViewUrl = `https://stationview.raspberryshake.org/#/?net=${net}&sta=${sta}`;
-const dataViewUrl = `https://dataview.raspberryshake.org/`;
+const dataViewUrl = `https://dataview.raspberryshake.org/#/${net}/${sta}/00/EHZ`;
 
 const quakes = await getRecentQuakes(latitude, longitude);
 const tz = 'America/New_York';
@@ -58,7 +58,7 @@ const travelText = (m: number) => { const n = Math.round(m); return `about ${n} 
         ))}
       </ol>
     )}
-    <p class="seismo-note" style="margin-top: 14px">To see one of these on the recording, open station {sta} in the ShakeNet app or DataView and look a little after the arrival time. The arrival times are estimates.</p>
+    <p class="seismo-note" style="margin-top: 14px">To see one of these on the recording, open station {sta} in the ShakeNet app or <a href={dataViewUrl}>DataView</a> and look a little after the arrival time. The arrival times are estimates.</p>
   </div>
 </section>
 
