@@ -247,7 +247,9 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .side .card { padding: 24px; position: sticky; top: 24px; }
 .side .facts { grid-template-columns: 1fr; }
 
-.embed { width: 100%; border: 0; border-radius: 16px; min-height: 1100px; background: var(--wash); }
+/* Zeffy forms scroll inside their own frame on the longer steps, so the frame only needs to fit the first step. */
+.embed { display: block; width: 100%; border: 0; border-radius: 16px; height: 720px; background: var(--wash); }
+@media (max-width: 640px) { .embed { height: 680px; } }
 
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); margin-top: 24px; }
