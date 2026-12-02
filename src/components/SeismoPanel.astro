@@ -64,7 +64,9 @@ const travelText = (m: number) => { const n = Math.round(m); return `about ${n} 
       <ol>
         <li>Install the free <strong>ShakeNet</strong> app from Raspberry Shake (App Store or Google Play).</li>
         <li>Search for station <strong>{sta}</strong> and add it to your favorites.</li>
-        <li>Open <strong>Local events</strong> and tap an earthquake. The button at the bottom shows its recording on {sta}.</li>
+        <li>Open the <strong>Events</strong> tab at the bottom of the screen. Use the filter to show earthquakes from the last seven days, and move the map to the part of the world you're interested in.</li>
+        <li>Tap an earthquake. The map zooms to it, and at the bottom of the screen you can tap {sta} to see the earthquake's waves as they arrived here.</li>
+        <li>For an earthquake that just happened, the app shows when the P and S waves should reach {sta}, so you can watch them come in live.</li>
       </ol>
       <p>On a computer, open <a href={dataViewUrl}>{sta} in DataView</a>, choose the earthquake's date in the helicorder, and look just after the arrival time shown above. Arrival times are estimates.</p>
     </div>

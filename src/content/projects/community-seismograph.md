@@ -49,7 +49,7 @@ The recordings belong to the Raspberry Shake network, and anyone can explore the
 
 - **On the map:** [StationView](https://stationview.raspberryshake.org/#/?net=AM&sta=R5D61) shows our station among thousands worldwide, with recent earthquakes.
 - **Live, in a browser:** see our station in [DataView](https://dataview.raspberryshake.org/#/AM/R5D61/00/EHZ).
-- **On your phone:** install the free **ShakeNet** app for iPhone or Android and add **R5D61** to your favorites. Under **Local events**, tap any earthquake and use the button at the bottom to see its recording on our station.
+- **On your phone:** install the free **ShakeNet** app for iPhone or Android and add **R5D61** to your favorites. On the **Events** tab, tap an earthquake, then tap R5D61 at the bottom of the screen to see its waves arriving at our station. For an earthquake that just happened, the app shows when the P and S waves should arrive, so you can watch them live.
 - **For classrooms:** **Swarm** is a free desktop program for scrolling back through past recordings day by day. The [Raspberry Shake manual](https://manual.raspberryshake.org/) explains how to connect it.
 - **For programmers:** download recordings with Python and ObsPy from Raspberry Shake's data service. Data becomes available about 30 minutes after it's recorded, up to 24 hours per request.
 
