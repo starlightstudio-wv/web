@@ -11,7 +11,7 @@ The starlightstudio.cc website, built with [Astro](https://astro.build), edited 
 
 Tips:
 
-- **Workshops** move from *Upcoming* to *Past* on their own after the last session date. The site rebuilds every night to keep this current.
+- **Workshops** update on their own from their dates: *Upcoming* before the first session, *In progress* between the first and last session, and *Past* after the last. Set a **Registration deadline** to allow late sign-ups up to a certain day; after that day the Register button changes to *Registration closed*. With no deadline, registration stays open until the last session. The site rebuilds every night around 4 am Eastern, so changes take effect early the morning after the date. (To close registration at an exact time, also close the form in Zeffy.)
 - Set **Draft** on anything that isn't ready. It's saved but not shown.
 - See **Images** below for the right image size.
 - Every change is saved in the site's history, so mistakes can be undone.

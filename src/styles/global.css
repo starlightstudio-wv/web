@@ -37,7 +37,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font); color: var(--text); background: #fff; line-height: 1.55; }
+body { margin: 0; font-variant-ligatures: no-common-ligatures no-contextual; font-family: var(--font); color: var(--text); background: #fff; line-height: 1.55; }
 img { max-width: 100%; height: auto; display: block; }
 /* Elements hidden by the filters must stay hidden, even when a layout rule sets display. */
 [hidden] { display: none !important; }
@@ -161,6 +161,10 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .row-card h3 { font-size: 20px; margin-bottom: 4px; }
 .row-card h3 a { color: var(--ink); text-decoration: none; }
 .row-card p { margin: 0; font-size: 14px; color: var(--muted); }
+.row-chip { margin-bottom: 6px; }
+.register { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.register small { font-size: 13px; color: var(--subtle); }
+.btn-closed { background: var(--wash); color: var(--subtle); border-color: var(--line-2); cursor: default; }
 
 /* Resource cards */
 .res-card { overflow: hidden; display: flex; flex-direction: column; }

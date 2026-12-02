@@ -1,0 +1,21 @@
+---
+// Status chip and registration button for a workshop, used on cards and the workshop page.
+import { workshopStatus, longDate } from '../lib/content';
+const { workshop, full = false, chip = true, button = true } = Astro.props;
+const w = workshop.data;
+const { status, registration, closesOn } = workshopStatus(w);
+const chipText = { current: 'In progress', upcoming: 'Upcoming', past: 'Past workshop' }[status];
+const chipClass = { current: 'chip c-green', upcoming: 'chip c-orange', past: 'chip' }[status];
+---
+{chip && <span class={chipClass}>{chipText}</span>}
+{button && registration === 'open' && (
+  <span class="register">
+    <a class="btn btn-ink" style={full ? 'width: 100%' : undefined} href={w.registerUrl}>Register<span class="sr-only"> for {w.title}</span></a>
+    {closesOn && <small>Registration closes {longDate(closesOn)}</small>}
+  </span>
+)}
+{button && registration === 'closed' && (
+  <span class="register">
+    <span class="btn btn-closed" style={full ? 'width: 100%' : undefined} aria-disabled="true">Registration closed</span>
+  </span>
+)}

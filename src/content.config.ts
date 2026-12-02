@@ -33,6 +33,8 @@ const workshops = defineCollection({
     instructors: z.string().optional(),
     price: z.string().optional(),
     registerUrl: z.string().optional(),
+    // Last day to register (inclusive). Empty = registration stays open until the last session.
+    registrationDeadline: z.coerce.date().optional(),
     image: z.string().optional(),
     draft: z.boolean().default(false),
   }),

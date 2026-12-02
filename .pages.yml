@@ -87,7 +87,7 @@ content:
         default: ''
         options:
           format: yyyy-MM-dd
-        description: The workshop shows as Upcoming until the last session, then moves to Past on its own.
+        description: Before the first session the workshop shows as Upcoming, between the first and last session as In progress, and after the last session it moves to Past on its own.
       - name: endDate
         label: Last session
         type: date
@@ -107,6 +107,13 @@ content:
       - name: registerUrl
         label: Zeffy registration link
         type: string
+      - name: registrationDeadline
+        label: Registration deadline
+        type: date
+        default: ''
+        options:
+          format: yyyy-MM-dd
+        description: Last day to register, which can be after the first session to allow late sign-ups. After this day the Register button changes to "Registration closed". Leave empty to keep registration open until the last session.
       - name: image
         type: image
         description: "Best: a landscape photo, 1600 × 900 px (16:9), JPG under 500 KB. Square or tall images also work; they're shown whole, never cropped. Avoid images under 1200 px wide."

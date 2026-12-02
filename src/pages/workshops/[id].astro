@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
-import { dateRange, today } from '../../lib/content';
+import { dateRange, longDate, workshopStatus } from '../../lib/content';
+import WorkshopRegister from '../../components/WorkshopRegister.astro';
 
 export async function getStaticPaths() {
   const all = await getCollection('workshops', ({ data }) => !data.draft);
@@ -10,8 +11,7 @@ export async function getStaticPaths() {
 const { w } = Astro.props;
 const { Content } = await render(w);
 const d = w.data;
-const end = d.endDate ?? d.startDate;
-const isUpcoming = !!end && end.valueOf() >= today().valueOf();
+const { status } = workshopStatus(d);
 ---
 <Base title={d.title} description={d.summary} image={d.image}>
   <section class="wrap section">
@@ -25,7 +25,7 @@ const isUpcoming = !!end && end.valueOf() >= today().valueOf();
       </div>
       <aside class="side">
         <div class="card">
-          <span class={isUpcoming ? 'chip c-orange' : 'chip'}>{isUpcoming ? 'Upcoming' : 'Past workshop'}</span>
+          <WorkshopRegister workshop={w} button={false} />
           <dl class="facts" style="margin-top: 18px">
             <div><dt>Grades</dt><dd>{d.grades}</dd></div>
             {d.startDate && <div><dt>Dates</dt><dd>{dateRange(d.startDate, d.endDate)}</dd></div>}
@@ -33,10 +33,11 @@ const isUpcoming = !!end && end.valueOf() >= today().valueOf();
             {d.location && <div><dt>Where</dt><dd>{d.location}</dd></div>}
             {d.instructors && <div><dt>Instructors</dt><dd>{d.instructors}</dd></div>}
             {d.price && <div><dt>Cost</dt><dd>{d.price}</dd></div>}
+            {d.registrationDeadline && status !== 'past' && <div><dt>Register by</dt><dd>{longDate(d.registrationDeadline)}</dd></div>}
           </dl>
-          {isUpcoming && d.registerUrl && (
+          {status !== 'past' && d.registerUrl && (
             <>
-              <a class="btn btn-ink" style="width: 100%" href={d.registerUrl}>Register on Zeffy</a>
+              <WorkshopRegister workshop={w} chip={false} full={true} />
               <p style="font-size: 13px; color: var(--subtle); margin: 12px 0 0">Zeffy is free for nonprofits. The tip it suggests at checkout is optional and can be set to $0.</p>
             </>
           )}

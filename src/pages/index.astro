@@ -3,12 +3,13 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import PostCard from '../components/PostCard.astro';
 import WorkshopRow from '../components/WorkshopRow.astro';
-import { getNews, getWorkshops, getProjects, getResources, dateRange } from '../lib/content';
+import { getNews, getWorkshops, getProjects, getResources, dateRange, workshopStatus } from '../lib/content';
 import site from '../data/site.json';
 
 const news = (await getNews()).slice(0, 3);
 const { upcoming, past } = await getWorkshops();
 const next = upcoming[0];
+const nextStatus = next && workshopStatus(next.data);
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
 const games = (await getResources()).filter((r) => r.data.arcade).slice(0, 3);
@@ -27,7 +28,7 @@ const games = (await getResources()).filter((r) => r.data.arcade).slice(0, 3);
       </div>
       {next && (
         <div class="feature-card">
-          <span class="chip c-orange">Upcoming · Grades {next.data.grades}</span>
+          <span class={nextStatus.status === 'current' ? 'chip c-green' : 'chip c-orange'}>{nextStatus.status === 'current' ? 'In progress' : 'Upcoming'} · Grades {next.data.grades}</span>
           <h2>{next.data.title}</h2>
           <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{next.data.summary}</p>
           <dl class="facts">
@@ -36,7 +37,7 @@ const games = (await getResources()).filter((r) => r.data.arcade).slice(0, 3);
             {next.data.location && <div><dt>Where</dt><dd>{next.data.location}</dd></div>}
             {next.data.price && <div><dt>Cost</dt><dd>{next.data.price}</dd></div>}
           </dl>
-          <a class="btn btn-ink" style="width: 100%" href={`/workshops/${next.id}/`}>Details &amp; registration</a>
+          <a class="btn btn-ink" style="width: 100%" href={`/workshops/${next.id}/`}>{nextStatus.registration === 'open' ? 'Details & registration' : 'Details'}</a>
         </div>
       )}
     </div>
