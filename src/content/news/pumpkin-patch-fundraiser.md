@@ -5,6 +5,7 @@ category: Fundraiser
 summary: >-
   Pumpkins and gourds in all shapes, sizes and colors at our self-serve Mini
   Market on the Shepherd University Farm.
+image: /media/pumpkins-card.jpg
 draft: false
 ---
 <!-- Interim text. Replace with the original post from the WordPress export. -->
