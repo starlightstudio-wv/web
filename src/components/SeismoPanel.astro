@@ -15,6 +15,7 @@ const quakes = await getRecentQuakes(latitude, longitude);
 const tz = 'America/New_York';
 const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { timeZone: tz, month: 'short', day: 'numeric', year: 'numeric' });
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const utc = (d: Date) => d.toISOString().slice(11, 16) + ' UTC';
 const miles = (km: number) => Math.round(km * 0.621371).toLocaleString('en-US');
 const builtOn = fmtDate(new Date());
 const travelText = (m: number) => { const n = Math.round(m); return `about ${n} minute${n === 1 ? '' : 's'} later`; };
@@ -51,14 +52,22 @@ const travelText = (m: number) => { const n = Math.round(m); return `about ${n} 
               <h3><a href={q.url}>{q.place}</a></h3>
               <p>{fmtDate(q.time)} at {fmtTime(q.time)} · {miles(q.distanceKm)} miles away · {Math.round(q.depthKm)} km deep</p>
               <p class="quake-arrival">
-                First waves reached the farm {q.travelMin < 1.5 ? `about ${Math.max(5, Math.round((q.travelMin * 60) / 5) * 5)} seconds later` : <>around <strong>{fmtTime(q.arrival)}</strong>, {travelText(q.travelMin)}{q.throughCore ? ', after passing through Earth’s core' : ''}</>}.
+                First waves reached the farm {q.travelMin < 1.5 ? `about ${Math.max(5, Math.round((q.travelMin * 60) / 5) * 5)} seconds later` : <>around <strong>{fmtTime(q.arrival)}</strong>, {travelText(q.travelMin)}{q.throughCore ? ', after passing through Earth’s core' : ''}</>}. <span class="quake-utc">({utc(q.arrival)})</span>
               </p>
             </div>
           </li>
         ))}
       </ol>
     )}
-    <p class="seismo-note" style="margin-top: 14px">To see one of these on the recording, open station {sta} in the ShakeNet app or <a href={dataViewUrl}>DataView</a> and look a little after the arrival time. The arrival times are estimates.</p>
+    <div class="app-callout">
+      <h3>See these earthquakes on our seismograph with the ShakeNet app</h3>
+      <ol>
+        <li>Install the free <strong>ShakeNet</strong> app from Raspberry Shake (App Store or Google Play).</li>
+        <li>Search for station <strong>{sta}</strong> and add it to your favorites.</li>
+        <li>Open <strong>Local events</strong> and tap an earthquake. The button at the bottom shows its recording on {sta}.</li>
+      </ol>
+      <p>On a computer, open <a href={dataViewUrl}>{sta} in DataView</a>, choose the earthquake's date in the helicorder, and look just after the arrival time shown above. Arrival times are estimates.</p>
+    </div>
   </div>
 </section>
 
@@ -78,4 +87,9 @@ const travelText = (m: number) => { const n = Math.round(m); return `about ${n} 
   .quake-body h3 a:hover { text-decoration: underline; }
   .quake-body p { margin: 0; font-size: 14px; color: var(--muted); }
   .quake-arrival { margin-top: 6px !important; color: var(--text) !important; }
+  .quake-utc { color: var(--subtle); }
+  .app-callout { margin-top: 20px; background: var(--wash); border-radius: 16px; padding: 22px 24px; }
+  .app-callout h3 { font-size: 18px; margin: 0 0 10px; }
+  .app-callout ol { margin: 0 0 12px; padding-left: 22px; color: var(--text); font-size: 15px; line-height: 1.6; }
+  .app-callout p { margin: 0; font-size: 14px; color: var(--muted); }
 </style>
