@@ -1,0 +1,81 @@
+---
+// Live view, station links and recent earthquakes for a Raspberry Shake station.
+// Everything comes from Raspberry Shake's own viewers or from the public USGS catalog;
+// no seismograph data is stored on or served from this site.
+import { getRecentQuakes } from '../lib/quakes';
+
+interface Props { station: string; latitude: number; longitude: number }
+const { station, latitude, longitude } = Astro.props;
+const [net, sta] = station.split('.');
+const embedUrl = `https://dataview.raspberryshake.org/#/embed/${net}/${sta}/00/EHZ`;
+const stationViewUrl = `https://stationview.raspberryshake.org/#/?net=${net}&sta=${sta}`;
+const dataViewUrl = `https://dataview.raspberryshake.org/`;
+
+const quakes = await getRecentQuakes(latitude, longitude);
+const tz = 'America/New_York';
+const fmtDate = (d: Date) => d.toLocaleDateString('en-US', { timeZone: tz, month: 'short', day: 'numeric', year: 'numeric' });
+const fmtTime = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const miles = (km: number) => Math.round(km * 0.621371).toLocaleString('en-US');
+const builtOn = fmtDate(new Date());
+const travelText = (m: number) => { const n = Math.round(m); return `about ${n} minute${n === 1 ? '' : 's'} later`; };
+---
+<section class="seismo" aria-labelledby="live-title">
+  <div class="seismo-live">
+    <div class="seismo-head">
+      <h2 id="live-title" class="section-title" style="margin: 0">Live from the farm</h2>
+      <span class="chip c-green">Station {station}</span>
+    </div>
+    <p class="seismo-note">Ground motion right now, updated every few seconds. Each wiggle is the ground moving up and down, often by less than the width of a hair.</p>
+    <iframe class="seismo-embed" src={embedUrl} title={`Live seismograph recording from station ${station}`} loading="lazy"></iframe>
+    <div class="btn-row" style="margin-top: 14px">
+      <a class="btn btn-ink" href={stationViewUrl}>See it on the world map</a>
+      <a class="btn btn-outline" href={dataViewUrl}>Open DataView</a>
+    </div>
+  </div>
+
+  <div class="seismo-quakes">
+    <h2 class="section-title">Recent earthquakes it may have recorded</h2>
+    <p class="seismo-note">Earthquakes from the last 30 days that were large enough, or close enough, to show up on this seismograph. Times are Eastern. Updated every night from the U.S. Geological Survey (last update {builtOn}).</p>
+    {quakes === null && (
+      <div class="empty">The earthquake list couldn't be loaded this time. It will refresh with the next nightly update.</div>
+    )}
+    {quakes && quakes.length === 0 && (
+      <div class="empty">No earthquakes in the last 30 days were large or close enough to show up here. That's normal: big earthquakes don't happen every week.</div>
+    )}
+    {quakes && quakes.length > 0 && (
+      <ol class="quake-list">
+        {quakes.map((q) => (
+          <li class="card quake">
+            <div class="quake-mag" aria-label={`Magnitude ${q.mag.toFixed(1)}`}><small>M</small>{q.mag.toFixed(1)}</div>
+            <div class="quake-body">
+              <h3><a href={q.url}>{q.place}</a></h3>
+              <p>{fmtDate(q.time)} at {fmtTime(q.time)} · {miles(q.distanceKm)} miles away · {Math.round(q.depthKm)} km deep</p>
+              <p class="quake-arrival">
+                First waves reached the farm {q.travelMin < 1.5 ? `about ${Math.max(5, Math.round((q.travelMin * 60) / 5) * 5)} seconds later` : <>around <strong>{fmtTime(q.arrival)}</strong>, {travelText(q.travelMin)}{q.throughCore ? ', after passing through Earth’s core' : ''}</>}.
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
+    <p class="seismo-note" style="margin-top: 14px">To see one of these on the recording, open station {sta} in the ShakeNet app or DataView and look a little after the arrival time. The arrival times are estimates.</p>
+  </div>
+</section>
+
+<style>
+  .seismo { display: flex; flex-direction: column; gap: 48px; margin: 32px 0 48px; }
+  .seismo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .seismo-note { color: var(--muted); font-size: 15px; margin: 0 0 16px; max-width: 760px; }
+  .seismo-embed { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 16px; background: var(--wash); }
+  @media (max-width: 640px) { .seismo-embed { height: 320px; } }
+  .quake-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .quake { display: flex; gap: 18px; align-items: flex-start; padding: 18px 20px; }
+  .quake-mag { flex: 0 0 64px; height: 64px; border-radius: 14px; background: var(--ink); color: #fff; display: flex; align-items: baseline; justify-content: center; padding-top: 14px; font-weight: 800; font-size: 24px; }
+  .quake-mag small { font-size: 13px; font-weight: 700; margin-right: 2px; color: var(--on-ink); }
+  .quake-body { min-width: 0; }
+  .quake-body h3 { font-size: 18px; margin: 0 0 4px; }
+  .quake-body h3 a { color: var(--ink); text-decoration: none; }
+  .quake-body h3 a:hover { text-decoration: underline; }
+  .quake-body p { margin: 0; font-size: 14px; color: var(--muted); }
+  .quake-arrival { margin-top: 6px !important; color: var(--text) !important; }
+</style>

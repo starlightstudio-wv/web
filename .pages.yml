@@ -35,11 +35,17 @@ content:
         type: select
         required: true
         options:
-          values: [Fundraiser, Launch, Community, Stories]
+          values: [Fundraiser, Launch, Community, Science, Stories]
       - name: summary
         type: text
         required: true
         description: One or two sentences. Shown on cards and in search results.
+      - name: project
+        label: Related project (optional)
+        type: reference
+        description: Also list this post on a project's page, for example a notable earthquake on the Community Seismograph page.
+        options:
+          collection: projects
       - name: image
         label: Image (top of the post, and the card if no card image)
         type: image
@@ -224,6 +230,16 @@ content:
         type: number
         default: 10
         description: Lower numbers are listed first.
+      - name: seismicStation
+        label: Raspberry Shake station (optional)
+        type: string
+        description: 'Network and station code, e.g. AM.R5D61. Adds the live recording and the nightly list of recent earthquakes to this page. Needs the latitude and longitude below.'
+      - name: stationLatitude
+        label: Station latitude
+        type: number
+      - name: stationLongitude
+        label: Station longitude
+        type: number
       - name: draft
         type: boolean
         default: false

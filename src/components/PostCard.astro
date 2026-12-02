@@ -6,7 +6,7 @@ const image = post.data.cardImage || post.data.image;
 ---
 <article class="post" data-cat={category}>
   {image && <img class="frame" src={image} alt="" loading="lazy" />}
-  <p class="meta"><strong style={`color: var(--${({Fundraiser:"red",Launch:"yellow",Community:"purple",Stories:"purple"})[category]}-text)`}>{category}</strong> · <time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time></p>
+  <p class="meta"><strong style={`color: var(--${({Fundraiser:"red",Launch:"yellow",Community:"purple",Stories:"purple",Science:"green"})[category]}-text)`}>{category}</strong> · <time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time></p>
   <h3><a href={`/news/${post.id}/`}>{title}</a></h3>
   <p>{summary}</p>
 </article>

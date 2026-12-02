@@ -4,7 +4,7 @@ import PostCard from '../../components/PostCard.astro';
 import { getNews } from '../../lib/content';
 
 const news = await getNews();
-const cats = ['Fundraiser', 'Launch', 'Community', 'Stories'].filter((c) => news.some((n) => n.data.category === c));
+const cats = ['Fundraiser', 'Launch', 'Community', 'Science', 'Stories'].filter((c) => news.some((n) => n.data.category === c));
 ---
 <Base title="News" description="Fundraisers, launches, community news and stories from Starlight Studio.">
   <section class="page-hero">

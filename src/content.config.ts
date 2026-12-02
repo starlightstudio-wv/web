@@ -10,9 +10,11 @@ const news = defineCollection({
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),
-    category: z.enum(['Fundraiser', 'Launch', 'Community', 'Stories']),
+    category: z.enum(['Fundraiser', 'Launch', 'Community', 'Stories', 'Science']),
     summary: z.string(),
     image: z.string().optional(),
+    // Optional project this post is about (Pages CMS stores the project's file path). Listed on that project's page.
+    project: z.string().optional(),
     // Optional different image for the news cards (homepage and News page). Falls back to image.
     cardImage: z.string().optional(),
     draft: z.boolean().default(false),
@@ -70,6 +72,11 @@ const projects = defineCollection({
     image: z.string().optional(),
     featured: z.boolean().default(false),
     order: z.number().default(10),
+    // Raspberry Shake station, e.g. "AM.R5D61", with its location. Adds the live view and the
+    // nightly list of recent earthquakes to the project page.
+    seismicStation: z.string().optional(),
+    stationLatitude: z.number().optional(),
+    stationLongitude: z.number().optional(),
     draft: z.boolean().default(false),
   }),
 });

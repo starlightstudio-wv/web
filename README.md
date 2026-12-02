@@ -58,6 +58,18 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 
 Resources with **Starlight Studio Arcade** turned on get an Arcade tag in the catalog, can be filtered by the *Collection* filter, and are listed in the dark Arcade section on the homepage. Turn it on for games and lessons published under the Arcade brand.
 
+## Community Seismograph
+
+The seismograph's project page mostly runs itself:
+
+- **Live recording:** an embed of Raspberry Shake's own live view for station AM.R5D61.
+- **Recent earthquakes:** every night the site checks the U.S. Geological Survey's list of earthquakes from the last 30 days and shows the ones large or close enough to have shown up on the seismograph, with an estimate of when their waves reached the farm. If the USGS can't be reached, the page says so and tries again the next night.
+- **Notable earthquakes:** when one is worth talking about, write a regular **News** post (category *Science*, with a screenshot from DataView or the ShakeNet app) and set **Related project** to *Community Seismograph*. It then appears both in News and on the project's page.
+
+Any project can get the live view and earthquake list by filling in **Raspberry Shake station**, **Station latitude** and **Station longitude** in Pages CMS.
+
+We never store or re-serve Raspberry Shake recordings on this site. Their license doesn't allow it, so the page links to Raspberry Shake's own tools instead. Screenshots in news posts are fine.
+
 ## Working on the code
 
 ```sh

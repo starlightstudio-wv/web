@@ -144,6 +144,7 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .post { border-top: 4px solid var(--purple); padding-top: 18px; }
 .post[data-cat='Fundraiser'] { border-color: var(--red); }
 .post[data-cat='Launch'] { border-color: var(--yellow); }
+.post[data-cat='Science'] { border-color: var(--green); }
 .post .meta { margin: 0 0 8px; font-size: 13px; color: var(--subtle); }
 .post h3 { font-size: 22px; margin-bottom: 8px; }
 .post h3 a { color: var(--ink); text-decoration: none; }
@@ -228,6 +229,8 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .prose table { border-collapse: collapse; width: 100%; font-size: 16px; }
 .prose th, .prose td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; }
 .prose code { background: var(--wash); padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+.prose pre { background: var(--ink) !important; color: #f2f2f5; padding: 18px 20px; border-radius: 12px; overflow-x: auto; font-size: 14px; line-height: 1.6; }
+.prose pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; color: inherit; }
 .article-head { max-width: 720px; }
 .article-head .meta { color: var(--subtle); margin: 0 0 12px; }
 /* Shown whole at its own shape, never cropped or enlarged past its real size. */

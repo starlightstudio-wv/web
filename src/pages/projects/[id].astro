@@ -1,6 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
+import SeismoPanel from '../../components/SeismoPanel.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getNews } from '../../lib/content';
 
 export async function getStaticPaths() {
   const all = await getCollection('projects', ({ data }) => !data.draft);
@@ -8,6 +11,9 @@ export async function getStaticPaths() {
 }
 const { p } = Astro.props;
 const { Content } = await render(p);
+const d = p.data;
+// News posts tagged with this project (Pages CMS stores e.g. "src/content/projects/community-seismograph.md")
+const related = (await getNews()).filter((n) => n.data.project && n.data.project.replace(/^.*\//, '').replace(/\.md$/, '') === p.id).slice(0, 6);
 ---
 <Base title={p.data.title} description={p.data.summary} image={p.data.image}>
   <article class="wrap section">
@@ -18,6 +24,15 @@ const { Content } = await render(p);
       <p class="lead" style="margin: 0">{p.data.summary}</p>
     </header>
     {p.data.image && <img class="article-hero" src={p.data.image} alt="" />}
+    {d.seismicStation && d.stationLatitude !== undefined && d.stationLongitude !== undefined && (
+      <SeismoPanel station={d.seismicStation} latitude={d.stationLatitude} longitude={d.stationLongitude} />
+    )}
+    {related.length > 0 && (
+      <section style="margin: 8px 0 48px">
+        <h2 class="section-title">In the news</h2>
+        <div class="grid">{related.map((post) => <PostCard post={post} />)}</div>
+      </section>
+    )}
     <div class="prose" style="margin-top: 24px"><Content /></div>
   </article>
 </Base>
