@@ -10,6 +10,5 @@ summary: >-
 url: /learn/physics1-semester-review.html
 buttonLabel: Open review
 featured: true
-arcade: false
 draft: false
 ---

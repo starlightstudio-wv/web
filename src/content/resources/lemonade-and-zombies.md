@@ -9,5 +9,5 @@ buttonLabel: Play in browser
 secondUrl: /arcade/lemonade-zombies-app/?install=true
 secondLabel: Get the app
 featured: true
-arcade: true
+collection: Starlight Studio Arcade
 ---

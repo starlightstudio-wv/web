@@ -54,9 +54,9 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 | CMS forms | `.pages.yml` |
 | Old WordPress URL redirects | `astro.config.mjs` |
 
-## Starlight Studio Arcade
+## Starlight Studio Arcade and Starlight Studio Learn
 
-Resources with **Starlight Studio Arcade** turned on get an Arcade tag in the catalog, can be filtered by the *Collection* filter, and are listed in the dark Arcade section on the homepage. Turn it on for games and lessons published under the Arcade brand.
+Resources can belong to a **Collection**: *Starlight Studio Arcade* for games, or *Starlight Studio Learn* for lessons and other learning activities. A resource in a collection gets that collection's tag in the catalog (black with rainbow squares for Arcade, outlined with rainbow dots for Learn) and appears in the catalog's *Collection* filter. It's also listed in that collection's section on the homepage: dark with the white Arcade logo, and light with the color Learn logo. Leave Collection empty for resources that aren't published under either brand.
 
 ## Community Seismograph
 

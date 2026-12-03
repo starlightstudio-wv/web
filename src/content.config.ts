@@ -65,8 +65,9 @@ const resources = defineCollection({
     secondLabel: z.string().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
-    // Published under the Starlight Studio Arcade brand (tagged on its card, listed in the homepage Arcade band)
-    arcade: z.boolean().default(false),
+    // Published under a Starlight Studio brand: tagged on its card, filterable, and listed in that
+    // brand's section on the homepage.
+    collection: z.enum(['Starlight Studio Arcade', 'Starlight Studio Learn']).optional(),
     draft: z.boolean().default(false),
   }),
 });

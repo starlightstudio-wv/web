@@ -195,11 +195,12 @@ content:
         type: boolean
         default: false
         description: Featured resources are listed first.
-      - name: arcade
-        label: Starlight Studio Arcade
-        type: boolean
-        default: false
-        description: Published under the Arcade brand. Tagged in the catalog and listed in the homepage Arcade section.
+      - name: collection
+        label: Collection (optional)
+        type: select
+        description: Published under a Starlight Studio brand. The resource gets that brand's tag in the catalog, shows up in the Collection filter, and is listed in the brand's section on the homepage.
+        options:
+          values: [Starlight Studio Arcade, Starlight Studio Learn]
       - name: draft
         type: boolean
         default: false
