@@ -4,7 +4,10 @@ import site from '../data/site.json';
 
 interface Props { title?: string; description?: string; image?: string }
 const { title, description = site.intro, image } = Astro.props;
-const fullTitle = title ? `${title} · Starlight Studio` : 'Starlight Studio · Learning by doing';
+// Page title: "Workshops · Starlight Studio", or on the homepage "Starlight Studio · <homepage headline>"
+// (the headline is set in Pages CMS → Site settings, so link previews always match it).
+const fullTitle = title ? `${title} · Starlight Studio` : `Starlight Studio · ${site.tagline}`;
+const shareImage = new URL(image ?? '/brand/share-image.png', Astro.site);
 const path = Astro.url.pathname;
 const nav = [
   { href: '/workshops/', label: 'Workshops' },
@@ -25,9 +28,14 @@ const year = new Date().getFullYear();
     <link rel="canonical" href={new URL(path, Astro.site)} />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Link previews (Facebook, iMessage, Slack, etc.) -->
+    <meta property="og:type" content={title ? 'article' : 'website'} />
+    <meta property="og:site_name" content="Starlight Studio" />
+    <meta property="og:url" content={new URL(path, Astro.site)} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta property="og:image" content={shareImage} />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

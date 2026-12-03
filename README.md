@@ -16,6 +16,16 @@ Tips:
 - See **Images** below for the right image size.
 - Every change is saved in the site's history, so mistakes can be undone.
 
+## Link previews (Facebook and others)
+
+When someone shares a link to the site, the preview uses:
+
+- **Title:** the page's title. For the homepage it's "Starlight Studio · " followed by the **Homepage headline** from Site settings, so changing the headline changes the preview too.
+- **Description:** a post's or page's summary. For the homepage it's the **Homepage intro** from Site settings.
+- **Picture:** the post's or page's image if it has one; otherwise the Starlight Studio logo (`public/brand/share-image.png`).
+
+Facebook remembers previews for a while. After a change, paste the link into Facebook's Sharing Debugger (developers.facebook.com/tools/debug) and click **Scrape Again** to refresh it.
+
 ## Images
 
 Images are **never cropped**. Every image is shown whole:
