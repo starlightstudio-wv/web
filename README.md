@@ -81,7 +81,7 @@ npm run build    # production build into dist/
 ## One-time setup
 
 1. **GitHub Pages:** in the repository go to Settings → Pages and set **Source** to **GitHub Actions**.
-2. **Preview domain:** verify `starlightstudio.cc` under your GitHub account (Settings → Pages → Add a domain) *before* changing DNS. Then in the repository's Settings → Pages, set the custom domain to `new.starlightstudio.cc`.
+2. **Domain:** `starlightstudio.cc` is verified in the organization's Settings → Pages, and set as the custom domain in the repository's Settings → Pages. (During the build it was previewed at `new.starlightstudio.cc`.)
 3. **DNS:** at your domain registrar, add a CNAME record `new` → `starlightstudio-wv.github.io`. Leave everything else alone for now. When the certificate is ready, turn on **Enforce HTTPS**. This can take up to 24 hours.
 4. **Pages CMS:** sign in at app.pagescms.org with GitHub, open this repository, and invite editors by email from its settings.
 

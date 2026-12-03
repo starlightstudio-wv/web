@@ -1,10 +1,9 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// While the new site is being built it is served at new.starlightstudio.cc.
-// At launch, change `site` to https://starlightstudio.cc and update public/CNAME.
+// The site's public address (used for canonical links and social previews).
 export default defineConfig({
-  site: 'https://new.starlightstudio.cc',
+  site: 'https://starlightstudio.cc',
   trailingSlash: 'always',
 
   // Old WordPress addresses → new pages, so existing links and search results keep working.
