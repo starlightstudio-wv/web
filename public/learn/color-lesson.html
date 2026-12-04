@@ -505,6 +505,8 @@
   .chal .q { font-size: 19px; line-height: 1.5; }
   .chal .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
   .chal .choices button { font-family: var(--fun); font-size: 18px; font-weight: 500; padding: 12px 14px; border-radius: 14px; border-width: 2px; min-height: 56px; display: flex; align-items: center; gap: 10px; }
+  .chal .choices button .ch-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .vis-col .sim-ctl { margin-top: 12px; padding: 14px; border-radius: 20px; background: var(--readout-bg); box-shadow: inset 0 0 0 2px var(--border); }
   .chal .choices button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
   .chal .choices button.right { border-color: var(--ok); background: rgba(15,166,122,0.14); }
   .chal .choices button.right::after { content: "✓"; margin-left: auto; font-size: 22px; color: var(--ok); font-weight: 700; }
@@ -2305,7 +2307,7 @@
     if (q.type === 'mc') {
       h += '<div class="choices">' + q.choices.map(function (ch, i) {
         var cls = s.sel.indexOf(i) >= 0 ? (i === q.correct ? 'right' : 'wrong') : (s.ok && i === q.correct ? 'right' : '');
-        return '<button data-act="q-mc" data-q="' + q.id + '" data-i="' + i + '" class="' + cls + '"' + (s.ok ? ' disabled' : '') + '>' + ch + '</button>';
+        return '<button data-act="q-mc" data-q="' + q.id + '" data-i="' + i + '" class="' + cls + '"' + (s.ok ? ' disabled' : '') + '><span class="ch-t">' + ch + '</span></button>';
       }).join('') + '</div>';
       if (s.ok) h += '<div class="fb ok"><b>Right.</b> ' + q.why + '</div>';
       else if (s.sel.length) { var last = s.sel[s.sel.length - 1]; h += '<div class="fb bad"><b>Not quite.</b> ' + ((q.hints && q.hints[last]) || 'Try another answer.') + '</div>'; }
@@ -2904,7 +2906,7 @@ var PHOTOS = {
       c.setTransform(2, 0, 0, 2, 0, 0); drawBadge(c, b, s, cv.dataset.earned === '1', TT);
     });
   }
-  function animatePics() { body.querySelectorAll('canvas[data-pic]').forEach(function (cv) { var P = PICS[cv.dataset.pic]; if (P && P.anim) { var r = cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < window.innerHeight) { var c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); try { P.draw(c, P.w, P.h, TT, cv); } catch (e) { } } } }); }
+  function animatePics() { document.getElementById('page').querySelectorAll('canvas[data-pic]').forEach(function (cv) { var P = PICS[cv.dataset.pic]; if (P && P.anim) { var r = cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < window.innerHeight) { var c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); try { P.draw(c, P.w, P.h, TT, cv); } catch (e) { } } } }); }
   // =====================================================================
   //  LESSON navigation (lessons + steps)
   // =====================================================================
@@ -3308,12 +3310,20 @@ var PHOTOS = {
   function placeVisual() {
     var v = view(), slot = body.querySelector('.vis-slot'), on = !!(v && slot);
     if (CTX.parentNode !== STORE) STORE.appendChild(CTX);
-    if (!on) { if (VIS.parentNode !== STORE) STORE.appendChild(VIS); setWide(false); }
-    else if (WIDE.matches) { if (VIS.parentNode !== VCOL) VCOL.appendChild(VIS); setWide(true); }
-    else { if (VIS.parentNode !== slot) slot.appendChild(VIS); setWide(false); }
+    if (!on) { if (VIS.parentNode !== STORE) STORE.appendChild(VIS); dropCtl(); setWide(false); }
+    else if (WIDE.matches) { if (VIS.parentNode !== VCOL) VCOL.appendChild(VIS); ctlToCol(); setWide(true); }
+    else { if (VIS.parentNode !== slot) slot.appendChild(VIS); ctlToFlow(); setWide(false); }
     size();
   }
-  function qa(root, sel) { return Array.prototype.filter.call(root.querySelectorAll(sel), function (e) { return !VIS.contains(e); }); }
+  // the toy's controls always sit right under the toy: on wide screens they move into the picture column with it
+  function dropCtl() { var c = VCOL.querySelector('.sim-ctl'); if (c) c.remove(); }
+  function ctlToCol() { var b = body.querySelector('.sim-block .sim-ctl'); if (b) { dropCtl(); VCOL.appendChild(b); } }
+  function ctlToFlow() { var c = VCOL.querySelector('.sim-ctl'), sb = body.querySelector('.sim-block'); if (!c) return; if (sb) sb.insertBefore(c, sb.querySelector('.ctx-slot')); else c.remove(); }
+  function qa(root, sel) {
+    var a = Array.prototype.slice.call(root.querySelectorAll(sel));
+    if (root === body) a = a.concat(Array.prototype.slice.call(VCOL.querySelectorAll(sel)));
+    return a.filter(function (e) { return !VIS.contains(e); });
+  }
   function panelHTML() {
     if (tab === 'home') return titlePanel();
     if (tab === 'lesson') return lessonPanel();
@@ -3325,10 +3335,11 @@ var PHOTOS = {
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
     var y = window.scrollY, by = body.scrollTop;
     if (body.contains(VIS)) STORE.appendChild(VIS);
+    dropCtl();
     body.innerHTML = panelHTML();
     $('chart-tabs').hidden = true;
     placeVisual();
-    renderPics(body);
+    renderPics(PAGE);
     window.scrollTo(0, y); body.scrollTop = by;
     checkBadges();
   }
@@ -3337,8 +3348,9 @@ var PHOTOS = {
   var SIG = ['.chal', '.chal.ok', 'button', 'input', '.fb'];
   function softRefresh() {
     var tmp = document.createElement('div'); tmp.innerHTML = panelHTML();
+    if (VCOL.querySelector('.sim-ctl')) { var tc = tmp.querySelector('.sim-ctl'); if (tc) tmp.appendChild(tc); }
     var same = SIG.every(function (s) { return qa(body, s).length === tmp.querySelectorAll(s).length; });
-    if (!same) { var ae = document.activeElement; if (!(ae && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; } }
+    if (!same) { var ae = document.activeElement; if (!(ae && PAGE.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; } }
     ['label b', '.live', '.fb.info', '.live-sw'].forEach(function (sel) {
       var a = qa(body, sel), b = tmp.querySelectorAll(sel);
       if (a.length !== b.length) return;
@@ -3369,7 +3381,7 @@ var PHOTOS = {
   function soundBtn() { var b = $('snd'); if (!b) return; b.setAttribute('aria-pressed', SOUND ? 'true' : 'false'); b.setAttribute('aria-label', SOUND ? 'Sound on' : 'Sound off'); b.innerHTML = SOUND ? '🔊' : '🔇'; }
   $('snd').addEventListener('click', function () { SOUND = !SOUND; soundBtn(); if (SOUND) audio(); save(); });
 
-  body.addEventListener('click', function (e) {
+  PAGE.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     var a = b.dataset.act, k = b.dataset.k, top = false, T = tool();
     if (a === 'say') { speak(k, b); return; }
@@ -3414,14 +3426,14 @@ var PHOTOS = {
     renderPanel(); save();
     if (top) toTop();
   });
-  body.addEventListener('input', function (e) {
+  PAGE.addEventListener('input', function (e) {
     var el = e.target;
     if (el.dataset.qw) { st(el.dataset.qw).val = el.value; save(); return; }
     var k = el.dataset.inp; if (!k || el.type !== 'range') return;
     if (/^xl-\d$/.test(k)) { XP.light.v[+k[3]] = +el.value; XP.light.ok = null; softRefresh(); return; }
     var T = tool(); if (T && T.input(k, el)) { softRefresh(); if (tab === 'lesson' && checkTasks(lessonQs())) { pop(); renderPanel(); save(); } }
   });
-  body.addEventListener('change', function (e) {
+  PAGE.addEventListener('change', function (e) {
     var el = e.target;
     if (el.dataset.qc) { var s = st(el.dataset.qc); s.checks = s.checks || []; s.checks[parseInt(el.dataset.i, 10)] = el.checked; save(); return; }
     if (el.dataset.xh) { XP.home[el.dataset.xh] = el.checked; save(); return; }
@@ -3459,7 +3471,7 @@ var PHOTOS = {
     if (VIS.parentNode === VCOL) { avW = VCOL.clientWidth - 4; compact = avW < 520; }
     else { var sb = VIS.closest('.sim-block'), cs = sb ? getComputedStyle(sb) : null; avW = (sb ? sb.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 440) - 2; compact = avW < 560; }
     var L = T.lay[compact ? 'compact' : 'full'], K = Math.max(0.3, avW / L.mw);
-    if (VIS.parentNode === VCOL) { var maxH = window.innerHeight - $('topbar').offsetHeight - 60; if (L.mh * K > maxH && maxH > 200) K = Math.max(0.3, maxH / L.mh); }
+    if (VIS.parentNode === VCOL) { var ce = VCOL.querySelector('.sim-ctl'), chH = ce ? Math.min(ce.offsetHeight + 14, window.innerHeight * 0.45) : 0; var maxH = window.innerHeight - $('topbar').offsetHeight - 60 - chH; if (L.mh * K > maxH && maxH > 200) K = Math.max(0.3, maxH / L.mh); }
     MW = L.mw; MH = L.mh; MS_K = K;
     setCanvas(mainC, L.mw * K, L.mh * K);
   }
