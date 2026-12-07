@@ -27,6 +27,8 @@ Each lesson or game file should also carry the license itself, so it travels wit
 
 Add these to the lesson and game templates so new ones include them automatically.
 
+The full step-by-step guide, with copy-paste snippets, is the *Starlight Studio: License and Credits Guide* (https://claude.ai/artifact/Uc366aR5ghrnH4MQQK9jpi). Lessons and games credit their creator by name, e.g. "Lesson by Jeff Groff".
+
 ## Link previews (Facebook and others)
 
 When someone shares a link to the site, the preview uses:
