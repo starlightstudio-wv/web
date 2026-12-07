@@ -1,5 +1,5 @@
-// Karmakaze offline worker. Built 2026-12-07 15:27, version 64154bc65e (a new version replaces the old copy).
-const VERSION = '64154bc65e';
+// Karmakaze offline worker. Built 2026-12-07 15:31, version d4848f4d24 (a new version replaces the old copy).
+const VERSION = 'd4848f4d24';
 const PREFIX = 'karmakaze-app-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
