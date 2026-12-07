@@ -558,12 +558,13 @@ var KZR = (function () {
   function fitsV(c, v) { var k = wkind(c); return k === '' ? valOf(c) === v : k !== 'v' || wVal(c) === v; }
   function wildRank(c) { return { '': 0, v: 1, s: 2, k: 3 }[wkind(c)]; }   // the narrowest card first, so the most flexible wilds are saved
   function cname(id) { var k = wkind(id); return k === 'k' ? 'K' : k === 's' ? 'W' + (wSuit(id) + 1) : k === 'v' ? 'V' + VALS[wVal(id)] : VALS[valOf(id)] + (suitOf(id) + 1); }
-  /* the cards in the deck for these options */
+  /* the cards in the deck for these options: karma = Trinity cards (0-6), suitW = suit wilds per suit (0 or 1), valW = value wilds per letter (0, 1, or 2) */
   function deckFor(o) {
     var d = [], i;
     for (i = 0; i < 54 + Math.min(6, o.karma || 0); i++) d.push(i);
     if (o.suitW) for (i = 60; i < 66; i++) d.push(i);
-    if (o.valW) for (i = 70; i < 76; i++) d.push(i);
+    var nv = Math.min(2, o.valW || 0);
+    for (i = 70; i < 76; i++) if ((i - 70) % 2 < nv) d.push(i);
     return d;
   }
   function names(list) { return list.map(function (e) { return cname(e.c !== undefined ? e.c : e); }).join(' '); }
@@ -1010,7 +1011,7 @@ var KZB = (function () {
     var U = S.stock.length; S.hands.forEach(function (h, i) { if (i !== p) U += h.length; });
     var uK = Math.max(0, (S.opts.karma || 0) - visK);
     function uS(s) { return S.opts.suitW ? Math.max(0, 1 - visS[s]) : 0; }
-    function uV(v) { return S.opts.valW ? Math.max(0, 2 - visV[v]) : 0; }
+    function uV(v) { return Math.max(0, Math.min(2, S.opts.valW || 0) - visV[v]); }
     // un: unseen normal cards; uw: unseen wilds that could fill that slot; uwAny: unseen wilds that fit somewhere in suit s
     return { U: Math.max(1, U), un: function (s, v) { return Math.max(0, 3 - (vis[s * 3 + v] || 0)); }, uK: uK,
       uw: function (s, v) { return uK + uS(s) + uV(v); }, uwAny: function (s) { return uK + uS(s) + uV(0) + uV(1) + uV(2); } };
@@ -1835,10 +1836,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       (st.length === 'one' ? 'One round. The most points wins.' : (st.length === 'two' ? 'Two rounds for each player' + (onl ? '' : ' (' + 2 * N + ' rounds)') : 'One round for each player' + (onl ? '' : ' (' + N + ' rounds)')) + '; the first player rotates. The most points in all wins.') + '</small></div>' +
       '<div class="field"><label>Stealing melds</label>' + seg('steal', [[1, '🦹 On'], [0, 'Off (learn the basics)']]) + '<small>' + (st.steal ? 'Fix a broken meld to take it. Answer to take one of theirs.' : 'Melds never change owners. You can still break melds, and owners can still fix them back.') + '</small></div>' +
       '<div class="field"><label>Combining melds</label>' + seg('combine', [[1, '🔗 On'], [0, 'Off']]) + '<small>' + (st.combine === 0 ? 'Each meld stays the size it is.' : 'On your turn, join two of your complete melds of the same color into one bigger meld.') + '</small></div>' +
-      '</div><div class="panel"><h2 class="panel-h">Wild cards</h2><p class="panel-note">Mix and match. With all three off, there are no wilds.</p>' +
-      '<div class="field"><label>' + chip(62) + ' Suit wilds</label>' + seg('suitW', [[1, 'On'], [0, 'Off']]) + '<small>One for each color (6 cards). It can be A, B, or C, but only in its own color.</small></div>' +
-      '<div class="field"><label>' + chip(72) + ' Value wilds</label>' + seg('valW', [[1, 'On'], [0, 'Off']]) + '<small>Two for each letter (6 cards). It is always its letter, but it can join any color.</small></div>' +
-      '<div class="field"><label>' + chip(54) + ' Trinity cards</label>' + seg('karma', [[2, 'On'], [0, 'Off']]) + '<small>Two cards that can be any card at all.</small></div>' +
+      '</div><div class="panel"><h2 class="panel-h">Wild cards</h2><p class="panel-note">Mix and match. With all three set to None, there are no wilds.</p>' +
+      '<div class="field"><label>' + chip(62) + ' Suit wilds</label>' + seg('suitW', [[0, 'None'], [1, '1 per color']]) + '<small>' + (+st.suitW ? '6 cards in all. ' : '') + 'A suit wild can be A, B, or C, but only in its own color.</small></div>' +
+      '<div class="field"><label>' + chip(72) + ' Value wilds</label>' + seg('valW', [[0, 'None'], [1, '1 per letter'], [2, '2 per letter']]) + '<small>' + (+st.valW ? 3 * st.valW + ' cards in all. ' : '') + 'A value wild is always its letter, but it can join any color.</small></div>' +
+      '<div class="field"><label>' + chip(54) + ' Trinity cards</label>' + seg('karma', [[0, 'None'], [1, '1'], [2, '2'], [3, '3']]) + '<small>A Trinity card can be any card at all.</small></div>' +
       '</div><div class="panel">' +
       '<div class="field"><label>Dig depth</label>' + seg('digLimit', [['none', 'No limit'], ['players', onl ? 'Up to # of players' : 'Up to ' + N], ['top', 'Top card only']]) + '</div>' +
       '<button class="more" data-act="more">' + (U.more ? '▾' : '▸') + ' More rules: hand size and scoring</button>' + (U.more ? params : '') +
@@ -1848,15 +1849,15 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   }
   function wildsText(o) {
     var w = [];
-    if (o.suitW) w.push('suit wilds');
-    if (o.valW) w.push('value wilds');
-    if (o.karma) w.push('Trinity cards');
+    if (o.suitW) w.push('1 suit wild per color');
+    if (o.valW) w.push(o.valW + ' value wild' + (o.valW > 1 ? 's' : '') + ' per letter');
+    if (o.karma) w.push(o.karma + ' Trinity card' + (o.karma > 1 ? 's' : ''));
     return w.length ? w.length === 1 ? w[0] : w.length === 2 ? w.join(' and ') : w[0] + ', ' + w[1] + ', and ' + w[2] : 'none';
   }
   function startRobotGame() {
     var st = U.setup, seats = [{ name: META.name, robot: false }], taken = [META.name];
     for (var i = 0; i < st.robots; i++) { var n = genName(taken); taken.push(n); seats.push({ name: n, robot: true, level: st.level }); }
-    var opts = { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: +st.valW ? 1 : 0, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
+    var opts = { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: Math.min(2, +st.valW || 0), steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
     META.setup = st; META.lv2 = 1; saveMeta(); ME = 0;
     S = R.newGame(opts, seats, (Math.random() * 2147483646 + 1) | 0); S.lv2 = 1;   // robot levels use the 2026-12-07 names
     enterTable();
@@ -2713,7 +2714,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function randCode() { var s = ''; for (var i = 0; i < 5; i++) s += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return s; }
   function gpath(rest) { return 'games/' + ON.code + '/' + rest; }
   function optsFrom(st) {
-    return { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: +st.valW ? 1 : 0, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
+    return { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: Math.min(2, +st.valW || 0), steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
   }
   function rulesSummary(r) {
     var o = r.opts;
