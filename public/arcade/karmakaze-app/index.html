@@ -245,6 +245,7 @@
   .t-pills { display: block; width: 150px; height: 6px; margin: 0 auto 8px; }
   .home-row { display: flex; gap: 10px; } .home-row .btn-sm { flex: 1 1 0; }
   .scr { overflow-x: hidden; }
+  .panel-h { margin: 0; font-size: 17px; font-weight: 900; } .panel-note { margin: -8px 0 0; font-size: 13.5px; color: var(--text-mid); }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   .namecard { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
   .namecard small { color: var(--text-muted); font-weight: 700; font-size: 13px; }
@@ -540,13 +541,31 @@ var KZR = (function () {
   'use strict';
   var VALS = ['A', 'B', 'C'];
   function md(v) { return ((v % 3) + 3) % 3; }
-  var DEFAULT_OPTS = { hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPen: 1, outBonus: 0, digLimit: 'none', karma: 2, drawN: 2, rounds: 0, rpp: 1, steal: 1, combine: 1 };
+  var DEFAULT_OPTS = { hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPen: 1, outBonus: 0, digLimit: 'none', karma: 0, suitW: 0, valW: 0, drawN: 2, rounds: 0, rpp: 1, steal: 1, combine: 1 };
 
-  /* ---------- cards: ids 0–53 are suit × value × copy, 54+ are karma cards ---------- */
+  /* ---------- cards ----------
+     0–53: suit × value × copy.  Wild cards (isK) are 54 and up:
+     54–59 Trinity cards (any card), 60–65 suit wilds (any value of suit id − 60),
+     70–75 value wilds (value (id − 70) >> 1, two of each, any suit). */
   function isK(id) { return id >= 54; }
+  function wkind(id) { return id < 54 ? '' : id < 60 ? 'k' : id < 70 ? 's' : 'v'; }
+  function wSuit(id) { return id >= 60 && id < 66 ? id - 60 : -1; }
+  function wVal(id) { return id >= 70 && id < 76 ? (id - 70) >> 1 : -1; }
   function suitOf(id) { return id >= 54 ? -2 : Math.floor(id / 9); }
   function valOf(id) { return id >= 54 ? -1 : Math.floor((id % 9) / 3); }
-  function cname(id) { return isK(id) ? 'K' : VALS[valOf(id)] + (suitOf(id) + 1); }
+  /* can card c fill a slot of suit s and value v? */
+  function fits(c, s, v) { var k = wkind(c); return k === '' ? suitOf(c) === s && valOf(c) === v : k === 'k' || (k === 's' && wSuit(c) === s) || (k === 'v' && wVal(c) === v); }
+  function fitsV(c, v) { var k = wkind(c); return k === '' ? valOf(c) === v : k !== 'v' || wVal(c) === v; }
+  function wildRank(c) { return { '': 0, v: 1, s: 2, k: 3 }[wkind(c)]; }   // the narrowest card first, so the most flexible wilds are saved
+  function cname(id) { var k = wkind(id); return k === 'k' ? 'K' : k === 's' ? 'W' + (wSuit(id) + 1) : k === 'v' ? 'V' + VALS[wVal(id)] : VALS[valOf(id)] + (suitOf(id) + 1); }
+  /* the cards in the deck for these options */
+  function deckFor(o) {
+    var d = [], i;
+    for (i = 0; i < 54 + Math.min(6, o.karma || 0); i++) d.push(i);
+    if (o.suitW) for (i = 60; i < 66; i++) d.push(i);
+    if (o.valW) for (i = 70; i < 76; i++) d.push(i);
+    return d;
+  }
   function names(list) { return list.map(function (e) { return cname(e.c !== undefined ? e.c : e); }).join(' '); }
 
   /* ---------- seeded random numbers (the seed lives in the state) ---------- */
@@ -577,15 +596,19 @@ var KZR = (function () {
   function meldTotal(S, p) { return meldsOf(S, p).reduce(function (a, m) { return a + meldPts(S, m); }, 0); }
   function liveScore(S, p) { return meldTotal(S, p) - S.opts.handPen * S.hands[p].length; }
 
-  /* cards from hand H for values vals in suit s: real cards first, then karma cards */
+  /* the best unused card in H for a slot of suit s, value v: a normal card first, then the narrowest wild */
+  function bestFor(H, used, s, v) {
+    var c = -1, r = 9;
+    for (var j = 0; j < H.length; j++) if (used.indexOf(H[j]) < 0 && fits(H[j], s, v) && wildRank(H[j]) < r) { c = H[j]; r = wildRank(c); }
+    return c;
+  }
+  /* cards from hand H for values vals in suit s */
   function pickSeq(H, s, vals) {
     var used = [], out = [];
     for (var i = 0; i < vals.length; i++) {
-      var v = vals[i], c = -1;
-      for (var j = 0; j < H.length; j++) if (used.indexOf(H[j]) < 0 && suitOf(H[j]) === s && valOf(H[j]) === v) { c = H[j]; break; }
-      if (c < 0) for (j = 0; j < H.length; j++) if (used.indexOf(H[j]) < 0 && isK(H[j])) { c = H[j]; break; }
+      var c = bestFor(H, used, s, vals[i]);
       if (c < 0) return null;
-      used.push(c); out.push({ c: c, v: v });
+      used.push(c); out.push({ c: c, v: vals[i] });
     }
     return out;
   }
@@ -670,48 +693,30 @@ var KZR = (function () {
     for (i = 1; i <= o.b; i++) vals.push(md(end(m) + i));
     return { s: m.s, vals: vals };
   }
-  /* play shape o, redone from hand H so it uses every card in must (more than one way if a must card is a karma card) */
+  /* play shape o, redone from hand H so it uses every card in must (in every way that gives a different result).
+     Slot by slot: put any must card that fits there, or else the best other card. */
   function fitPlay(S, o, H, must) {
-    var sl = slotsOf(S, o), s = sl.s, need = [0, 0, 0], i, v, out = [];
-    sl.vals.forEach(function (x) { need[x]++; });
-    if (must.some(function (c) { return H.indexOf(c) < 0; })) return out;
-    var free = need.slice(), kMust = 0;
-    for (i = 0; i < must.length; i++) {
-      var c = must[i];
-      if (isK(c)) { kMust++; continue; }
-      if (suitOf(c) !== s || free[valOf(c)] <= 0) return out;
-      free[valOf(c)]--;
-    }
-    var rest = H.filter(function (c) { return must.indexOf(c) < 0; });
-    var restK = rest.filter(isK);
-    // which values the must karma cards stand for
-    var splits = [];
-    (function rec(v, left, x) {
-      if (v === 3) { if (!left) splits.push(x.slice()); return; }
-      for (var n = 0; n <= Math.min(left, free[v]); n++) { x[v] = n; rec(v + 1, left - n, x); }
-    })(0, kMust, [0, 0, 0]);
-    splits.forEach(function (x) {
-      var set = must.slice(), kNeed = 0;
-      for (v = 0; v < 3; v++) {
-        var want = free[v] - x[v], got = rest.filter(function (c) { return !isK(c) && suitOf(c) === s && valOf(c) === v; }).slice(0, want);
-        set = set.concat(got); kNeed += want - got.length;
+    var sl = slotsOf(S, o), s = sl.s, vals = sl.vals, out = [];
+    if (must.some(function (c) { return H.indexOf(c) < 0 || !vals.some(function (v) { return fits(c, s, v); }); })) return out;
+    var rest = H.filter(function (c) { return must.indexOf(c) < 0; }), used = [], pk = [];
+    function type(c) { return isK(c) ? wkind(c) + wSuit(c) + ':' + wVal(c) : 'r' + suitOf(c) + ':' + valOf(c); }
+    (function rec(i, left) {
+      if (left > vals.length - i) return;
+      if (i === vals.length) {
+        if (o.t === 'lay' && !pk.some(function (e) { return !isK(e.c); })) return;   // a new meld needs a normal card
+        var n = {}; for (var key in o) n[key] = o[key];
+        var cp = pk.map(function (e) { return { c: e.c, v: e.v }; });
+        if (o.t === 'lay') n.cards = cp; else { n.front = cp.slice(0, o.a); n.back = cp.slice(o.a); }
+        out.push(n); return;
       }
-      if (kNeed > restK.length) return;
-      set = set.concat(restK.slice(0, kNeed));
-      // place karma cards on the slots their values need: real cards first, then karma cards
-      var used = [], pk = [];
-      for (i = 0; i < sl.vals.length; i++) {
-        var want2 = sl.vals[i], pickC = -1, j;
-        for (j = 0; j < set.length; j++) if (used.indexOf(set[j]) < 0 && !isK(set[j]) && valOf(set[j]) === want2) { pickC = set[j]; break; }
-        if (pickC < 0) for (j = 0; j < set.length; j++) if (used.indexOf(set[j]) < 0 && isK(set[j])) { pickC = set[j]; break; }
-        if (pickC < 0) return;
-        used.push(pickC); pk.push({ c: pickC, v: want2 });
-      }
-      if (o.t === 'lay' && !pk.some(function (e) { return !isK(e.c); })) return;
-      var n = {}; for (var key in o) n[key] = o[key];
-      if (o.t === 'lay') n.cards = pk; else { n.front = pk.slice(0, o.a); n.back = pk.slice(o.a); }
-      out.push(n);
-    });
+      var v = vals[i], tried = {};
+      must.forEach(function (c) {
+        if (used.indexOf(c) >= 0 || !fits(c, s, v) || tried[type(c)]) return;
+        tried[type(c)] = 1; used.push(c); pk.push({ c: c, v: v }); rec(i + 1, left - 1); used.pop(); pk.pop();
+      });
+      var g = bestFor(rest, used, s, v);
+      if (g >= 0) { used.push(g); pk.push({ c: g, v: v }); rec(i + 1, left); used.pop(); pk.pop(); }
+    })(0, must.length);
     return out;
   }
   /* a key that is the same for two plays with the same cards and the same result */
@@ -778,7 +783,7 @@ var KZR = (function () {
   }
   function startRound(S, first) {
     var N = S.N, deck = [], i;
-    for (i = 0; i < 54 + (S.opts.karma || 0); i++) deck.push(i);
+    deck = deckFor(S.opts);
     shuffle(S, deck);
     S.round++; S.first = first;
     S.hands = []; for (i = 0; i < N; i++) S.hands.push([]);
@@ -848,7 +853,7 @@ var KZR = (function () {
   /* how many rounds the game lasts */
   function totalRounds(S) { return S.opts.rounds || S.N * (S.opts.rpp || 1); }
   /* same values in the same slots, each real card on a slot of its own value, and the same cards overall (identical copies can swap) */
-  function sameSeq(a, b) { return a.length === b.length && a.every(function (e, i) { return e.v === b[i].v && (isK(b[i].c) || valOf(b[i].c) === b[i].v); }) && sortedIds(a) === sortedIds(b); }
+  function sameSeq(a, b) { return a.length === b.length && a.every(function (e, i) { return e.v === b[i].v && fitsV(b[i].c, b[i].v); }) && sortedIds(a) === sortedIds(b); }
   function sameAdd(o, mv) {
     return o.t === 'add' && o.m === mv.m && (o.s0 == null ? mv.s0 == null : o.s0 === mv.s0) && sameSeq(o.front.concat(o.back), mv.front.concat(mv.back)) &&
       o.front.length === mv.front.length;
@@ -966,7 +971,7 @@ var KZR = (function () {
   }
   function winners(S) { var mx = Math.max.apply(null, S.scores), w = []; S.scores.forEach(function (x, i) { if (x === mx) w.push(i); }); return w; }
 
-  return { combinesFor: combinesFor, norm: norm, after: after, playsUsing: playsUsing, answersUsing: answersUsing, digPlays: digPlays, playKey: playKey, takePool: takePool, totalRounds: totalRounds, VALS: VALS, DEFAULT_OPTS: DEFAULT_OPTS, md: md, isK: isK, suitOf: suitOf, valOf: valOf, cname: cname, names: names, rand: rand,
+  return { combinesFor: combinesFor, norm: norm, after: after, playsUsing: playsUsing, answersUsing: answersUsing, digPlays: digPlays, playKey: playKey, takePool: takePool, totalRounds: totalRounds, VALS: VALS, DEFAULT_OPTS: DEFAULT_OPTS, md: md, isK: isK, wkind: wkind, wSuit: wSuit, wVal: wVal, fits: fits, deckFor: deckFor, suitOf: suitOf, valOf: valOf, cname: cname, names: names, rand: rand,
     start: start, end: end, complete: complete, meldById: meldById, meldsOf: meldsOf, ownsComplete: ownsComplete,
     meldPts: meldPts, meldPtsLen: meldPtsLen, meldTotal: meldTotal, liveScore: liveScore, pickSeq: pickSeq, addsTo: addsTo,
     playsFor: playsFor, playsWith: playsWith, answerOptions: answerOptions, legalDigs: legalDigs, digLimit: digLimit, cardsOf: cardsOf, usesCard: usesCard,
@@ -998,12 +1003,17 @@ var KZB = (function () {
 
   /* what robot p can see: everything face up and its own hand */
   function knowledge(S, p) {
-    var vis = {}, visK = 0;
-    function add(id) { if (R.isK(id)) visK++; else { var k = R.suitOf(id) * 3 + R.valOf(id); vis[k] = (vis[k] || 0) + 1; } }
+    var vis = {}, visK = 0, visS = [0, 0, 0, 0, 0, 0], visV = [0, 0, 0];
+    function add(id) { var w = R.wkind(id); if (w === 'k') visK++; else if (w === 's') visS[R.wSuit(id)]++; else if (w === 'v') visV[R.wVal(id)]++; else { var k = R.suitOf(id) * 3 + R.valOf(id); vis[k] = (vis[k] || 0) + 1; } }
     S.melds.forEach(function (m) { m.cards.forEach(function (e) { add(e.c); }); });
     S.hands[p].forEach(add); S.pile.forEach(add);
     var U = S.stock.length; S.hands.forEach(function (h, i) { if (i !== p) U += h.length; });
-    return { U: Math.max(1, U), un: function (s, v) { return Math.max(0, 3 - (vis[s * 3 + v] || 0)); }, uK: Math.max(0, (S.opts.karma || 0) - visK) };
+    var uK = Math.max(0, (S.opts.karma || 0) - visK);
+    function uS(s) { return S.opts.suitW ? Math.max(0, 1 - visS[s]) : 0; }
+    function uV(v) { return S.opts.valW ? Math.max(0, 2 - visV[v]) : 0; }
+    // un: unseen normal cards; uw: unseen wilds that could fill that slot; uwAny: unseen wilds that fit somewhere in suit s
+    return { U: Math.max(1, U), un: function (s, v) { return Math.max(0, 3 - (vis[s * 3 + v] || 0)); }, uK: uK,
+      uw: function (s, v) { return uK + uS(s) + uV(v); }, uwAny: function (s) { return uK + uS(s) + uV(0) + uV(1) + uV(2); } };
   }
   function pAny(u, U, h) {
     if (u <= 0 || h <= 0) return 0;
@@ -1019,8 +1029,8 @@ var KZB = (function () {
     var K = knowledge(S, p), h = S.hands[q].length, need = (3 - L % 3) % 3, best = 0;
     for (var a = 0; a <= need; a++) {
       var pr = 1, i;
-      for (i = 1; i <= a; i++) pr *= pAny(K.un(m.s, md(s0 - i)) + K.uK, K.U, h);
-      for (i = 1; i <= need - a; i++) pr *= pAny(K.un(m.s, md(e0 + i)) + K.uK, K.U, h);
+      for (i = 1; i <= a; i++) pr *= pAny(K.un(m.s, md(s0 - i)) + K.uw(m.s, md(s0 - i)), K.U, h);
+      for (i = 1; i <= need - a; i++) pr *= pAny(K.un(m.s, md(e0 + i)) + K.uw(m.s, md(e0 + i)), K.U, h);
       best = Math.max(best, pr);
     }
     return best;
@@ -1029,11 +1039,11 @@ var KZB = (function () {
   function pCanBreak(S, p, q, s, L1) {
     if (!L1.count) return 0.5;
     var K = knowledge(S, p), h = S.hands[q].length;
-    return pAny(K.un(s, 0) + K.un(s, 1) + K.un(s, 2) + K.uK, K.U, h);
+    return pAny(K.un(s, 0) + K.un(s, 1) + K.un(s, 2) + K.uwAny(s), K.U, h);
   }
   /* how much robot p wants to keep card c (hand H) */
   function keepValue(S, p, c, H) {
-    if (R.isK(c)) return 2;
+    if (R.isK(c)) return R.wkind(c) === 'k' ? 2 : 1.6;   // a Trinity card fits anything; suit and value wilds fit less
     var s = R.suitOf(c), v = R.valOf(c), vals = {};
     H.forEach(function (x) { if (x !== c && R.suitOf(x) === s && R.valOf(x) !== v) vals[R.valOf(x)] = 1; });
     var n = Object.keys(vals).length, k = n >= 2 ? 1 : n === 1 ? 0.5 : 0.1;
@@ -1057,7 +1067,7 @@ var KZB = (function () {
   /* value of a play o for robot p with hand H (-Infinity = won't do it) */
   function value(S, p, o, H, L1) {
     var opt = S.opts, hp = opt.handPen, oppW = S.N === 2 ? 1 : 0.6, left = H.length - o.k, gain = 0, m = o.t === 'add' ? R.meldById(S, o.m) : null;
-    var kUsed = R.cardsOf(o).filter(function (e) { return R.isK(e.c); }).length;
+    var kUsed = R.cardsOf(o).reduce(function (a, e) { return a + (R.isK(e.c) ? (R.wkind(e.c) === 'k' ? 1 : 0.7) : 0); }, 0);   // the cost of spending wilds
     if (o.t === 'lay') gain = R.meldPtsLen(opt, o.k);
     else if (o.kind === 'fix' || o.kind === 'grow') gain = R.meldPtsLen(opt, m.cards.length + o.k) - R.meldPts(S, m);
     else if (o.kind === 'build' || o.kind === 'selfbreak') gain = -R.meldPts(S, m);
@@ -1184,7 +1194,7 @@ var KZB = (function () {
     help:
       '<h3>🎯 The goal</h3><p>Score the most points with <b>complete melds</b>.</p>' +
       '<h3>🃏 The cards</h3><ul><li>6 suits, each with a color and a symbol: /*SUITCHIPS*/</li>' +
-      '<li>The letters go around in a circle: A → B → C → A → …</li><li>/*TRINITYCHIP*/ <b>Trinity cards</b> are wild. They can be any card.</li>' +
+      '<li>The letters go around in a circle: A → B → C → A → …</li><li><b>Wild cards</b> (if your game uses them): a /*SUITWILDCHIP*/ <b>suit wild</b> can be A, B, or C, but only in its own color. A /*VALUEWILDCHIP*/ <b>value wild</b> is always its letter, but it can join any color. A /*TRINITYCHIP*/ <b>Trinity card</b> can be any card at all.</li><li>In a meld, a wild looks like the card it stands for, with a flag in its corner.</li>' +
       '<li>In the menu, you can switch to solid-color cards, or to pictures instead of letters.</li><li><b>Press and hold</b> (or right-click) any card to see it up close.</li></ul>' +
       '<h3>🧩 Melds</h3><ul><li>A meld is one color in letter order, like A B C or C A B C A B.</li>' +
       '<li>It’s <b>complete</b> at 3, 6, or 9 cards. Any other length is <b>broken</b> and scores nothing.</li>' +
@@ -1558,6 +1568,57 @@ function trinityFull(solid) {
   g += trinityDisc(cx, cy, 70, .58, 10, solid, 6, 1) + corners(function () { return trinityDisc(28, 34, 19, .6, 3.8, solid, 6, 1); });
   return svg(W, H, g);
 }
+// ---------- suit wilds and value wilds (design/wild-sheet-final.html) ----------
+function base34(fill, white) { return '<rect x=".5" y=".5" width="33" height="47" rx="5" fill="' + fill + '"' + (white ? ' stroke="#d9dce3"' : '') + '/>'; }
+function base180(fill, white) { return '<rect width="' + W + '" height="' + H + '" rx="12" fill="' + fill + '"' + (white ? ' stroke="#d9dce3" stroke-width="1.5"' : '') + '/>'; }
+function spark(x, y, r, fill) { return '<path d="M' + x + ',' + (y - r) + ' Q' + x + ',' + y + ' ' + (x + r) + ',' + y + ' Q' + x + ',' + y + ' ' + x + ',' + (y + r) + ' Q' + x + ',' + y + ' ' + (x - r) + ',' + y + ' Q' + x + ',' + y + ' ' + x + ',' + (y - r) + ' Z" fill="' + fill + '"/>'; }
+function wholeTrisk(cx, cy, R, w, c) { return trisk(cx, cy, R, { type: 1, w: w, col: c, mode: 'solid' }); }
+function clipTo(w, h, rx, body) { var id = 'kzw' + (uid++); return '<defs><clipPath id="' + id + '"><rect width="' + w + '" height="' + h + '" rx="' + rx + '"/></clipPath></defs><g clip-path="url(#' + id + ')">' + body + '</g>'; }
+function maskBy(shape, under) { var m = 'kzm' + (uid++); return '<defs><mask id="' + m + '" maskUnits="userSpaceOnUse">' + shape + '</mask></defs><g mask="url(#' + m + ')">' + under + '</g>'; }
+function wedgeDisc(cx, cy, R) { return maskBy('<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#fff"/>', wedges(cx, cy, R + 1, 6)); }
+// a value mark: a letter, or a triskelion with that value's arm thick
+function vmark(vi, pics, cx, cy, size, fill) { return pics ? trisk(cx, cy, size * .55, { type: 1, w: size * .19, col: fill, mode: 'thin', filled: [vi] }) : txt(cx, cy + size * .36, size, 'ABC'[vi], fill); }
+var WORDER = [0, 1, 5, 2, 3, 4];   // suits in rainbow order, to match the wedges
+// a suit wild in a hand or on the pile: A, B, and C clockwise (like the triskelion's arms), or the whole triskelion
+function suitWildFace(s, solid, pics, corner) {
+  var k = SUITS[s], col = C[k], line = solid ? '#fff' : col, g = base34(solid ? col : '#fff', !solid);
+  if (pics) return svg(34, 48, g + (corner ? wholeTrisk(9.5, 10.5, 7, 2.4, line) + icon(k, 4, 21, .46, line) : wholeTrisk(17, 15, 10, 3.2, line) + icon(k, 10, 28, .58, line)));
+  var P = corner ? [[9.5, 6.5], [14, 15.5], [5, 15.5]] : [[17, 10], [24.5, 21], [9.5, 21]], sz = corner ? 8 : 11.5;
+  for (var i = 0; i < 3; i++) g += txt(P[i][0], P[i][1] + sz * .36, sz, 'ABC'[i], line);
+  return svg(34, 48, g + (corner ? icon(k, 4, 22, .46, line) : icon(k, 10, 29.5, .58, line)));
+}
+// a value wild in a hand or on the pile: a rainbow disc with its letter
+function valueWildFace(vi, solid, pics, corner) {
+  var cx = corner ? 9.5 : 17, cy = corner ? 11 : 24, R = corner ? 7.6 : 13, L = corner ? 9.9 : 17;
+  if (!solid) return svg(34, 48, base34('#fff', true) + wedgeDisc(cx, cy, R) + vmark(vi, pics, cx, cy, L, '#fff'));
+  return svg(34, 48, clipTo(34, 48, 5, wedges(cx, cy, 60, 6)) + '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#fff"/>' + maskBy(vmark(vi, pics, cx, cy, L, '#fff'), wedges(cx, cy, R, 6)));
+}
+// a wild in a meld: the normal card it stands for, plus a corner flag (the suit's color for a suit wild, rainbow for a value wild)
+var FLAG = 'M20,.5 L28.5,.5 Q33.5,.5 33.5,5.5 L33.5,14 Z';
+function wildInMeld(s, vi, solid, pics, rainbow) {
+  var k = SUITS[s], col = C[k], line = solid ? '#fff' : col, g = base34(solid ? col : '#fff', !solid);
+  g += (pics ? valLabel(17, 15, 10, 3.2, solid, col, vi, 'thin', 1) : txt(17, 22, 19, 'ABC'[vi], line)) + icon(k, 10, 28, .58, line);
+  if (rainbow) { var id = 'kzf' + (uid++); g += '<defs><clipPath id="' + id + '"><path d="' + FLAG + '"/></clipPath></defs><g clip-path="url(#' + id + ')">' + wedges(29, 5, 16, 6) + '</g>' + spark(29, 5.6, 3.3, '#fff'); }
+  else g += '<path d="' + FLAG + '" fill="' + (solid ? '#fff' : col) + '"/>' + spark(29, 5.6, 3.3, solid ? col : '#fff');
+  return svg(34, 48, g);
+}
+// big cards: the suit's three pictures in their cycle; a smaller rainbow disc with the six suit icons on their own colors
+function suitWildFull(s, solid) {
+  var k = SUITS[s], col = C[k]; colors(col, solid);
+  var fg = K.fg, g = base180(solid ? col : '#fff', !solid), spots = [[54, 12], [98, 108], [10, 108]];
+  for (var i = 0; i < 3; i++) g += '<g transform="translate(' + spots[i][0] + ' ' + spots[i][1] + ') scale(.72)">' + ART[k][i]() + '</g>' + txt(spots[i][0] + 36, spots[i][1] + 84, 16, 'ABC'[i], fg);
+  g += '<path d="M130,58 Q150,76 148,100 M50,58 Q30,76 32,100 M70,212 Q90,220 110,212" fill="none" stroke="' + fg + '" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/>';
+  return svg(W, H, g + corners(function () { return wholeTrisk(25, 29, 12, 4, fg) + icon(k, 14, 47, .95, fg); }));
+}
+function valueWildFull(vi, solid) {
+  var Rd = 46, cx = W / 2, cy = H / 2, g, L = 'ABC'[vi];
+  var ring = WORDER.map(function (s, i) { var a = (i * 60 - 60) * Math.PI / 180, sc = 1.05, hh = 12 * sc; return icon(SUITS[s], cx + 68 * Math.cos(a) - hh, cy + 68 * Math.sin(a) - hh, sc, solid ? '#fff' : C[SUITS[s]]); }).join('');
+  if (!solid) g = base180('#fff', true) + wedgeDisc(cx, cy, Rd) + txt(cx, cy + 60 * .36, 60, L, '#fff') + ring;
+  else g = clipTo(W, H, 12, wedges(cx, cy, 200, 6)) + '<circle cx="' + cx + '" cy="' + cy + '" r="' + Rd + '" fill="#fff"/>' + maskBy(txt(cx, cy + 60 * .36, 60, L, '#fff'), wedges(cx, cy, Rd, 6)) + ring;
+  return svg(W, H, g + corners(function () { return solid ? '<circle cx="28" cy="34" r="19" fill="#fff"/>' + maskBy(txt(28, 34 + 27 * .36, 27, L, '#fff'), wedges(28, 34, 19, 6)) : wedgeDisc(28, 34, 19) + txt(28, 34 + 27 * .36, 27, L, '#fff'); }));
+}
+function suitWildIcon(s) { return '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em">' + wholeTrisk(12, 12, 9, 3, 'currentColor') + '</svg>'; }
+function valueWildIcon(vi) { return '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em">' + wedgeDisc(12, 12, 11.5) + txt(12, 17, 14, 'ABC'[vi], '#fff') + '</svg>'; }
 function iconSVG(s, col) { return '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em">' + icon(SUITS[s], 0, 0, 1, col || 'currentColor') + '</svg>'; }
 function trinityIcon() { return '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em">' + trinityDisc(12, 12, 11, .56, 2.4, false, 6, 1) + '</svg>'; }
 function pills(w) { var pw = (w - 16) / 6 - 1.5, x0 = 8, s = ''; RAIN.forEach(function (c, i) { s += '<rect x="' + (x0 + i * (pw + 1.5)).toFixed(1) + '" y="0" width="' + pw.toFixed(1) + '" height="5" rx="2.5" fill="' + c + '"/>'; }); return '<svg viewBox="0 0 ' + w + ' 5" width="70%" height="5" aria-hidden="true">' + s + '</svg>'; }
@@ -1565,7 +1626,8 @@ var NAMES = { moon: ['Magnum Opus', 'red', ['Dark moon', 'Crescent moon', 'Glowi
   tree: ['Trigunas', 'green', ['Seed', 'Sapling', 'Tree']], drop: ['Thrir Brunnar', 'blue', ['Evaporation', 'Condensation', 'Rain']],
   flower: ['Horae', 'purple', ['Blossoms', 'Leaves', 'Fruit']], butterfly: ['Samsara', 'yellow', ['Caterpillar', 'Chrysalis', 'Butterfly']] };
 function info(s) { var n = NAMES[SUITS[s]]; return { suit: n[0], color: n[1], pics: n[2] }; }
-return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function (s) { return C[SUITS[s]]; }, face: face, trinityFace: trinityFace, full: full, trinityFull: trinityFull, icon: iconSVG, trinityIcon: trinityIcon, pills: pills, info: info };
+return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function (s) { return C[SUITS[s]]; }, face: face, trinityFace: trinityFace, full: full, trinityFull: trinityFull, icon: iconSVG, trinityIcon: trinityIcon, pills: pills, info: info,
+    suitWildFace: suitWildFace, valueWildFace: valueWildFace, wildInMeld: wildInMeld, suitWildFull: suitWildFull, valueWildFull: valueWildFull, suitWildIcon: suitWildIcon, valueWildIcon: valueWildIcon };
   })();
 
   // =====================================================================
@@ -1640,7 +1702,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   // preset messages: c = cheer, j = jibe (no typing anywhere)
   var MSGS = [{ t: 'Nice play!', k: 'c' }, { t: 'Karma!', k: 'c' }, { t: 'Good game!', k: 'c' }, { t: 'Wow!', k: 'c' }, { t: 'Thanks!', k: 'c' },
     { t: 'Oops!', k: 'j' }, { t: 'Watch your melds!', k: 'j' }, { t: 'Too slow!', k: 'j' }, { t: 'Karma’s coming!', k: 'j' }, { t: 'Hmm…', k: 'j' }];
-  var DEF_SETUP = { robots: 2, level: 'medium', length: 'game', steal: 1, digLimit: 'none', karma: 2, hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPts: -1, outBonus: 0, combine: 1 };
+  var DEF_SETUP = { robots: 2, level: 'medium', length: 'game', steal: 1, digLimit: 'none', karma: 0, suitW: 0, valW: 0, hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPts: -1, outBonus: 0, combine: 1 };
   var LIM = { hand: [3, 12], m3: [0, 18], m6: [0, 18], m9: [0, 18], handPts: [-2, 2], outBonus: [-7, 7] };
   /* a saved setup from before the 2026-12-07 renaming keeps the same robot */
   function fixLevels() {
@@ -1658,7 +1720,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"are":1,"aren":1,"aria":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"best":1,"big":1,"bigger":1,"bison":1,"blue":1,"bold":1,"bot":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"but":1,"button":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"chip":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"discard":1,"discarding":1,"discards":1,"div":1,"dock":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"g":1,"game":1,"gameend":1,"games":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"green":1,"grow":1,"grows":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"here":1,"heron":1,"hidden":1,"hmm":1,"home":1,"host":1,"hot":1,"how":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"input":1,"internet":1,"into":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"limit":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"maxlength":1,"me":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"mh":1,"mid":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"move":1,"moved":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"narwhal":1,"need":1,"neg":1,"never":1,"new":1,"newmeld":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"pass":1,"pend":1,"penguin":1,"per":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"seal":1,"seat":1,"seats":1,"sec":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"set":1,"settings":1,"setup":1,"show":1,"shows":1,"shuffle":1,"shuffled":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"square":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"sunny":1,"swift":1,"switch":1,"t":1,"table":1,"tag":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"time":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"view":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"when":1,"where":1,"white":1,"who":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"are":1,"aren":1,"aria":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"best":1,"big":1,"bigger":1,"bison":1,"blue":1,"bold":1,"bot":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"but":1,"button":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"chip":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"discard":1,"discarding":1,"discards":1,"div":1,"dock":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"g":1,"game":1,"gameend":1,"games":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"green":1,"grow":1,"grows":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"here":1,"heron":1,"hidden":1,"hmm":1,"home":1,"host":1,"hot":1,"how":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"input":1,"internet":1,"into":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"limit":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"match":1,"maxlength":1,"me":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"mh":1,"mid":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"move":1,"moved":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"narwhal":1,"need":1,"neg":1,"never":1,"new":1,"newmeld":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"pass":1,"pend":1,"penguin":1,"per":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"seal":1,"seat":1,"seats":1,"sec":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"set":1,"settings":1,"setup":1,"show":1,"shows":1,"shuffle":1,"shuffled":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"square":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"t":1,"table":1,"tag":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"time":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"when":1,"where":1,"white":1,"who":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -1681,21 +1743,32 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   // ----- little pieces of UI -----
   // cards are drawn by KZA (kz-art.js) in the player's chosen style: white or solid, letters or pictures
   var FACES = {};
-  function cardHTML(id, v, cls, attrs, extra) {
+  function cardHTML(id, v, cls, attrs, extra, ms) {
     cls = cls || ''; attrs = attrs || '';
-    var solid = META.cards === 'solid', pics = META.labels === 'pictures', corner = / cn\b/.test(cls), k, inner, label;
-    if (R.isK(id)) { k = 'k' + v + solid + pics + corner; inner = FACES[k] || (FACES[k] = KZA.trinityFace(solid, v, pics, corner)); label = 'Trinity card' + (v === undefined ? '' : ', playing as ' + R.VALS[v]); }
+    var solid = META.cards === 'solid', pics = META.labels === 'pictures', corner = / cn\b/.test(cls), k, inner, label, w = R.wkind(id);
+    if (w === 's' || w === 'v') {
+      var ws = w === 's' ? R.wSuit(id) : ms, wv = w === 'v' ? R.wVal(id) : v, inMeld = v !== undefined && ws !== undefined && ws >= 0 && !corner;
+      if (inMeld) { k = 'w' + w + ws + '.' + wv + solid + pics; inner = FACES[k] || (FACES[k] = KZA.wildInMeld(ws, wv, solid, pics, w === 'v')); }
+      else if (w === 's') { k = 'ws' + ws + solid + pics + corner; inner = FACES[k] || (FACES[k] = KZA.suitWildFace(ws, solid, pics, corner)); }
+      else { k = 'wv' + wv + solid + pics + corner; inner = FACES[k] || (FACES[k] = KZA.valueWildFace(wv, solid, pics, corner)); }
+      label = w === 's' ? SUIT_NAME[ws] + ' suit wild' + (inMeld ? ', playing as ' + R.VALS[wv] : '') : R.VALS[wv] + ' value wild' + (inMeld ? ', playing as ' + SUIT_NAME[ws] : '');
+    }
+    else if (R.isK(id)) { k = 'k' + v + solid + pics + corner; inner = FACES[k] || (FACES[k] = KZA.trinityFace(solid, v, pics, corner)); label = 'Trinity card' + (v === undefined ? '' : ', playing as ' + R.VALS[v]); }
     else { var s = R.suitOf(id), vi = R.valOf(id); k = s + '.' + vi + solid + pics + corner; inner = FACES[k] || (FACES[k] = KZA.face(s, vi, solid, pics, corner)); label = R.VALS[vi] + ' ' + SUIT_NAME[s]; }
     return '<div class="cd' + cls + '" data-z="' + id + '"' + (v === undefined ? '' : ' data-zv="' + v + '"') + attrs + ' aria-label="' + label + '">' + inner + (extra || '') + '</div>';
   }
   function chip(id) {
+    if (R.wkind(id) === 's') { var t = R.wSuit(id); return '<span class="ic s' + t + '">' + KZA.suitWildIcon(t) + KZA.icon(t) + '</span>'; }
+    if (R.wkind(id) === 'v') return '<span class="ic k">' + KZA.valueWildIcon(R.wVal(id)) + '</span>';
     if (R.isK(id)) return '<span class="ic k">' + KZA.trinityIcon() + '</span>';
     var s = R.suitOf(id); return '<span class="ic s' + s + '">' + R.VALS[R.valOf(id)] + KZA.icon(s) + '</span>';
   }
   // the engine logs cards as A3, C6, K; show them as little colored chips
   function logHTML(msg) {
     return esc(safeText(msg)).replace(/\b([ABC])([1-6])\b/g, function (x, v, s) { s = +s - 1; return '<span class="ic s' + s + '">' + v + KZA.icon(s) + '</span>'; })
-      .replace(/(^|[\s(])K(?=[\s).,])/g, function (x, p) { return p + '<span class="ic k">' + KZA.trinityIcon() + '</span>'; });
+      .replace(/(^|[\s(])K(?=[\s).,])/g, function (x, p) { return p + '<span class="ic k">' + KZA.trinityIcon() + '</span>'; })
+      .replace(/\bW([1-6])\b/g, function (x, t) { t = +t - 1; return '<span class="ic s' + t + '">' + KZA.suitWildIcon(t) + KZA.icon(t) + '</span>'; })
+      .replace(/\bV([ABC])\b/g, function (x, v) { return '<span class="ic k">' + KZA.valueWildIcon('ABC'.indexOf(v)) + '</span>'; });
   }
   function flash(txt, cls) { var f = $('flash'); f.innerHTML = '<span class="' + (cls || '') + '">' + txt + '</span>'; clearTimeout(U.ft); U.ft = setTimeout(function () { f.innerHTML = ''; }, 1300); }
   function toast(html) { var t = $('toast'); t.innerHTML = html; t.hidden = false; clearTimeout(U.tt); U.tt = setTimeout(function () { t.hidden = true; }, 2600); }
@@ -1722,7 +1795,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function waveLetters(w) { return w.split('').map(function (ch, i) { return '<span style="animation-delay:' + (0.09 * i).toFixed(2) + 's">' + ch + '</span>'; }).join(''); }
   var GUSTS = '<span class="gusts" aria-hidden="true"><i></i><i></i><i></i></span>';
   function showRules(back) {
-    modal('<h2>❓ How to play</h2><div class="rules">' + GAME.help.replace('/*SUITCHIPS*/', [0, 1, 2, 3, 4, 5].map(function (s) { return chip(s * 9) + ' ' + KZA.info(s).suit; }).join(', ')).replace('/*TRINITYCHIP*/', chip(54)) + '</div><button class="btn-run" id="r-back">Back</button>', function () {
+    modal('<h2>❓ How to play</h2><div class="rules">' + GAME.help.replace('/*SUITCHIPS*/', [0, 1, 2, 3, 4, 5].map(function (s) { return chip(s * 9) + ' ' + KZA.info(s).suit; }).join(', ')).replace('/*TRINITYCHIP*/', chip(54)).replace('/*SUITWILDCHIP*/', chip(62)).replace('/*VALUEWILDCHIP*/', chip(72)) + '</div><button class="btn-run" id="r-back">Back</button>', function () {
       $('r-back').onclick = function () { sfx('click'); if (back) back(); else closeModal(); };
     });
   }
@@ -1762,18 +1835,28 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       (st.length === 'one' ? 'One round. The most points wins.' : (st.length === 'two' ? 'Two rounds for each player' + (onl ? '' : ' (' + 2 * N + ' rounds)') : 'One round for each player' + (onl ? '' : ' (' + N + ' rounds)')) + '; the first player rotates. The most points in all wins.') + '</small></div>' +
       '<div class="field"><label>Stealing melds</label>' + seg('steal', [[1, '🦹 On'], [0, 'Off (learn the basics)']]) + '<small>' + (st.steal ? 'Fix a broken meld to take it. Answer to take one of theirs.' : 'Melds never change owners. You can still break melds, and owners can still fix them back.') + '</small></div>' +
       '<div class="field"><label>Combining melds</label>' + seg('combine', [[1, '🔗 On'], [0, 'Off']]) + '<small>' + (st.combine === 0 ? 'Each meld stays the size it is.' : 'On your turn, join two of your complete melds of the same color into one bigger meld.') + '</small></div>' +
+      '</div><div class="panel"><h2 class="panel-h">Wild cards</h2><p class="panel-note">Mix and match. With all three off, there are no wilds.</p>' +
+      '<div class="field"><label>' + chip(62) + ' Suit wilds</label>' + seg('suitW', [[1, 'On'], [0, 'Off']]) + '<small>One for each color (6 cards). It can be A, B, or C, but only in its own color.</small></div>' +
+      '<div class="field"><label>' + chip(72) + ' Value wilds</label>' + seg('valW', [[1, 'On'], [0, 'Off']]) + '<small>Two for each letter (6 cards). It is always its letter, but it can join any color.</small></div>' +
+      '<div class="field"><label>' + chip(54) + ' Trinity cards</label>' + seg('karma', [[2, 'On'], [0, 'Off']]) + '<small>Two cards that can be any card at all.</small></div>' +
       '</div><div class="panel">' +
       '<div class="field"><label>Dig depth</label>' + seg('digLimit', [['none', 'No limit'], ['players', onl ? 'Up to # of players' : 'Up to ' + N], ['top', 'Top card only']]) + '</div>' +
-      '<div class="field"><label>Trinity cards (wild)</label>' + seg('karma', [[2, '2 wilds'], [0, 'No wilds']]) + '</div>' +
       '<button class="more" data-act="more">' + (U.more ? '▾' : '▸') + ' More rules: hand size and scoring</button>' + (U.more ? params : '') +
       '</div>' +
       (onl ? '<button class="btn-run" data-act="oc-make">➕ Create the game</button>' : '<button class="btn-run" data-act="start">▶ Start the game</button>') +
       '</div></div>');
   }
+  function wildsText(o) {
+    var w = [];
+    if (o.suitW) w.push('suit wilds');
+    if (o.valW) w.push('value wilds');
+    if (o.karma) w.push('Trinity cards');
+    return w.length ? w.length === 1 ? w[0] : w.length === 2 ? w.join(' and ') : w[0] + ', ' + w[1] + ', and ' + w[2] : 'none';
+  }
   function startRobotGame() {
     var st = U.setup, seats = [{ name: META.name, robot: false }], taken = [META.name];
     for (var i = 0; i < st.robots; i++) { var n = genName(taken); taken.push(n); seats.push({ name: n, robot: true, level: st.level }); }
-    var opts = { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
+    var opts = { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: +st.valW ? 1 : 0, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
     META.setup = st; META.lv2 = 1; saveMeta(); ME = 0;
     S = R.newGame(opts, seats, (Math.random() * 2147483646 + 1) | 0); S.lv2 = 1;   // robot levels use the 2026-12-07 names
     enterTable();
@@ -1795,7 +1878,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   var BADGE = { own: '＋', brk: '💥', stl: '🦹', self: '⚠', kar: '⚡' };
   var BADGE_ORDER = ['kar', 'own', 'brk', 'stl', 'self'], GROUP_ORDER = ['kar', 'own', 'atk', 'self'];
   function kindOf(o) { return KIND[o.t === 'lay' ? 'lay' : o.kind] || KIND.build; }
-  function cardKey(c) { return R.isK(c) ? 'K' : R.suitOf(c) * 3 + R.valOf(c); }
+  function cardKey(c) { var w = R.wkind(c); return w === 'k' ? 'K' : w === 's' ? 'S' + R.wSuit(c) : w === 'v' ? 'V' + R.wVal(c) : R.suitOf(c) * 3 + R.valOf(c); }
   // a ring (one colored part per group, turning slowly when there's more than one) and a row of badges
   function ringFor(set) {
     var gs = GROUP_ORDER.filter(function (g) { return set.g[g]; }), bs = BADGE_ORDER.filter(function (b) { return set.b[b]; });
@@ -1810,8 +1893,14 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function handUses() {
     var map = {};
     if (isBot(ME)) return map;
-    if (myAnswer()) R.answerOptions(S).forEach(function (o) { o.kind = 'answer'; R.cardsOf(o).forEach(function (e) { addUse(map, cardKey(e.c), o); }); });
-    else if (myPlay()) R.playsFor(S, ME).forEach(function (o) { R.cardsOf(o).forEach(function (e) { addUse(map, cardKey(e.c), o); }); });
+    var ans = myAnswer(); if (!ans && !myPlay()) return map;
+    // each kind of card on its own, so a wild is marked even when another wild would be the engine's first pick
+    S.hands[ME].forEach(function (c) {
+      var key = cardKey(c); if (map[key] !== undefined) return;
+      map[key] = null;
+      (ans ? R.answersUsing(S, [c]) : R.playsUsing(S, ME, [c])).forEach(function (o) { addUse(map, key, o); });
+      if (!map[key]) delete map[key];
+    });
     return map;
   }
   // best plays first: fewest cards, then building, then other players' melds; breaking your own meld goes last
@@ -1954,7 +2043,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var canCmb = U.cmb[m.id] && !U.pick && U.cmbFrom === null;
     var cls = 'meld' + (R.complete(m) ? '' : ' broken') + (U.tg[m.id] ? ' tgt' : '') + (S.pending && S.pending.m === m.id ? ' pend' : '') + (canCmb ? ' cmb' : '') + (U.cmbFrom === m.id ? ' cmbsel' : '');
     return '<div class="' + cls + '" data-act="meld" data-m="' + m.id + '"' + (canCmb ? ' aria-label="Tap to combine this meld"' : '') + '>' + (canCmb ? '<span class="cmb-b">🔗</span>' : '') +
-      m.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm' + mark('m' + e.c)); }).join('') +
+      m.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm' + mark('m' + e.c), '', '', m.s); }).join('') +
       '<span class="pts">' + (R.complete(m) ? '+' + R.meldPts(S, m) : 'broken') + '</span></div>';
   }
   function centerHTML(mark, digs) {
@@ -1970,7 +2059,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     return '<div class="center">' + stock + '<div class="pile-wrap' + (U.discardOK ? ' tgt' : '') + '" data-act="pilebox"><div class="pile" id="pile">' + pile + '</div>' +
       '<small class="pl">discard pile' + (U.discardOK ? ' · tap to discard' : digs.length && !U.dig ? ' · tap a glowing card to dig' : '') + '</small></div></div>';
   }
-  function sortKey(c) { return R.isK(c) ? 99 : META.sort === 'value' ? R.valOf(c) * 10 + R.suitOf(c) : R.suitOf(c) * 10 + R.valOf(c); }
+  function sortKey(c) { var w = R.wkind(c); if (w === 's') return META.sort === 'value' ? 80 + R.wSuit(c) : R.wSuit(c) * 10 + 5; if (w === 'v') return META.sort === 'value' ? R.wVal(c) * 10 + 8 : 90 + R.wVal(c); return R.isK(c) ? 99 : META.sort === 'value' ? R.valOf(c) * 10 + R.suitOf(c) : R.suitOf(c) * 10 + R.valOf(c); }
   function handHTML(mark) {
     var uses = handUses();
     var H = S.hands[ME].slice().sort(function (a, b) { return sortKey(a) - sortKey(b) || a - b; });
@@ -1999,7 +2088,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var rows = partners(U.cmbFrom).map(function (o) {
       var other = R.meldById(S, o.a === U.cmbFrom ? o.b : o.a), L = from.cards.length + other.cards.length, after = R.meldPtsLen(S.opts, L);
       return '<button class="play-row g-own" data-act="pickcomb" data-a="' + o.a + '" data-b="' + o.b + '"><i class="bd-own">🔗</i><span class="prev">' +
-        other.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm'); }).join('') + '</span><span class="lbl">Combine with this meld' +
+        other.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm', '', '', other.s); }).join('') + '</span><span class="lbl">Combine with this meld' +
         '<small class="' + (o.gain > 0 ? '' : 'flat') + '">' + R.meldPts(S, from) + ' + ' + R.meldPts(S, other) + ' points → ' + after + ' points as one ' + L + '-card meld</small></span></button>';
     }).join('');
     return '<div class="plays" role="dialog" aria-label="Combine melds"><div class="plays-h"><span>Combine ' + from.cards.length + '-card meld</span>' +
@@ -2126,17 +2215,17 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   }
   // the meld as it would look after the play: the played cards bright, with one dim card beside them (… where the meld goes on)
   function previewHTML(o) {
-    if (o.t === 'lay') return o.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm'); }).join('');
-    var mine = {}, res = R.after(R.meldById(S, o.m), o), lo = res.length, hi = -1;
+    if (o.t === 'lay') return o.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm', '', '', o.s); }).join('');
+    var pm = R.meldById(S, o.m), mine = {}, res = R.after(pm, o), lo = res.length, hi = -1;
     R.cardsOf(o).forEach(function (e) { mine[e.c] = 1; });
     res.forEach(function (e, i) { if (mine[e.c]) { lo = Math.min(lo, i); hi = Math.max(hi, i); } });
     var a = Math.max(0, lo - 1), z = Math.min(res.length, hi + 2), dots = '<span class="dots">…</span>';
-    return (a > 0 ? dots : '') + res.slice(a, z).map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm' + (mine[e.c] ? '' : ' dim')); }).join('') + (z < res.length ? dots : '');
+    return (a > 0 ? dots : '') + res.slice(a, z).map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm' + (mine[e.c] ? '' : ' dim'), '', '', pm.s); }).join('') + (z < res.length ? dots : '');
   }
   function takeChooser(pool, done) {
     sfx('karma');
     modal('<h2>⚡ Karma!</h2><p>Take one of ' + nm(S.pending.actor) + '’s melds.</p><div class="menu">' +
-      pool.map(function (m, i) { return '<button class="btn-sm opt" data-i="' + i + '"><span class="prev">' + m.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm'); }).join('') + '</span><span>+' + R.meldPts(S, m) + ' points</span></button>'; }).join('') +
+      pool.map(function (m, i) { return '<button class="btn-sm opt" data-i="' + i + '"><span class="prev">' + m.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm', '', '', m.s); }).join('') + '</span><span>+' + R.meldPts(S, m) + ' points</span></button>'; }).join('') +
       '</div><button class="btn-sm" id="tk-x">Cancel</button>', function () {
       Array.prototype.forEach.call($('dialog').querySelectorAll('.opt'), function (b) { b.onclick = function () { closeModal(); done(pool[+b.dataset.i].id); }; });
       $('tk-x').onclick = function () { closeModal(); render(); };
@@ -2356,7 +2445,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var o = S.opts, scoring = o.meldScore === 'card' ? 'per card (3 / 6 / 9)' : o.meldScore === 'tri' ? 'rising (3 / 7 / 12)' : 'by size (' + o.m3 + ' / ' + o.m6 + ' / ' + o.m9 + ')';
     modal('<h2>This game’s rules</h2><div class="rules"><ul>' +
       '<li><b>Dig depth:</b> ' + (o.digLimit === 'none' ? 'no limit' : o.digLimit === 'top' ? 'the top card only' : 'up to ' + S.N + ' cards') + '</li>' +
-      '<li><b>Trinity cards:</b> ' + (o.karma ? o.karma + ' wilds' : 'none') + '</li>' +
+      '<li><b>Wild cards:</b> ' + wildsText(o) + '</li>' +
       '<li><b>Starting hand:</b> ' + o.hand + ' cards</li>' +
       '<li><b>Points for complete melds:</b> ' + scoring + '</li>' +
       '<li><b>Each card left in a hand:</b> ' + sgn(-o.handPen) + '</li>' +
@@ -2416,7 +2505,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function zoomCard(id, v) {
     var old = $('zoom'); if (old) old.parentNode.removeChild(old);
     var solid = META.cards === 'solid', art, cap;
-    if (R.isK(id)) { art = KZA.trinityFull(solid); cap = '<b>Trinity card</b><br>Wild: it can be any card.' + (v === undefined || v === '' ? '' : ' Here it plays as ' + R.VALS[+v] + '.'); }
+    var w = R.wkind(id);
+    if (w === 's') { var ws = R.wSuit(id), wi = KZA.info(ws); art = KZA.suitWildFull(ws, solid); cap = '<b>Suit wild · ' + wi.color + '</b><br>It can be A, B, or C, but only in ' + wi.suit + ', the ' + wi.color + ' suit.' + (v === undefined || v === '' ? '' : ' Here it plays as ' + R.VALS[+v] + '.'); }
+    else if (w === 'v') { var wv = R.wVal(id); art = KZA.valueWildFull(wv, solid); cap = '<b>Value wild · ' + R.VALS[wv] + '</b><br>It is always ' + R.VALS[wv] + ', but it can join a meld of any color.'; }
+    else if (R.isK(id)) { art = KZA.trinityFull(solid); cap = '<b>Trinity card</b><br>Wild: it can be any card.' + (v === undefined || v === '' ? '' : ' Here it plays as ' + R.VALS[+v] + '.'); }
     else { var s = R.suitOf(id), vi = R.valOf(id), inf = KZA.info(s); art = KZA.full(s, vi, solid); cap = '<b>' + R.VALS[vi] + ' · ' + inf.pics[vi] + '</b><br>' + inf.suit + ', the ' + inf.color + ' suit: ' + inf.pics.join(' → ') + ' → …'; }
     var z = document.createElement('div'); z.id = 'zoom'; z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Card close-up');
     z.innerHTML = '<div class="zoom-card">' + art + '</div><p>' + cap + '</p><small>Tap anywhere to close</small>';
@@ -2613,7 +2705,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   //                   games/{code}/touched    last change, so day-old games get cleaned up
   // =====================================================================
   var CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', SEAT_KEYS = ['s0', 's1', 's2', 's3'];
-  var DEF_OSETUP = { length: 'game', steal: 1, digLimit: 'none', karma: 2, hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPts: -1, outBonus: 0, turnSec: 60, pub: 1, combine: 1 };
+  var DEF_OSETUP = { length: 'game', steal: 1, digLimit: 'none', karma: 0, suitW: 0, valW: 0, hand: 7, meldScore: 'tri', m3: 3, m6: 6, m9: 9, handPts: -1, outBonus: 0, turnSec: 60, pub: 1, combine: 1 };
   var ON = null;   // while in the lobby, a waiting room, or an online game
   var NETUP = false;
 
@@ -2621,11 +2713,11 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function randCode() { var s = ''; for (var i = 0; i < 5; i++) s += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; return s; }
   function gpath(rest) { return 'games/' + ON.code + '/' + rest; }
   function optsFrom(st) {
-    return { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
+    return { hand: st.hand, meldScore: st.meldScore, m3: st.m3, m6: st.m6, m9: st.m9, handPen: -st.handPts, outBonus: st.outBonus, digLimit: st.digLimit, karma: +st.karma, suitW: +st.suitW ? 1 : 0, valW: +st.valW ? 1 : 0, steal: st.steal === 0 ? 0 : 1, combine: st.combine === 0 ? 0 : 1, rounds: st.length === 'one' ? 1 : 0, rpp: st.length === 'two' ? 2 : 1 };
   }
   function rulesSummary(r) {
     var o = r.opts;
-    return (o.digLimit === 'none' ? 'Dig: any' : o.digLimit === 'top' ? 'Dig: top' : 'Dig ≤ players') + ' · ' + (o.karma ? 'wilds' : 'no wilds') + (o.steal === 0 ? ' · no stealing' : '') + ' · ' + r.turnSec + ' s turns';
+    return (o.digLimit === 'none' ? 'Dig: any' : o.digLimit === 'top' ? 'Dig: top' : 'Dig ≤ players') + ' · ' + (o.karma || o.suitW || o.valW ? 'wilds' : 'no wilds') + (o.steal === 0 ? ' · no stealing' : '') + ' · ' + r.turnSec + ' s turns';
   }
   function seatsOf(r) { var s = r.seats || {}; return SEAT_KEYS.filter(function (k) { return s[k]; }).map(function (k) { var x = JSON.parse(JSON.stringify(s[k])); x.key = k; return x; }); }
   function netStart(done) {
@@ -2784,7 +2876,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<div class="panel"><div class="field"><label>Players (' + n + ' of 4)</label>' + slots + '</div>' +
       (host ? '<div class="field"><label>Robots you add</label><div class="seg">' + B.ORDER.map(function (l) { return '<button data-act="oc-lvl" data-v="' + l + '"' + (U.botLevel === l ? ' class="on"' : '') + '>' + B.LEVELS[l].label + '</button>'; }).join('') + '</div></div>' : '') + '</div>' +
       '<div class="panel rules"><ul><li><b>Turns:</b> ' + r.turnSec + ' seconds (answers ' + r.turnSec / 2 + ')</li><li><b>Dig depth:</b> ' + (o.digLimit === 'none' ? 'no limit' : o.digLimit === 'top' ? 'top card only' : 'up to the number of players') + '</li>' +
-      '<li><b>Trinity cards:</b> ' + (o.karma ? '2 wilds' : 'none') + '</li><li><b>Starting hand:</b> ' + o.hand + ' cards · <b>Melds:</b> ' + scoring + '</li>' +
+      '<li><b>Wild cards:</b> ' + wildsText(o) + '</li><li><b>Starting hand:</b> ' + o.hand + ' cards · <b>Melds:</b> ' + scoring + '</li>' +
       '<li><b>Each card left in a hand:</b> ' + sgn(-o.handPen) + ' · <b>Going out:</b> ' + sgn(o.outBonus) + '</li><li><b>Stealing melds:</b> ' + (o.steal === 0 ? 'off' : 'on') + ' · <b>Combining melds:</b> ' + (o.combine === 0 ? 'off' : 'on') + '</li><li><b>Rounds:</b> ' + (o.rounds === 1 ? 'one' : o.rpp === 2 ? 'two per player' : 'one per player') + '</li></ul></div>' +
       (host ? '<button class="btn-run" data-act="oc-start"' + (n < 2 ? ' disabled' : '') + '>▶ Start the game</button>' + (n < 2 ? '<p class="muted center">Wait for a friend, or add a robot.</p>' : '')
         : '<div class="panel"><p class="big-msg">⏳ Waiting for ' + esc(safeName(r.hostName)) + ' to start…</p></div>') +
