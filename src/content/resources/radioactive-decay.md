@@ -1,5 +1,6 @@
 ---
 title: "Radioactive Decay: Kinds of Decay and Half-Life"
+creator: Jeff Groff
 type: Lesson
 subject: Physics
 grades: College

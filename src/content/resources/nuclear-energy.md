@@ -1,5 +1,6 @@
 ---
 title: "Nuclear Energy: Perils and Promise"
+creator: Jeff Groff
 type: Lesson
 subject: Physics
 grades: College

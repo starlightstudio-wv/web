@@ -1,5 +1,6 @@
 ---
 title: Lemonade and Zombies
+creator: Jeff Groff
 type: Game
 subject: Strategy
 grades: All ages

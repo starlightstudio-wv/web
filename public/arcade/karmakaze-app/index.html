@@ -14,9 +14,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <!-- CUSTOMIZE: the game's name (also in GAME below, the splash-free title screen and the build script) -->
 <title>Karmakaze</title>
-<!-- Karmakaze, a Starlight Studio Arcade game. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc -->
+<!-- Karmakaze, a Starlight Studio Arcade game. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc
+     Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Starlight Studio names and logos are not included in this license. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
 <meta name="description" content="Build melds, break melds, and watch out for karma: a card game for 2 to 4 players against robots or friends.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,900&family=Fira+Mono:wght@400;500&display=swap">
 
@@ -1021,7 +1023,7 @@ var KZB = (function () {
     modal('<h2>☰ Menu</h2><div class="menu">' +
       '<button class="btn-sm" id="tm-help">❓ How to play</button>' +
       '<button class="btn-sm" id="tm-snd">' + (META.mute ? '🔇 Sound: off' : '🔊 Sound: on') + '</button></div>' +
-      '<p class="t-about">' + GAME.name + ' is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc</p>' +
+      '<p class="t-about">' + GAME.name + ' is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p>' +
       '<button class="btn-run" id="tm-back">Back</button>', function () {
       $('tm-help').onclick = function () { modal('<h2>❓ How to play</h2><div class="rules">' + GAME.help + '</div><button class="btn-run" id="h-back">Back</button>', function () { $('h-back').onclick = showTitleMenu; }); };
       $('tm-snd').onclick = function () { META.mute = !META.mute; saveMeta(); ensureAudio(); showTitleMenu(); };
@@ -1150,7 +1152,7 @@ var KZB = (function () {
       (I.ok && !runningAsApp() ? '<p class="in-msg">Play full screen, right from your ' + (I.kind === 'ios' || I.kind === 'android' ? 'home screen' : 'computer') + '. It works without the internet, too!</p>' : '') +
       '<div class="inst">' + steps + '</div>' + (after ? '<p class="in-note">' + after + '</p>' : '') +
       '<button class="btn-sm in-play" id="i-play">▶ Play in the browser</button>' +
-      '<p class="in-copy">© 2026 Starlight Studio · starlightstudio.cc</p></div>';
+      '<p class="in-copy">© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p></div>';
     pg.hidden = false; pg.scrollTop = 0;
     $('i-play').onclick = function () { sfx('click'); pg.hidden = true; (back || showTitle)(); };
     if ($('i-go')) $('i-go').onclick = function () {

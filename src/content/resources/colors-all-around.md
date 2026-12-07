@@ -1,5 +1,6 @@
 ---
 title: "Colors All Around: Light, Eyes, and Your Amazing Brain"
+creator: Jeff Groff
 type: Lesson
 subject: Science & Art
 grades: K–5

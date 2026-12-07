@@ -16,6 +16,17 @@ Tips:
 - See **Images** below for the right image size.
 - Every change is saved in the site's history, so mistakes can be undone.
 
+## License and credits
+
+Lessons and games are licensed **CC BY-NC-SA 4.0** (free to use, share and adapt for non-commercial purposes; adaptations must keep the same license). The *Using our materials* page explains this for visitors, and the site footer says it on every page. Each resource has a **Creator** and **License** in Pages CMS, shown on its card.
+
+Each lesson or game file should also carry the license itself, so it travels with the file:
+
+- in the `<head>`: `<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">`
+- in its visible credit or about screen: "© 2026 Starlight Studio · starlightstudio.cc · Licensed CC BY-NC-SA 4.0" (linked to the license)
+
+Add these to the lesson and game templates so new ones include them automatically.
+
 ## Link previews (Facebook and others)
 
 When someone shares a link to the site, the preview uses:

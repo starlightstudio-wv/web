@@ -180,6 +180,15 @@ content:
         label: Button text
         type: string
         description: Optional. Defaults to Open (or Play for games).
+      - name: creator
+        type: string
+        description: Who made it, e.g. Jeff Groff. Shown on the card and used in the credit line.
+      - name: license
+        type: select
+        default: CC BY-NC-SA 4.0
+        description: CC BY-NC-SA 4.0 lets anyone use, share and adapt it for non-commercial purposes. See the Using our materials page.
+        options:
+          values: [CC BY-NC-SA 4.0, All rights reserved]
       - name: secondUrl
         label: Second button link
         type: string
@@ -258,6 +267,23 @@ content:
     label: About page
     type: file
     path: src/pages/about.md
+    fields:
+      - name: layout
+        type: string
+        hidden: true
+        default: ../layouts/Page.astro
+      - name: title
+        type: string
+        required: true
+      - name: summary
+        type: text
+      - name: body
+        type: rich-text
+
+  - name: using-our-materials
+    label: Using our materials page
+    type: file
+    path: src/pages/using-our-materials.md
     fields:
       - name: layout
         type: string

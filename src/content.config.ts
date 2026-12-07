@@ -60,6 +60,9 @@ const resources = defineCollection({
     summary: z.string(),
     url: z.string(),
     buttonLabel: z.string().optional(),
+    // Who made it, and how others may use it (see the Using our materials page)
+    creator: z.string().optional(),
+    license: z.enum(['CC BY-NC-SA 4.0', 'All rights reserved']).default('CC BY-NC-SA 4.0'),
     // Optional second button, e.g. "Get the app"
     secondUrl: z.string().optional(),
     secondLabel: z.string().optional(),

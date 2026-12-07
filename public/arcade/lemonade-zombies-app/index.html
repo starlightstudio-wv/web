@@ -10,9 +10,11 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>Lemonade &amp; Zombies</title>
-<!-- Lemonade & Zombies, a Starlight Studio Arcade game. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc -->
+<!-- Lemonade & Zombies, a Starlight Studio Arcade game. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc
+     Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Starlight Studio names and logos are not included in this license. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=Fira+Mono:wght@400;500&display=swap">
 
 <style>
@@ -5309,7 +5311,7 @@
       '<button class="btn-sm" id="tm-sta">📊 Career stats</button>' +
       '<button class="btn-sm" id="tm-snd">' + (META.mute ? '🔇 Sound: off' : '🔊 Sound: on') + '</button>' +
       '<button class="btn-sm" id="tm-mus">' + (META.music === false ? '🎵 Music: off' : '🎵 Music: on') + '</button></div>' +
-      '<p class="t-about">Lemonade &amp; Zombies is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc</p>' +
+      '<p class="t-about">Lemonade &amp; Zombies is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p>' +
       '<div class="actions"><button class="btn-run" id="tm-back">Back</button></div>';
     modal(h, function () {
       $('tm-help').onclick = function () { showHelp(showTitleMenu); };
@@ -5378,7 +5380,7 @@
       (I.ok && !runningAsApp() ? '<p class="in-msg">Play full screen, right from your ' + (I.kind === 'ios' || I.kind === 'android' ? 'home screen' : 'computer') + '. It works without the internet, too!</p>' : '') +
       '<div class="inst">' + steps + '</div>' + (after ? '<p class="in-note">' + after + '</p>' : '') +
       '<button class="btn-sm in-play" id="i-play">▶ Play in the browser</button>' +
-      '<p class="in-copy">© 2026 Starlight Studio · starlightstudio.cc</p></div>';
+      '<p class="in-copy">© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p></div>';
     var pg = $('install'); pg.innerHTML = h; pg.hidden = false; pg.scrollTop = 0;
     $('i-play').onclick = function () { sfx('click'); pg.hidden = true; (back || showTitle)(); };
     if ($('i-go')) $('i-go').onclick = function () {

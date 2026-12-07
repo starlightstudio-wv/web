@@ -1,5 +1,6 @@
 ---
 title: College Physics I – Semester Review
+creator: Jeff Groff
 type: Lesson
 subject: Physics
 grades: College

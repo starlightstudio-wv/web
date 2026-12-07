@@ -1,5 +1,6 @@
 ---
 title: KarmaKAZE
+creator: Jeff Groff
 type: Game
 subject: Strategy
 grades: All ages

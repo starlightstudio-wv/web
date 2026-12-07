@@ -183,6 +183,9 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .res-body p { margin: 0; font-size: 14px; color: var(--muted); }
 .res-body .summary { flex: 1; }
 .res-body .meta { font-size: 13px; color: var(--subtle); }
+.res-body .license-line { margin-top: -4px; }
+.res-body .license-line a { color: var(--subtle); }
+.site-footer .license-note { flex-basis: 100%; font-size: 13px; color: var(--subtle); border-top: 1px solid var(--line); padding-top: 16px; }
 .res-actions { gap: 8px; margin-top: 8px; }
 .res-body .btn { min-height: 44px; font-size: 14px; padding: 0 18px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
