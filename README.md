@@ -18,7 +18,7 @@ Tips:
 
 ## License and credits
 
-Lessons and games are licensed **CC BY-NC-SA 4.0** (free to use, share and adapt for non-commercial purposes; adaptations must keep the same license). The *Using our materials* page explains this for visitors, and the site footer says it on every page. Each resource has a **Creator** and **License** in Pages CMS, shown on its card.
+Lessons and games are licensed **CC BY-NC-SA 4.0** (free to use, share and adapt for non-commercial purposes; adaptations must keep the same license). See [LICENSE.md](LICENSE.md). The *Using our materials* page explains this for visitors, and the site footer says it on every page. Each resource has a **Creator** and **License** in Pages CMS, shown on its card.
 
 Each lesson or game file should also carry the license itself, so it travels with the file:
 
