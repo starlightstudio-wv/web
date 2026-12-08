@@ -1,21 +1,27 @@
 ---
 import Icon from './Icon.astro';
+import { subjectColor, gradesLabel } from '../lib/content';
 const { resource } = Astro.props;
 const r = resource.data;
+// Type isn't shown as a tag (the collection tags say the same thing); it only picks the picture and button text.
 const icon = r.type === 'Game' ? 'game' : r.type === 'Tool' ? 'tool' : 'book';
 const label = r.buttonLabel || (r.type === 'Game' ? 'Play' : 'Open');
-const chipClass = r.type === 'Game' ? 'c-purple' : r.type === 'Tool' ? 'c-green' : 'c-blue';
-const search = [r.title, r.summary, r.subject, r.type, r.collection ?? ''].join(' ').toLowerCase();
+const color = subjectColor(r.subject);
+const search = [r.title, r.summary, r.subject, r.grades, r.collection ?? ''].join(' ').toLowerCase();
 ---
-<article class="card res-card" data-type={r.type} data-subject={r.subject} data-grades={r.grades} data-collection={r.collection ?? ''} data-search={search}>
+<article class={`card res-card s-${color}`} data-type={r.type} data-subject={r.subject} data-grades={r.grades} data-collection={r.collection ?? ''} data-search={search}>
   <div class="res-thumb">
     {r.image ? <img src={r.image} alt="" loading="lazy" /> : <><Icon name={icon} size={44} />{r.type === 'Game' && <span class="pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>}</>}
   </div>
   <div class="res-body">
-    <div class="res-tags"><span class={`chip ${chipClass}`}>{r.type}</span>{r.collection === 'Starlight Studio Arcade' && <span class="arcade-tag"><span class="pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>Starlight Studio Arcade</span>}{r.collection === 'Starlight Studio Learn' && <span class="learn-tag"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>Starlight Studio Learn</span>}</div>
+    <div class="res-tags">
+      {r.collection === 'Starlight Studio Arcade' && <span class="arcade-tag"><span class="pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>Starlight Studio Arcade</span>}
+      {r.collection === 'Starlight Studio Learn' && <span class="learn-tag"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>Starlight Studio Learn</span>}
+      <span class="chip subject-chip">{r.subject}</span>
+      <span class="chip">{gradesLabel(r.grades)}</span>
+    </div>
     <h3>{r.title}</h3>
     <p class="summary">{r.summary}</p>
-    <p class="meta">{r.subject} · {/^\d|^K/.test(r.grades) ? `Grades ${r.grades}` : r.grades}</p>
     <p class="meta license-line">{r.creator && <>By {r.creator} · </>}{r.license === 'CC BY-NC-SA 4.0' ? <a href="/using-our-materials/">CC BY-NC-SA 4.0</a> : r.license}</p>
     <div class="btn-row res-actions">
       <a class="btn btn-ink" href={r.url}>{label}<span class="sr-only">: {r.title}</span></a>

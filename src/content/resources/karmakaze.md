@@ -9,5 +9,6 @@ url: /arcade/karmakaze-app/
 buttonLabel: Play in browser
 secondUrl: /arcade/karmakaze-app/?install=true
 secondLabel: Get the app
+added: 2026-12-06
 collection: Starlight Studio Arcade
 ---

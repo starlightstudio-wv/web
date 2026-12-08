@@ -68,6 +68,8 @@ const resources = defineCollection({
     secondLabel: z.string().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
+    // When it was added to the site. The homepage Learn and Arcade sections list the newest first.
+    added: optionalDate,
     // Published under a Starlight Studio brand: tagged on its card, filterable, and listed in that
     // brand's section on the homepage.
     collection: z.enum(['Starlight Studio Arcade', 'Starlight Studio Learn']).optional(),

@@ -59,6 +59,15 @@ export async function getResources() {
   return (await getCollection('resources', live)).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.title.localeCompare(b.data.title));
 }
 
+// Newest first by the Date added field (undated ones last), then by title.
+export const newestResources = <T extends { data: { added?: Date; title: string } }>(rs: T[]) =>
+  [...rs].sort((a, b) => (b.data.added?.valueOf() ?? 0) - (a.data.added?.valueOf() ?? 0) || a.data.title.localeCompare(b.data.title));
+
+// Each subject has a color, used on its tag and along the top of its card.
+const SUBJECT_COLORS: Record<string, string> = { physics: 'blue', steam: 'orange', strategy: 'purple' };
+export const subjectColor = (subject: string) => SUBJECT_COLORS[subject.trim().toLowerCase()] ?? 'gray';
+export const gradesLabel = (g: string) => (/^\d|^K/.test(g) ? `Grades ${g}` : g);
+
 export async function getProjects() {
   return (await getCollection('projects', live)).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 }

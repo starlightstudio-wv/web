@@ -156,12 +156,13 @@ content:
       - name: type
         type: select
         required: true
+        description: Not shown as a tag. It sets the card's picture and the default button text.
         options:
           values: [Lesson, Game, Tool]
       - name: subject
         type: string
         required: true
-        description: 'For example: Physics, Earth Science, Art. Use the same spelling each time so filters group them.'
+        description: 'For example: Physics, STEAM, or Strategy (for games). Use the same spelling each time so filters group them. Physics cards are blue, STEAM cards are orange, and Strategy cards are purple; other subjects are gray.'
       - name: grades
         label: Grade level
         type: select
@@ -204,10 +205,14 @@ content:
         type: boolean
         default: false
         description: Featured resources are listed first.
+      - name: added
+        label: Date added
+        type: date
+        description: The day it went on the site. The homepage Learn and Arcade sections show the two newest.
       - name: collection
         label: Collection (optional)
         type: select
-        description: Published under a Starlight Studio brand. The resource gets that brand's tag in the catalog, shows up in the Collection filter, and is listed in the brand's section on the homepage.
+        description: Published under a Starlight Studio brand. The resource gets that brand's tag in the catalog, shows up in the Collection filter, and can be listed in the brand's section on the homepage (the two newest are shown).
         options:
           values: [Starlight Studio Arcade, Starlight Studio Learn]
       - name: draft

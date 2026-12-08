@@ -3,19 +3,18 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import PostCard from '../components/PostCard.astro';
 import WorkshopRow from '../components/WorkshopRow.astro';
-import { getNews, getWorkshops, getProjects, getResources, dateRange, offeringStatus } from '../lib/content';
+import { getNews, getWorkshops, getProjects, getResources, newestResources, dateRange, offeringStatus } from '../lib/content';
 import site from '../data/site.json';
 
 const news = (await getNews()).slice(0, 3);
 const { upcoming, past } = await getWorkshops();
-const next = upcoming[0]?.workshop;
-const nextOffering = upcoming[0]?.offering;
-const nextStatus = nextOffering && offeringStatus(nextOffering);
+// Every current and upcoming offering gets a slide in the hero; with none, the featured project goes there instead.
+const heroWorkshops = upcoming.map(({ workshop, offering }) => ({ workshop, offering, st: offeringStatus(offering) }));
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
 const allResources = await getResources();
-const games = allResources.filter((r) => r.data.collection === 'Starlight Studio Arcade').slice(0, 3);
-const lessons = allResources.filter((r) => r.data.collection === 'Starlight Studio Learn').slice(0, 3);
+const games = newestResources(allResources.filter((r) => r.data.collection === 'Starlight Studio Arcade')).slice(0, 2);
+const lessons = newestResources(allResources.filter((r) => r.data.collection === 'Starlight Studio Learn')).slice(0, 2);
 ---
 <Base>
   <section class="hero">
@@ -29,18 +28,44 @@ const lessons = allResources.filter((r) => r.data.collection === 'Starlight Stud
           <a class="btn btn-outline" href="/resources/">Explore resources</a>
         </div>
       </div>
-      {next && (
-        <div class="feature-card">
-          <span class={nextStatus.status === 'current' ? 'chip c-green' : 'chip c-orange'}>{nextStatus.status === 'current' ? 'In progress' : 'Upcoming'} · Grades {next.data.grades}</span>
-          <h2>{next.data.title}</h2>
-          <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{next.data.summary}</p>
-          <dl class="facts">
-            {nextOffering.schedule && <div><dt>When</dt><dd>{nextOffering.schedule}</dd></div>}
-            <div><dt>Dates</dt><dd>{dateRange(nextOffering.startDate, nextOffering.endDate)}</dd></div>
-            {nextOffering.location && <div><dt>Where</dt><dd>{nextOffering.location}</dd></div>}
-            {nextOffering.price && <div><dt>Cost</dt><dd>{nextOffering.price}</dd></div>}
-          </dl>
-          <a class="btn btn-ink" style="width: 100%" href={`/workshops/${next.id}/`}>{nextStatus.registration === 'open' ? 'Details & registration' : 'Details'}</a>
+      {heroWorkshops.length > 0 ? (
+        <div class="feature-wrap" data-carousel>
+          {heroWorkshops.map(({ workshop, offering, st }, i) => (
+            <div class="feature-card" data-slide hidden={i > 0} aria-roledescription={heroWorkshops.length > 1 ? 'slide' : undefined} aria-label={heroWorkshops.length > 1 ? `${i + 1} of ${heroWorkshops.length}` : undefined}>
+              <span class={st.status === 'current' ? 'chip c-green' : 'chip c-orange'}>{st.status === 'current' ? 'In progress' : 'Upcoming'} · Grades {workshop.data.grades}</span>
+              <h2>{workshop.data.title}</h2>
+              <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{workshop.data.summary}</p>
+              <dl class="facts">
+                {offering.schedule && <div><dt>When</dt><dd>{offering.schedule}</dd></div>}
+                <div><dt>Dates</dt><dd>{dateRange(offering.startDate, offering.endDate)}</dd></div>
+                {offering.location && <div><dt>Where</dt><dd>{offering.location}</dd></div>}
+                {offering.price && <div><dt>Cost</dt><dd>{offering.price}</dd></div>}
+              </dl>
+              <a class="btn btn-ink" style="width: 100%" href={`/workshops/${workshop.id}/`}>{st.registration === 'open' ? 'Details & registration' : 'Details'}</a>
+            </div>
+          ))}
+          {heroWorkshops.length > 1 && (
+            <div class="carousel-nav">
+              <button type="button" class="carousel-btn" data-prev aria-label="Previous workshop">←</button>
+              <span class="carousel-count" aria-live="polite"><span data-count>1</span> of {heroWorkshops.length} workshops</span>
+              <button type="button" class="carousel-btn" data-next aria-label="Next workshop">→</button>
+            </div>
+          )}
+        </div>
+      ) : featured && (
+        <div class="feature-wrap">
+          <div class="feature-card project-feature">
+            <span class="chip c-green">Featured project</span>
+            <h2>{featured.data.title}</h2>
+            {featured.data.image
+              ? <img class="frame" src={featured.data.image} alt="" style="margin-bottom: 14px" />
+              : null}
+            <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{featured.data.summary}</p>
+            <div class="btn-row">
+              <a class="btn btn-ink" href={`/projects/${featured.id}/`}>Learn more</a>
+              <a class="btn btn-outline" href="/projects/">All projects →</a>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -57,7 +82,7 @@ const lessons = allResources.filter((r) => r.data.collection === 'Starlight Stud
       <a class="card tile t-blue" href="/resources/">
         <span class="ico"><Icon name="book" /></span>
         <h3>Resources &amp; games</h3>
-        <p>Free lessons, review guides and games, searchable by subject and grade.</p>
+        <p>Free lessons, review guides, and games, searchable by subject and grade.</p>
         <span class="more">Browse the catalog →</span>
       </a>
       <a class="card tile t-green" href="/projects/">
@@ -69,57 +94,12 @@ const lessons = allResources.filter((r) => r.data.collection === 'Starlight Stud
     </div>
   </section>
 
-  {featured && (
-    <section class="wrap section" style="padding-top: 0">
-      <div class="panel">
-        <div>
-          <p class="eyebrow" style="color: var(--green-text)">Featured project</p>
-          <h2>{featured.data.title}</h2>
-          <p>{featured.data.summary}</p>
-          <div class="btn-row">
-            <a class="btn btn-ink" href={`/projects/${featured.id}/`}>Learn more</a>
-            <a class="btn btn-outline" href="/projects/">All projects →</a>
-          </div>
-        </div>
-        {featured.data.image ? (
-          <img src={featured.data.image} alt="" />
-        ) : (
-          <div style="background: var(--green-tint); border-radius: 16px; padding: 32px; color: var(--green-text); display: flex; align-items: center; justify-content: center; min-height: 220px">
-            <Icon name="wave" size={96} />
-          </div>
-        )}
-      </div>
-    </section>
-  )}
-
-  <section class="wrap section" style="padding-top: 0">
-    <div class="section-head">
-      <h2>News</h2>
-      <a href="/news/" style="font-weight: 600">All news →</a>
-    </div>
-    <div class="grid">
-      {news.map((post) => <PostCard post={post} />)}
-    </div>
-  </section>
-
-  <section class="wrap section" style="padding-top: 0">
-    <div class="section-head">
-      <h2>Workshops</h2>
-      <a href="/workshops/" style="font-weight: 600">All workshops →</a>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 14px">
-      {upcoming.length > 0
-        ? upcoming.slice(0, 3).map(({ workshop, offering }) => <WorkshopRow workshop={workshop} offering={offering} />)
-        : <div class="empty">New workshops are announced here and on social media. Recent workshops: {past.slice(0, 3).map((p) => p.workshop.data.title).join(', ')}.</div>}
-    </div>
-  </section>
-
   {lessons.length > 0 && (
     <section class="wrap section" style="padding-top: 0">
       <div class="learn">
         <div>
           <img class="logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" width="360" height="86" />
-          <p>Interactive lessons from Starlight Studio, with explorations, labs and quizzes. Free to use in class or at home.</p>
+          <p>Interactive lessons from Starlight Studio, with explorations, labs, and quizzes. Free to use in class or at home.</p>
           <a class="btn btn-ink" href="/resources/?collection=Starlight%20Studio%20Learn">Browse Learn</a>
         </div>
         <ul class="learn-list">
@@ -148,11 +128,56 @@ const lessons = allResources.filter((r) => r.data.collection === 'Starlight Stud
     </section>
   )}
 
+  {heroWorkshops.length > 0 && featured && (
+    <section class="wrap section" style="padding-top: 0">
+      <div class="panel">
+        <div>
+          <p class="eyebrow" style="color: var(--green-text)">Featured project</p>
+          <h2>{featured.data.title}</h2>
+          <p>{featured.data.summary}</p>
+          <div class="btn-row">
+            <a class="btn btn-ink" href={`/projects/${featured.id}/`}>Learn more</a>
+            <a class="btn btn-outline" href="/projects/">All projects →</a>
+          </div>
+        </div>
+        {featured.data.image ? (
+          <img src={featured.data.image} alt="" />
+        ) : (
+          <div style="background: var(--green-tint); border-radius: 16px; padding: 32px; color: var(--green-text); display: flex; align-items: center; justify-content: center; min-height: 220px">
+            <Icon name="wave" size={96} />
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  <section class="wrap section" style="padding-top: 0">
+    <div class="section-head">
+      <h2>Workshops</h2>
+      <a href="/workshops/" style="font-weight: 600">All workshops →</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      {upcoming.length > 0
+        ? upcoming.slice(0, 3).map(({ workshop, offering }) => <WorkshopRow workshop={workshop} offering={offering} />)
+        : <div class="empty">New workshops are announced here and on social media. Recent workshops: {past.slice(0, 3).map((p) => p.workshop.data.title).join(', ')}.</div>}
+    </div>
+  </section>
+
+  <section class="wrap section" style="padding-top: 0">
+    <div class="section-head">
+      <h2>News</h2>
+      <a href="/news/" style="font-weight: 600">All news →</a>
+    </div>
+    <div class="grid">
+      {news.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+
   <section class="wrap section" style="padding-top: 0; padding-bottom: 80px">
     <div class="support">
       <div>
         <h2>Help more kids learn by doing</h2>
-        <p>Your support helps expand workshops to more schools and grades, and build a permanent community center and maker space near Shepherdstown.</p>
+        <p>If our workshops, resources, and community projects are useful to you, or our games help your kids learn and have fun, please consider a gift. Your support lets us offer more workshops and free resources, and it brings us closer to our goal of a permanent home for hands-on learning in Shepherdstown.</p>
         <div class="btn-row">
           <a class="btn btn-donate" href="/donate/">Donate</a>
           <a class="btn btn-outline" href={site.shopUrl}>Visit the shop</a>
@@ -167,3 +192,20 @@ const lessons = allResources.filter((r) => r.data.collection === 'Starlight Stud
     </div>
   </section>
 </Base>
+
+<script>
+  // Hero workshop slides: arrows step through them when more than one is current or upcoming.
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((wrap) => {
+    const slides = [...wrap.querySelectorAll<HTMLElement>('[data-slide]')];
+    if (slides.length < 2) return;
+    const count = wrap.querySelector<HTMLElement>('[data-count]')!;
+    let i = 0;
+    const show = (n: number) => {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, k) => (s.hidden = k !== i));
+      count.textContent = String(i + 1);
+    };
+    wrap.querySelector('[data-prev]')!.addEventListener('click', () => show(i - 1));
+    wrap.querySelector('[data-next]')!.addEventListener('click', () => show(i + 1));
+  });
+</script>

@@ -11,5 +11,7 @@ summary: >-
 url: /learn/physics1-semester-review.html
 buttonLabel: Open review
 featured: true
+added: 2026-11-30
+collection: Starlight Studio Learn
 draft: false
 ---

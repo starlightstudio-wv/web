@@ -6,27 +6,25 @@ import { getResources } from '../../lib/content';
 
 const resources = await getResources();
 const uniq = (xs: string[]) => [...new Set(xs)];
-const types = uniq(resources.map((r) => r.data.type));
 const subjects = uniq(resources.map((r) => r.data.subject)).sort();
 const gradeOrder = ['K–5', '6–8', '9–12', 'College', 'All ages'];
 const grades = gradeOrder.filter((g) => resources.some((r) => r.data.grades === g));
 const collections = ['Starlight Studio Arcade', 'Starlight Studio Learn'].filter((c) => resources.some((r) => r.data.collection === c));
 const groups = [
-  { key: 'type', label: 'Type', options: types },
+  ...(collections.length > 0 ? [{ key: 'collection', label: 'Collection', options: collections }] : []),
   { key: 'subject', label: 'Subject', options: subjects },
   { key: 'grades', label: 'Grade level', options: grades },
-  ...(collections.length > 0 ? [{ key: 'collection', label: 'Collection', options: collections }] : []),
 ];
 ---
-<Base title="Resources" description="Free lessons, review guides, games and tools from Starlight Studio.">
+<Base title="Resources" description="Free lessons, review guides, games, and tools from Starlight Studio.">
   <section class="page-hero">
     <div class="wrap">
       <h1>Resources</h1>
-      <p class="lead">Free lessons, review guides, games and tools from Starlight Studio. Use them in class, at home, or anywhere curiosity strikes.</p>
+      <p class="lead">Free lessons, review guides, games, and tools from Starlight Studio. Use them in class, at home, or anywhere curiosity strikes.</p>
       <label class="search">
         <Icon name="search" size={20} />
         <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search resources</span>
-        <input id="res-search" type="search" placeholder="Search by title, subject or topic" autocomplete="off" />
+        <input id="res-search" type="search" placeholder="Search by title, subject, or topic" autocomplete="off" />
       </label>
     </div>
   </section>
@@ -62,23 +60,22 @@ const groups = [
 </Base>
 
 <script>
-  const state: Record<string, string> = { type: '', subject: '', grades: '', collection: '', q: '' };
+  const state: Record<string, string> = { subject: '', grades: '', collection: '', q: '' };
   const cards = [...document.querySelectorAll<HTMLElement>('.res-card')];
   const count = document.getElementById('res-count')!;
   const empty = document.getElementById('res-empty')!;
   const search = document.getElementById('res-search') as HTMLInputElement;
 
-  // Allow links like /resources/?type=Game
+  // Allow links like /resources/?collection=Starlight%20Studio%20Arcade
   const params = new URLSearchParams(location.search);
-  for (const k of ['type', 'subject', 'grades', 'collection']) if (params.get(k)) state[k] = params.get(k)!;
+  for (const k of ['subject', 'grades', 'collection']) if (params.get(k)) state[k] = params.get(k)!;
   if (params.get('q')) { state.q = params.get('q')!; search.value = state.q; }
 
   function apply() {
     let shown = 0;
     const q = state.q.trim().toLowerCase();
     for (const c of cards) {
-      const ok = (!state.type || c.dataset.type === state.type)
-        && (!state.subject || c.dataset.subject === state.subject)
+      const ok = (!state.subject || c.dataset.subject === state.subject)
         && (!state.grades || c.dataset.grades === state.grades)
         && (!state.collection || c.dataset.collection === state.collection)
         && (!q || (c.dataset.search ?? '').includes(q));
@@ -104,7 +101,7 @@ const groups = [
   });
   search.addEventListener('input', () => { state.q = search.value; apply(); });
   document.getElementById('res-reset')!.addEventListener('click', () => {
-    Object.assign(state, { type: '', subject: '', grades: '', collection: '', q: '' });
+    Object.assign(state, { subject: '', grades: '', collection: '', q: '' });
     search.value = '';
     apply();
   });
