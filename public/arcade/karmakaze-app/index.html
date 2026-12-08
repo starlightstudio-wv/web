@@ -334,6 +334,7 @@
   @media (prefers-reduced-motion: reduce) { .float { animation: floatFade 2.8s linear forwards; } @keyframes floatFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
   .icon-btn.rest { opacity: .35; }
   @keyframes bub { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .tb-mid { --mw: var(--ow); --mh: var(--oh); }   /* the other players' meld cards have their own size (fitTable grows them into their own space) */
   .melds { display: flex; flex-wrap: wrap; gap: 12px 10px; align-items: flex-start; min-height: calc(var(--mh) + 10px); padding-top: 6px; }
   .empty { color: var(--text-muted); font-size: 14px; align-self: center; }
   .meld { position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 10px; border: 2px solid transparent; background: var(--readout-bg); }
@@ -532,28 +533,64 @@
   .zoom-card svg { display: block; width: 100%; height: 100%; }
   .zoom p { font-size: 16px; line-height: 1.4; max-width: 340px; } .zoom small { opacity: 0.7; font-size: 13px; }
 
-  /* ----- short, wide screens (phones sideways, small laptop windows): stock and pile beside the other players, the action bar beside the hand ----- */
-  @media (max-height: 560px) and (min-aspect-ratio: 13/10) {
-    .view.tb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38%); grid-template-rows: auto minmax(0, 1fr) auto; }
-    .tb .tb-top { grid-column: 1 / -1; padding-top: calc(4px + var(--sat)); padding-bottom: 4px; }
-    .tb .tb-top .icon-btn { height: 38px; }
-    .tb .tb-feed { min-height: 38px; font-size: 15px; padding: 2px 12px; }
-    .tb .tb-mid { grid-column: 1; grid-row: 2; padding-top: 6px; padding-bottom: 6px; gap: 6px; }
-    .tb .tb-mid .row { padding: 4px 8px 6px; }
-    .tb.mid-scroll .center { border-top: none; box-shadow: none; }
-    .tb.mid-scroll .tb-mid { border-bottom: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent); }
-    .tb .center { grid-column: 2; grid-row: 2; align-self: stretch; align-items: center; border-top: none; border-left: 1px solid var(--border); padding: 8px calc(12px + var(--sar)) 8px 12px; }
-    .tb .tb-me { grid-column: 1; grid-row: 3; padding-top: 4px; padding-bottom: calc(6px + var(--sab)); padding-right: 0; }
-    .tb .tb-me .row { padding: 4px 8px 6px; gap: 4px; }
-    .tb .tb-me .row-h { flex: none; }
-    .tb .tb-me .melds { padding-top: 10px; max-height: 30vh; }
-    .tb .tb-me .hand { padding-top: 12px; }
-    .tb .tb-bot { grid-column: 2; grid-row: 3; align-self: end; border-top: none; background: none; padding-top: 4px; }
-    .tb .bar { flex-wrap: wrap; justify-content: flex-end; min-height: 0; }
-    .tb .bar .msg { flex: 1 1 100%; font-size: 13px; order: -1; }
-    .tb .bar .btn-run, .tb .bar .btn-sm { height: 44px; }
-    /* the play list sits on the left, under the top bar, so the action buttons on the right stay in view */
-    .tb .plays { position: fixed; top: calc(50px + var(--sat)); bottom: calc(10px + var(--sab)); left: calc(10px + var(--sal)); right: auto; width: min(400px, 58vw); max-height: none; }
+  /* ----- wide screens (phones sideways, tablets sideways, laptops): the other players across the top in 1 to 3 columns;
+     the table center and your area side by side below them; one bar at the bottom with the menu, Sort, Chat, the play log, Hint, and the action buttons ----- */
+  /* two rows over the bar. 1 opponent: a shorter top row (2 : 3), and the table takes the first third of the bottom row.
+     2 or 3 opponents: equal rows, and the table and your area split the bottom row in half.
+     Only the other players' area may scroll; if your hand can't fit in its row even with the smallest cards, the bottom row grows (.tight). */
+  .view.tb.wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .view.tb.wide.oc1 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr) auto; }
+  .view.tb.wide.tight { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .wide .tb-me, .wide .center { min-height: 0; overflow: hidden; }
+  .wide .tb-me .row { min-height: 100%; box-sizing: border-box; }
+  .wide .tb-me .melds { max-height: none; overflow: visible; }
+  /* the discard pile wraps onto more lines instead of scrolling (each line starts flush, so the half-card overlap is moved into the padding) */
+  .wide .pile { overflow: visible; flex-wrap: wrap; row-gap: 12px; padding-left: calc(8px + var(--cw) * 0.5); margin-top: 0; padding-top: 10px; padding-bottom: 4px; }
+  .wide .pile .cd, .wide .pile .cd + .cd { margin-left: calc(var(--cw) * -0.5); }
+  .wide .pile { --cw: var(--pw); --ch: var(--ph); }   /* pile cards shrink when needed so the pile takes at most two lines (setCardSize) */
+  .wide .tb-mid { grid-column: 1 / -1; grid-row: 1; display: grid; grid-template-columns: repeat(var(--oc, 1), minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .wide .tb-mid > .mid-more, .wide .tb-mid > .mid-less { grid-column: 1 / -1; }
+  .wide.oc2 .tb-mid .row, .wide.oc3 .tb-mid .row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .wide.oc2 .tb-mid .row-h, .wide.oc3 .tb-mid .row-h { width: auto; flex-wrap: nowrap; }
+  .wide.oc2 .tb-mid .nm, .wide.oc3 .tb-mid .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* your area, when it's wide enough: your name and tags beside your melds, and your hand across the bottom */
+  .wide .tb-me { container-type: inline-size; }
+  @container (min-width: 500px) {
+    .tb-me .row { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+    .tb-me .row-h { grid-column: 1; max-width: 190px; align-self: center; }
+    .tb-me .melds { grid-column: 2; }
+    .tb-me .hand { grid-column: 1 / -1; }
+  }
+  .wide .center { grid-column: 1; grid-row: 2; align-items: center; padding: 4px 12px 4px calc(12px + var(--sal)); }
+  .wide .tb-me { grid-column: 2; grid-row: 2; position: static; padding-left: 0; }
+  .wide .tb-bot { grid-column: 1 / -1; grid-row: 3; }
+  .wide.mid-scroll .center { border-top: none; box-shadow: none; padding-top: 8px; }
+  .wide.mid-scroll .tb-mid { border-bottom: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent); }
+  .bar.wide { gap: 8px; }
+  .bar.wide .tb-feed { min-height: 46px; font-size: 15px; padding: 3px 12px; transform-origin: 50% 100%; }
+  .bar.wide .tb-feed.news { animation-name: feedNewsUp; }
+  @keyframes feedNewsUp { 0% { transform: scale(1.12) translateY(-12px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent), 0 -10px 30px rgba(0,0,0,0.3); }
+    35% { transform: scale(1.08) translateY(-8px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent), 0 -10px 30px rgba(0,0,0,0.3); }
+    100% { transform: none; box-shadow: 0 0 0 0 transparent; } }
+  .bar.wide .icon-btn { height: 46px; }
+  .bar.wide .btn-run, .bar.wide .btn-sm { height: 46px; }
+  .bar.wide.ans { padding: 4px 6px; }
+  .bar.wide .hint { animation: hintIn 0.4s ease-out; }
+  @keyframes hintIn { from { transform: scale(0.6); } }
+  /* the play list floats on the left, over the other players and the table, so your hand on the right stays in view (fitPlays sets its bottom and height) */
+  .wide .plays { left: calc(10px + var(--sal)); right: auto; width: min(400px, max(280px, calc(33% - 16px - var(--sal)))); }
+  .wide.oc2 .plays, .wide.oc3 .plays { width: min(400px, max(280px, calc(50% - 16px - var(--sal)))); }
+  /* short wide screens (phones sideways): tighter rows and bars */
+  @media (max-height: 560px) {
+    .wide .tb-mid { padding-top: calc(6px + var(--sat)); padding-bottom: 6px; gap: 6px; }
+    .wide .tb-mid .row { padding: 4px 8px 6px; gap: 4px; }
+    .wide .tb-me { padding-top: 4px; padding-bottom: 4px; }
+    .wide .tb-me .row { padding: 4px 8px 6px; gap: 4px; }
+    .wide .tb-me .melds { padding-top: 10px; }
+    .wide .tb-me .hand { padding-top: 12px; }
+    .wide .tb-bot { padding-top: 4px; padding-bottom: calc(4px + var(--sab)); }
+    .bar.wide .tb-feed { min-height: 40px; font-size: 14px; }
+    .bar.wide .icon-btn, .bar.wide .btn-run, .bar.wide .btn-sm { height: 42px; }
   }
 
   /* on big screens the table's text and buttons grow along with the cards (--uiz is set by fitTable) */
@@ -579,6 +616,7 @@
   /* iPhone: a little more room under the status bar; in the home-screen app the bottom buttons sit lower (still clear of the home bar) */
   @media (orientation: portrait) { html.ios .tb-top { padding-top: calc(14px + var(--sat)); } }
   html.ios .tb-bot { padding-bottom: max(8px, calc(var(--sab) - 18px)); }
+  html.ios .wide .tb-bot { padding-bottom: max(4px, calc(var(--sab) - 14px)); }
 </style>
 </head>
 <body>
@@ -1802,7 +1840,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"hold":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"limit":1,"line":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"line":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -2055,9 +2093,11 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var last = S.log[S.log.length - 1];
     var Rn = R.totalRounds(S), rd = S.round + 1;
     var mid = $('mid'), keep = mid ? mid.scrollTop : 0, oldFeed = $('feed');
-    view('<div class="view tb">' +
-      '<div class="tb-top"><button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>' +
-      feedHTML(last) + '</div>' +
+    // wide screens get their own layout (see the .wide rules in the CSS): no top bar, the other players in columns
+    var vv = $('view'); U.wide = vv.clientWidth >= vv.clientHeight * 1.25;
+    var oc = Math.min(3, S.N - 1);
+    view('<div class="view tb' + (U.wide ? ' wide oc' + oc + '" style="--oc:' + oc : '') + '">' +
+      (U.wide ? '' : '<div class="tb-top"><button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>' + feedHTML(last) + '</div>') +
       '<div class="tb-mid" id="mid"><div class="mid-less" aria-hidden="true"><span>⇡ Scroll to see everyone</span></div>' + rows + '<div class="mid-more" aria-hidden="true"><span>⇣ Scroll to see everyone</span></div></div>' + centerHTML(mark, digs, rd, Rn) +
       '<div class="tb-me">' + rowHTML(ME, mark, handHTML(mark)) + playsHTML() + '</div>' +
       '<div class="tb-bot">' + barHTML() + '</div></div>');
@@ -2081,6 +2121,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   }
   // a hint that would wrap past 2 lines beside the buttons becomes a Hint button that shows it
   function fitHint() {
+    if (U.wide) return;   // the wide bar always uses the Hint button (barHTML set the text)
     var m = $('view').querySelector('.bar .msg'); U.hintText = '';
     if (!m || !m.textContent.trim()) return;
     var lh = parseFloat(getComputedStyle(m).lineHeight) || 20;
@@ -2094,35 +2135,64 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   //    at least 40% of the height (their area scrolls), and make the hand and pile as big as the rest allows.
   // Either way the hand wraps only as many rows as it would need at the smallest size.
   var CARD_R = 48 / 34, MELD_K = 0.63, CW_MIN = 40, CW_MAX = 132;
-  function setCardSize(v, cw, mw) {
-    mw = mw || Math.round(cw * MELD_K);
+  function setCardSize(v, cw, mw, ow) {
+    mw = mw || Math.round(cw * MELD_K); ow = ow || mw;
+    v.style.setProperty('--ow', ow + 'px'); v.style.setProperty('--oh', Math.round(ow * CARD_R) + 'px');
     v.style.setProperty('--cw', cw + 'px'); v.style.setProperty('--ch', Math.round(cw * CARD_R) + 'px');
     v.style.setProperty('--mw', mw + 'px'); v.style.setProperty('--mh', Math.round(mw * CARD_R) + 'px');
+    // wide layout: discard cards as big as the hand's, but small enough (not under 30 px) that the pile wraps onto at most two lines
+    // (each pile card takes half its width in a line; the pile's left padding holds the last half)
+    var pw = cw, pile = U.wide && v.querySelector('.pile'), np = S.pile.length;
+    if (pile && np > 1) { var room = pile.clientWidth - 16, per = Math.ceil(np / 2); pw = Math.max(30, Math.min(cw, Math.floor(room / (0.5 * per + 0.5)))); }
+    v.style.setProperty('--pw', pw + 'px'); v.style.setProperty('--ph', Math.round(pw * CARD_R) + 'px');
     v.style.setProperty('--uiz', Math.min(1.45, Math.max(1, cw / 72)).toFixed(2));   // names, tags, and buttons grow with big cards
   }
   function fitTable() {
     var v = $('view'), mid = $('mid'), hand = v.querySelector('.hand'), dm = v.querySelector('.tb-me .melds');
     if (!mid || !hand) return;
     var n = S.hands[ME].length, gap = parseFloat(getComputedStyle(hand).columnGap) || 6, hw = hand.clientWidth, vh = v.clientHeight;
+    // wide layout: the bottom row has a set height, so your area and the table must fit inside it too
+    var tv = v.firstChild, me = v.querySelector('.tb-me'), ctr = v.querySelector('.center');
+    function rowOK() { return !U.wide || (me.scrollHeight <= me.clientHeight + 1 && ctr.scrollHeight <= ctr.clientHeight + 1); }
     var perRow = Math.max(1, Math.floor((hw + gap) / (CW_MIN + 2 + gap))), rows = Math.max(1, Math.ceil(n / perRow));
-    function handOK(cw) { return hand.scrollHeight <= rows * (Math.round(cw * CARD_R) + gap) + 16 && (!dm || dm.scrollHeight <= dm.clientHeight + 1); }
+    function handOK(cw) { return hand.scrollHeight <= rows * (Math.round(cw * CARD_R) + gap) + 16 && (!dm || dm.scrollHeight <= dm.clientHeight + 1) && rowOK(); }
     function best(test) { var lo = CW_MIN, hi = CW_MAX; if (!test(lo)) return 0; while (hi - lo > 2) { var m = (lo + hi) >> 1; if (test(m)) lo = m; else hi = m; } return lo; }
-    var cw = best(function (cw) { setCardSize(v, cw); return handOK(cw) && mid.scrollHeight <= mid.clientHeight + 1; });
+    // try the fewest hand rows first, then one or two more: on tall screens a second row lets every card grow
+    // the hand comes first: size it with meld cards half its size (never under 27 px), then let the meld cards grow into whatever room is left
+    var small = function (cw) { return Math.round(Math.max(27, Math.min(cw * MELD_K, 34))); };
+    var cw = 0, r0 = rows;
+    for (var r = r0; r <= Math.min(r0 + 2, n); r++) {
+      rows = r;
+      var c = best(function (cw) { setCardSize(v, cw, Math.max(27, Math.round(cw * 0.5))); return handOK(cw) && mid.scrollHeight <= mid.clientHeight + 1; });
+      if (c > cw * 1.12) { cw = c; var bestRows = r; }   // only take another row for clearly bigger cards
+    }
+    rows = cw ? bestRows : r0;
+    // wide layout: if the bottom row can't hold your area and the table at its set height, let it grow, and fit again
+    if (!cw && U.wide && !tv.classList.contains('tight')) { tv.classList.add('tight'); fitTable(); return; }
     if (cw) {
       // the hand can't grow without wrapping, but there's still room: grow the meld cards (other players' and yours) into it
       var fits = function (mw) { setCardSize(v, cw, mw); return handOK(cw) && mid.scrollHeight <= mid.clientHeight + 1; };
-      var lo = Math.round(cw * MELD_K), hi = Math.max(lo, Math.min(Math.round(cw * 0.85), 80));
+      var lo = Math.max(27, Math.round(cw * 0.5)), hi = Math.max(lo, Math.min(Math.round(cw * 0.85), 96));
       while (hi - lo > 1) { var m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }
-      if (!fits(hi)) setCardSize(v, cw, lo);
+      var mw = fits(hi) ? hi : lo;
+      // then the other players' meld cards keep growing into their own area (up to the size of your hand cards)
+      var fitsO = function (ow) { setCardSize(v, cw, mw, ow); return handOK(cw) && mid.scrollHeight <= mid.clientHeight + 1; };
+      lo = mw; hi = Math.max(lo, Math.min(cw, 110));
+      while (hi - lo > 1) { m = (lo + hi) >> 1; if (fitsO(m)) lo = m; else hi = m; }
+      if (!fitsO(hi)) setCardSize(v, cw, mw, lo);
       return;
     }
-    var small = function (cw) { return Math.round(Math.max(27, Math.min(cw * MELD_K, 34))); };
-    cw = best(function (cw) { setCardSize(v, cw, small(cw)); return handOK(cw) && mid.clientHeight >= vh * 0.4; }) || CW_MIN;
+    cw = best(function (cw) { setCardSize(v, cw, small(cw)); return handOK(cw) && mid.clientHeight >= vh * (U.wide ? 0.3 : 0.4); }) || CW_MIN;
     setCardSize(v, cw, small(cw));
   }
   // keep the play list below the top bar: never taller than the space above the player's area
   function fitPlays() {
     var pl = $('view').querySelector('.plays'), top = $('view').querySelector('.tb-top'), dock = $('view').querySelector('.tb-me');
+    if (pl && U.wide) {
+      var tv = $('view').firstChild.getBoundingClientRect(), bt = $('view').querySelector('.tb-bot').getBoundingClientRect();
+      pl.style.bottom = (tv.bottom - bt.top + 8) + 'px'; pl.style.maxHeight = Math.max(120, bt.top - tv.top - 16) + 'px';
+      return;
+    }
     if (!pl || !top || !dock || getComputedStyle(pl).position === 'fixed') return;
     var room = dock.getBoundingClientRect().top - top.getBoundingClientRect().bottom - 16;
     pl.style.maxHeight = Math.max(120, Math.min(420, room)) + 'px';
@@ -2244,7 +2314,14 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var sortBtn = '<button class="icon-btn sort" data-act="sort" aria-label="Your hand is sorted by ' + (META.sort === 'value' ? 'letter' : 'color') + '. Tap to switch." title="Sort by ' + (META.sort === 'value' ? 'color' : 'letter') + '">⇅</button>';
     var clear = U.sel.length ? '<button class="btn-sm" data-act="clear">Clear</button>' : '';
     var cheerBtn = '<button class="icon-btn sort' + (restMs(ME) > 0 ? ' rest' : '') + '" data-act="cheer" aria-label="' + (restMs(ME) > 0 ? 'Wait a moment before the next message' : 'Cheers and jibes') + '" title="Chat">💬</button>';
-    function bar(msg, btns, cls) { return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + cheerBtn + '<div class="msg">' + msg + '</div>' + (btns || '') + '</div>'; }
+    function bar(msg, btns, cls) {
+      if (U.wide) {   // one bar: menu, Sort, Chat, the play log, Hint, and the action buttons
+        U.hintText = msg || '';
+        return '<div class="bar wide' + (cls ? ' ' + cls : '') + '"><button class="icon-btn" data-act="menu" aria-label="Menu" title="Menu">☰</button>' + sortBtn + cheerBtn +
+          feedHTML(S.log[S.log.length - 1]) + (msg ? '<button class="icon-btn sort hint" data-act="hint" aria-label="Show the hint" title="Hint">💡</button>' : '') + (btns || '') + '</div>';
+      }
+      return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + cheerBtn + '<div class="msg">' + msg + '</div>' + (btns || '') + '</div>';
+    }
     if (S.online && isBot(ME)) return bar('💤 You were away, so a robot is playing for you.', '<button class="btn-run" data-act="oc-back">I’m back!</button>', 'ans');
     if (S.phase === 'answer') {
       var P = S.pending;
@@ -2564,6 +2641,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<li><b>⇅ Sort:</b> switches your hand between sorting by color and sorting by letter.</li>' +
       '<li><b>💬 Chat:</b> sends a quick cheer or jibe to the other players.</li>' +
       '<li><b>💡 Hint:</b> shows a tip for your turn, when it’s too long to fit in the bar.</li></ul></li></ul>' +
+      '<p>On a wide screen, like a phone turned sideways, the other players sit side by side across the top, the table and your area share the middle, and the top and bottom bars join into one bar at the bottom: ☰, Sort, Chat, the play log, Hint, and the Play or Discard button. There, the 💡 Hint button always holds what to do next.</p>' +
       '<p>When there are too many players’ melds to fit, a line and a “Scroll to see everyone” note appear under the other players. Scroll the other players’ area to see the rest.</p>' +
       '<h3>Row colors</h3><ul>' +
       '<li><b>Black:</b> it’s this player’s turn.</li>' +
