@@ -271,8 +271,19 @@
             padding: calc(8px + var(--sat)) calc(10px + var(--sar)) 8px calc(10px + var(--sal)); }
   .icon-btn { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-size: 20px; cursor: pointer; }
   .icon-btn:hover { background: var(--readout-bg); }
-  .tb-feed { flex: 1; min-width: 0; height: 44px; border: none; background: var(--readout-bg); border-radius: 12px; padding: 0 12px; text-align: left; cursor: pointer;
-             font: 600 14px 'DM Sans', sans-serif; color: var(--text-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-feed { flex: 1; min-width: 0; min-height: 52px; border: 2px solid transparent; background: var(--readout-bg); border-radius: 14px; padding: 4px 14px; text-align: left; cursor: pointer;
+             font: 800 17px/1.25 'DM Sans', sans-serif; color: var(--text); display: flex; align-items: center; transform-origin: 50% 0; position: relative; z-index: 3; }
+  .tb-feed > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tb-feed .ic { vertical-align: 1px; }   /* card chips sit in line with the words */
+  .tb-feed.bad { border-color: #e04848; background: color-mix(in srgb, var(--readout-bg) 75%, #ff6b6b); }
+  .tb-feed.k { border-color: #f5b800; background: color-mix(in srgb, var(--readout-bg) 70%, #ffd23f); }
+  .tb-feed.news { animation: feedNews 0.9s cubic-bezier(.2,.9,.3,1.2); }
+  .tb-feed.nudge { animation: feedNudge 0.35s ease-out; }
+  /* a new move arrives big and bright, then shrinks back into the bar */
+  @keyframes feedNews { 0% { transform: scale(1.18) translateY(14px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent), 0 14px 30px rgba(0,0,0,0.3); }
+    35% { transform: scale(1.12) translateY(10px); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent), 0 14px 30px rgba(0,0,0,0.3); }
+    100% { transform: none; box-shadow: 0 0 0 0 transparent; } }
+  @keyframes feedNudge { 0% { opacity: 0.3; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
   .chip { flex: none; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-mid); font: 700 13px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
   @media (max-width: 640px) { .chip .long { display: none; } }
   .tb-mid { flex: 1; min-height: 0; overflow-y: auto; padding: 10px calc(10px + var(--sar)) 12px calc(10px + var(--sal)); display: flex; flex-direction: column; gap: 10px; }
@@ -309,7 +320,7 @@
   .bubble { position: relative; background: #fff7d1; color: #4a3a00; border: 2px solid var(--gold); border-radius: 14px; padding: 3px 10px; font-size: 14px; font-weight: 800; white-space: nowrap; animation: bub 0.25s ease-out; }
   .bubble.jibe { background: #ffe3e3; color: #6b1d1d; border-color: #f08c8c; }
   /* comments float up over the table, then fade */
-  .floats { position: absolute; inset: 0; z-index: 9; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .floats { position: absolute; inset: 0; z-index: 9; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(110px + var(--sat, 0px)); gap: 8px; }   /* above the move captions, which sit by the discard pile */
   .float { max-width: 80%; background: #fff; color: #1e1b2e; border-radius: 18px; padding: 8px 16px 10px; box-shadow: 0 8px 24px rgba(30,27,46,.22); font-size: 17px; font-weight: 800; text-align: center; animation: floatUp 2.8s ease-out forwards; }
   .float small { display: block; font-size: 12px; font-weight: 700; color: var(--accent); }
   .float.jibe { background: #fff0f0; color: #6b1d1d; }
@@ -350,8 +361,8 @@
   @keyframes pop { from { transform: scale(0.4) translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
   .ic { display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 5px; color: #fff; font-weight: 800; font-size: 0.92em; line-height: 1.35; }
 
-  .center { flex: none; display: flex; gap: 12px; align-items: flex-end; padding: 6px calc(10px + var(--sar)) 6px calc(10px + var(--sal)); border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 70%, var(--readout-bg)); }
-  .stock { flex: none; position: relative; width: calc(var(--cw) + 8px); height: calc(var(--ch) + 8px); border: none; border-radius: calc(var(--cw) * 0.17); cursor: pointer; padding: 0;
+  .center { flex: none; display: flex; gap: 12px; align-items: flex-end; padding: 4px calc(10px + var(--sar)) 6px calc(10px + var(--sal)); border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 70%, var(--readout-bg)); }
+  .stock { flex: none; position: relative; margin-bottom: 10px; width: calc(var(--cw) + 8px); height: calc(var(--ch) + 8px); border: none; border-radius: calc(var(--cw) * 0.17); cursor: pointer; padding: 0;
            background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 #c9c0aa, 0 2px 6px rgba(0,0,0,0.3);
            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   .stock svg { display: block; }
@@ -360,12 +371,15 @@
   .stock small { display: block; font-size: max(10px, calc(var(--cw) * 0.19)); font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
   .pile-wrap { flex: 1; min-width: 0; border-radius: 12px; padding: 4px 6px 2px; display: flex; flex-direction: column; }
   .pile-wrap.tgt { background: rgba(255,210,63,0.12); }
-  .pile { display: flex; overflow-x: auto; padding: 14px 8px 10px; scrollbar-width: thin; }
+  .pile { display: flex; overflow-x: auto; padding: 12px 8px 6px; margin-top: -8px; scrollbar-width: thin; }   /* room for dig badges, tucked into the space above */
   .pile .cd + .cd { margin-left: calc(var(--cw) * -0.5); }
   .pile .cd { cursor: default; }
   .pile .cd.dig { cursor: pointer; animation: glow 1.1s ease-in-out infinite; }   /* no z-index: keep the pile's order so shallower cards stay on top */
   .pile .cd.digsel { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--accent), 0 4px 10px rgba(0,0,0,0.35); }
-  .pl { display: block; order: -1; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 0 8px; }   /* the label sits above the pile, clear of its scroll bar */
+  .pl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 8px; min-height: 18px; }   /* the label sits under the pile, level with the STOCK label */
+  .pl small { white-space: nowrap; color: var(--text-muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .pl .rnd { margin-left: auto; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-mid); border-radius: 999px; padding: 3px 12px; font: 800 12px 'DM Sans', sans-serif;
+             text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; white-space: nowrap; }
 
   .dock { flex: none; background: var(--surface); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
           padding: 4px calc(10px + var(--sar)) calc(8px + var(--sab)) calc(10px + var(--sal)); }
@@ -426,15 +440,27 @@
   .bar .btn-run, .bar .btn-sm { width: auto; flex: none; padding: 0 18px; height: 50px; }
   .bar.ans { background: color-mix(in srgb, var(--surface) 80%, var(--warn)); border: 2px solid var(--warn); border-radius: 12px; padding: 6px 6px 6px 12px; }
   .sort { flex: none; }
+  .bar .msg:has(.hint) { flex: 1 0 auto; }
+  @media (max-width: 420px) { .icon-btn.sort { width: 48px; } .bar .btn-run, .bar .btn-sm { padding: 0 14px; } .bar { gap: 6px; } }
 
   .flash { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 6; }
-  .flash span { font: 800 clamp(44px, 11vw, 96px) 'DM Sans', sans-serif; color: var(--gold); letter-spacing: -0.02em; animation: flash 1.3s ease-out forwards;
+  .flash > * { grid-area: 1 / 1; }
+  .flash span { font: 900 clamp(64px, 17vw, 150px) 'DM Sans', sans-serif; color: var(--gold); letter-spacing: -0.03em; animation: flash 1.75s cubic-bezier(.2,.9,.3,1) forwards; white-space: nowrap;
                 text-shadow: 3px 0 0 #7a5200, 0 3px 0 #7a5200, -3px 0 0 #7a5200, 0 -3px 0 #7a5200, 0 8px 18px rgba(0,0,0,0.5); }
   .flash span.bad { color: #ff8a8a; text-shadow: 3px 0 0 #6b1d1d, 0 3px 0 #6b1d1d, -3px 0 0 #6b1d1d, 0 -3px 0 #6b1d1d, 0 8px 18px rgba(0,0,0,0.5); }
-  @keyframes flash { 0% { transform: scale(0.5); opacity: 0; } 18% { transform: scale(1.08); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.04) translateY(-20px); opacity: 0; } }
+  @keyframes flash { 0% { transform: scale(0.2) rotate(-12deg); opacity: 0; } 14% { transform: scale(1.3) rotate(4deg); opacity: 1; } 24% { transform: scale(0.95) rotate(-2deg); }
+    34% { transform: scale(1.05) rotate(0); } 72% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1) translateY(-40px); opacity: 0; } }
+  /* a burst of light behind the word */
+  .flash .burst { width: min(90vw, 620px); aspect-ratio: 1; border-radius: 50%; animation: burst 1.2s ease-out forwards;
+                  background: radial-gradient(circle, rgba(255,214,70,0.85) 0%, rgba(255,190,0,0.45) 30%, rgba(255,190,0,0) 65%); }
+  .flash .burst.bad { background: radial-gradient(circle, rgba(255,90,90,0.8) 0%, rgba(220,40,40,0.4) 30%, rgba(220,40,40,0) 65%); }
+  @keyframes burst { 0% { transform: scale(0.1); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+  #view.shake { animation: viewShake 0.45s ease-in-out; }
+  @keyframes viewShake { 0%, 100% { transform: none; } 15% { transform: translate(-8px, 3px); } 30% { transform: translate(7px, -4px); } 45% { transform: translate(-6px, 2px); } 60% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+  @media (prefers-reduced-motion: reduce) { #view.shake { animation: none; } .flash .burst { display: none; } .flash span { animation: flashCalm 1.75s linear forwards; } @keyframes flashCalm { 0%, 75% { opacity: 1; } 100% { opacity: 0; } } }
   .toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(150px + var(--sab)); z-index: 7; max-width: min(460px, 90vw); background: #1e2235; color: #fff;
            padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 15px; box-shadow: var(--shadow); text-align: center; pointer-events: none; }
-  .pop { position: absolute; top: calc(60px + var(--sat)); right: calc(10px + var(--sar)); z-index: 8; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  .pop { position: absolute; bottom: calc(76px + var(--sab)); left: calc(10px + var(--sal)); z-index: 8; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
          box-shadow: var(--shadow); padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(340px, 92vw); }
   .pop-h { grid-column: 1 / -1; font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
   .pop button { border: 1.5px solid var(--border); background: var(--input-bg); color: var(--text); border-radius: 10px; padding: 10px 6px; font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }
@@ -488,7 +514,8 @@
   @media (max-height: 560px) and (min-aspect-ratio: 13/10) {
     .view.tb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38%); grid-template-rows: auto minmax(0, 1fr) auto; }
     .tb .tb-top { grid-column: 1 / -1; padding-top: calc(4px + var(--sat)); padding-bottom: 4px; }
-    .tb .tb-top .icon-btn, .tb .tb-feed, .tb .chip { height: 38px; }
+    .tb .tb-top .icon-btn { height: 38px; }
+    .tb .tb-feed { min-height: 38px; font-size: 15px; padding: 2px 12px; }
     .tb .tb-mid { grid-column: 1; grid-row: 2; padding-top: 6px; padding-bottom: 6px; gap: 6px; }
     .tb .tb-mid .row { padding: 4px 8px 6px; }
     .tb .center { grid-column: 2; grid-row: 2; align-self: stretch; align-items: center; border-top: none; border-left: 1px solid var(--border); padding: 8px calc(12px + var(--sar)) 8px 12px; }
@@ -506,6 +533,24 @@
 
   /* on big screens the table's text and buttons grow along with the cards (--uiz is set by fitTable) */
   .tb .tb-top, .tb .row-h, .tb .bar, .tb .pl, .tb .meld .pts, .tb .empty { zoom: var(--uiz, 1); }
+  /* narration: ghost cards fly to where a move put them, and a caption says what happened */
+  .nar { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+  .nar-g { position: absolute; will-change: transform, opacity; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35)); }
+  .nar-g.back { background: var(--paper); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(30,27,46,0.18); }
+  .nar-g > .cd { box-shadow: none; }
+  .cd.nar-hid { visibility: hidden; }
+  .handpile.nar-bump { animation: hpBump 0.35s ease-out; }
+  @keyframes hpBump { 40% { transform: scale(1.14); } }
+  .meld.fx-play { animation: fxPlay 1s ease-out; }
+  .meld.fx-break { animation: fxShake 0.5s ease-in-out, fxBad 1.6s ease-out; }
+  .meld.fx-steal { animation: fxSteal 1.6s ease-out; }
+  .meld.fx-karma { animation: fxKarma 1.8s ease-out; }
+  @keyframes fxPlay { 0% { box-shadow: 0 0 0 0 rgba(90,134,255,0); } 25% { box-shadow: 0 0 0 5px rgba(90,134,255,0.75); } 100% { box-shadow: 0 0 0 0 rgba(90,134,255,0); } }
+  @keyframes fxBad { 0%, 60% { box-shadow: 0 0 0 5px rgba(224,72,72,0.85), 0 0 18px rgba(224,72,72,0.6); } 100% { box-shadow: 0 0 0 0 rgba(224,72,72,0); } }
+  @keyframes fxSteal { 0%, 60% { box-shadow: 0 0 0 5px rgba(122,60,220,0.85), 0 0 18px rgba(122,60,220,0.6); } 100% { box-shadow: 0 0 0 0 rgba(122,60,220,0); } }
+  @keyframes fxKarma { 0%, 60% { box-shadow: 0 0 0 6px rgba(255,200,40,0.95), 0 0 24px rgba(255,190,0,0.8); } 100% { box-shadow: 0 0 0 0 rgba(255,200,40,0); } }
+  @keyframes fxShake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-1.5deg); } 40% { transform: translateX(5px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  @media (prefers-reduced-motion: reduce) { .meld.fx-break { animation: fxBad 1.6s ease-out; } .tb-feed.news, .tb-feed.nudge { animation: none; } .handpile.nar-bump { animation: none; } }
 </style>
 </head>
 <body>
@@ -1313,10 +1358,10 @@ var KZB = (function () {
 
     // the drifting cards: solid card faces drawn by KZA, tumbling with the wind
     var TC = TS.cards;
-    for (var k = 0; k < 9; k++) {
-      var cx = ((k * 0.131 + TS.wx * (1 + (k % 3) * 0.45)) % 1.24 - 0.12) * W, cy = H * (0.12 + 0.075 * k) + Math.sin(t * 0.6 + k * 1.7) * 16 * s - gust * 14 * s;
-      var cw = (26 + (k % 3) * 6) * s, ch = cw * 48 / 34;
-      if (!TC[k]) { TC[k] = new Image(); TC[k].src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((k === 4 ? KZA.trinityFace(true) : KZA.face(k % 6, k % 3, true, false, false)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); }
+    for (var k = 0; k < 14; k++) {   // 14 cards, spread over the whole height in a shuffled order
+      var cx = ((k * 0.131 + TS.wx * (1 + (k % 3) * 0.45)) % 1.3 - 0.15) * W, cy = H * (0.05 + 0.9 * ((k * 0.618034) % 1)) + Math.sin(t * 0.6 + k * 1.7) * 16 * s - gust * 14 * s;
+      var cw = (39 + (k % 3) * 9) * s, ch = cw * 48 / 34;
+      if (!TC[k]) { TC[k] = new Image(); TC[k].src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent((k === 4 || k === 11 ? KZA.trinityFace(true) : KZA.face(k % 6, k % 3, true, false, false)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); }
       c.save(); c.translate(cx, cy); c.rotate(Math.sin(t * 0.4 + k) * 0.4 + gust * 0.5 * (k % 2 ? 1 : -0.6)); c.globalAlpha = 0.92;
       c.shadowColor = 'rgba(30,27,46,0.25)'; c.shadowBlur = 10 * s; c.shadowOffsetY = 4 * s;
       if (TC[k].complete && TC[k].naturalWidth) c.drawImage(TC[k], -cw / 2, -ch / 2, cw, ch);
@@ -1721,7 +1766,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"are":1,"aren":1,"aria":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"best":1,"big":1,"bigger":1,"bison":1,"blue":1,"bold":1,"bot":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"but":1,"button":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"chip":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"discard":1,"discarding":1,"discards":1,"div":1,"dock":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"g":1,"game":1,"gameend":1,"games":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"green":1,"grow":1,"grows":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"here":1,"heron":1,"hidden":1,"hmm":1,"home":1,"host":1,"hot":1,"how":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"input":1,"internet":1,"into":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"limit":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"match":1,"maxlength":1,"me":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"mh":1,"mid":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"move":1,"moved":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"narwhal":1,"need":1,"neg":1,"never":1,"new":1,"newmeld":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"pass":1,"pend":1,"penguin":1,"per":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"seal":1,"seat":1,"seats":1,"sec":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"set":1,"settings":1,"setup":1,"show":1,"shows":1,"shuffle":1,"shuffled":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"square":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"t":1,"table":1,"tag":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"time":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"when":1,"where":1,"white":1,"who":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"are":1,"aren":1,"aria":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"best":1,"bezier":1,"big":1,"bigger":1,"bison":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"dock":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"green":1,"grow":1,"grows":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"limit":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"match":1,"maxlength":1,"me":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"mh":1,"mid":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"neg":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"pass":1,"pend":1,"penguin":1,"per":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"seal":1,"seat":1,"seats":1,"sec":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"set":1,"settings":1,"setup":1,"shake":1,"show":1,"shows":1,"shuffle":1,"shuffled":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"square":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"t":1,"table":1,"tag":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"time":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"when":1,"where":1,"white":1,"who":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -1739,7 +1784,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function saveRun() { try { if (S && S.phase !== 'gameEnd') localStorage.setItem(GAME.key + '.run', JSON.stringify(S)); else localStorage.removeItem(GAME.key + '.run'); } catch (e) { /* play without saving */ } }
   function clearRun() { try { localStorage.removeItem(GAME.key + '.run'); } catch (e) { /* ignore */ } }
   function stopTimers() { clearTimeout(U.timer); U.timer = null; }
-  function view(html) { $('view').innerHTML = html; }
+  function view(html) { if (html.indexOf('<div class="view tb">') !== 0) narClear(); $('view').innerHTML = html; }
 
   // ----- little pieces of UI -----
   // cards are drawn by KZA (kz-art.js) in the player's chosen style: white or solid, letters or pictures
@@ -1771,8 +1816,12 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       .replace(/\bW([1-6])\b/g, function (x, t) { t = +t - 1; return '<span class="ic s' + t + '">' + KZA.suitWildIcon(t) + KZA.icon(t) + '</span>'; })
       .replace(/\bV([ABC])\b/g, function (x, v) { return '<span class="ic k">' + KZA.valueWildIcon('ABC'.indexOf(v)) + '</span>'; });
   }
-  function flash(txt, cls) { var f = $('flash'); f.innerHTML = '<span class="' + (cls || '') + '">' + txt + '</span>'; clearTimeout(U.ft); U.ft = setTimeout(function () { f.innerHTML = ''; }, 1300); }
-  function toast(html) { var t = $('toast'); t.innerHTML = html; t.hidden = false; clearTimeout(U.tt); U.tt = setTimeout(function () { t.hidden = true; }, 2600); }
+  function flash(txt, cls) {
+    var f = $('flash'); f.innerHTML = '<i class="burst ' + (cls || '') + '"></i><span class="' + (cls || '') + '">' + txt + '</span>';
+    if (cls === 'bad') { var v = $('view'); v.classList.remove('shake'); void v.offsetWidth; v.classList.add('shake'); }
+    clearTimeout(U.ft); U.ft = setTimeout(function () { f.innerHTML = ''; $('view').classList.remove('shake'); }, 1800);
+  }
+  function toast(html, ms) { var t = $('toast'); t.innerHTML = html; t.hidden = false; clearTimeout(U.tt); U.tt = setTimeout(function () { t.hidden = true; }, ms || 2600); }
 
   // =====================================================================
   //  Home
@@ -1961,25 +2010,34 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function renderTable() {
     computeTargets();
     var cur = {}, prev = U.prev;
-    function mark(key) { cur[key] = 1; return prev[key] ? '' : ' new'; }
+    function mark(key) { cur[key] = 1; return (prev[key] ? '' : ' new') + (NAR.hide[key] ? ' nar-hid' : ''); }
     var digs = S.phase === 'play' && S.turn === ME && !S.drew ? R.legalDigs(S, ME) : [];
     var rows = '';
     for (var k = 1; k < S.N; k++) rows += rowHTML((ME + k) % S.N, mark);
     var last = S.log[S.log.length - 1];
     var Rn = R.totalRounds(S), rd = S.round + 1;
-    var mid = $('mid'), keep = mid ? mid.scrollTop : 0;
+    var mid = $('mid'), keep = mid ? mid.scrollTop : 0, oldFeed = $('feed');
     view('<div class="view tb">' +
       '<div class="tb-top"><button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>' +
-      '<button class="tb-feed" data-act="log" title="Play log">' + (last ? logHTML(last.msg) : '') + '</button>' +
-      '<button class="chip" data-act="menu" aria-label="Game: scores, rules, and menu">Round ' + rd + (rd <= Rn ? '/' + Rn : ' (tiebreak)') + '</button>' +
-      (restMs(ME) > 0 ? '<button class="icon-btn rest" data-act="cheer" aria-label="Wait a moment before the next message">💬</button></div>' : '<button class="icon-btn" data-act="cheer" aria-label="Cheers and jibes">💬</button></div>') +
-      '<div class="tb-mid" id="mid">' + rows + '</div>' + centerHTML(mark, digs) +
+      feedHTML(last) + '</div>' +
+      '<div class="tb-mid" id="mid">' + rows + '</div>' + centerHTML(mark, digs, rd, Rn) +
       '<div class="dock">' + rowHTML(ME, mark) + handHTML(mark) + barHTML() + '</div></div>');
     U.prev = cur;
+    fitHint();
+    var nf = $('feed'); if (oldFeed && nf && oldFeed.dataset.k === nf.dataset.k) nf.parentNode.replaceChild(oldFeed, nf);
     fitTable();
     fitPlays();
     if ($('mid')) $('mid').scrollTop = keep;
     if ($('pile')) $('pile').scrollLeft = 1e6;
+  }
+  // a hint that would wrap past 2 lines beside the buttons becomes a Hint button that shows it
+  function fitHint() {
+    var m = $('view').querySelector('.bar .msg'); U.hintText = '';
+    if (!m || !m.textContent.trim()) return;
+    var lh = parseFloat(getComputedStyle(m).lineHeight) || 20;
+    if (m.scrollHeight <= lh * 2 + 4) return;
+    U.hintText = m.innerHTML;
+    m.innerHTML = '<button class="icon-btn sort hint" data-act="hint" aria-label="Show the hint">💡<small>hint</small></button>';
   }
   // Size the cards to the screen (same card shape at every size).
   // 1. Biggest cards that fit the whole table with no scrolling (meld cards grow with the hand).
@@ -2013,7 +2071,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var room = dock.getBoundingClientRect().top - top.getBoundingClientRect().bottom - 16;
     pl.style.maxHeight = Math.max(120, Math.min(420, room)) + 'px';
   }
-  window.addEventListener('resize', function () { if (U.view === 'table' && S) { fitTable(); fitPlays(); } });
+  window.addEventListener('resize', function () { if (U.view === 'table' && S) render(); });   // redraw: the hint may now fit (or not)
   function rowHTML(p, mark) {
     var st = S.seats[p], me = p === ME, ans = S.phase === 'answer' && S.pending.owner === p, turn = S.phase === 'play' && S.turn === p;
     var ms = R.meldsOf(S, p), b = U.bub[p];
@@ -2037,17 +2095,23 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   // another player's hand, drawn like a small stock pile with the number of cards in it
   function handPileHTML(p) {
     var n = S.hands[p].length;
-    return '<div class="handpile" role="img" aria-label="' + n + ' card' + (n === 1 ? '' : 's') + ' in hand"><b>' + n + '</b>' + KZA.pills(52) + '<small>hand</small></div>';
+    return '<div class="handpile" data-hp="' + p + '" role="img" aria-label="' + n + ' card' + (n === 1 ? '' : 's') + ' in hand"><b>' + n + '</b>' + KZA.pills(52) + '<small>hand</small></div>';
   }
   function partners(id) { return U.combos.filter(function (o) { return o.a === id || o.b === id; }); }
   function meldHTML(m, mark) {
     var canCmb = U.cmb[m.id] && !U.pick && U.cmbFrom === null;
-    var cls = 'meld' + (R.complete(m) ? '' : ' broken') + (U.tg[m.id] ? ' tgt' : '') + (S.pending && S.pending.m === m.id ? ' pend' : '') + (canCmb ? ' cmb' : '') + (U.cmbFrom === m.id ? ' cmbsel' : '');
+    var cls = 'meld' + (R.complete(m) ? '' : ' broken') + (U.tg[m.id] ? ' tgt' : '') + (S.pending && S.pending.m === m.id ? ' pend' : '') + (canCmb ? ' cmb' : '') + (U.cmbFrom === m.id ? ' cmbsel' : '') + (NAR.fx[m.id] ? ' ' + NAR.fx[m.id] : '');
     return '<div class="' + cls + '" data-act="meld" data-m="' + m.id + '"' + (canCmb ? ' aria-label="Tap to combine this meld"' : '') + '>' + (canCmb ? '<span class="cmb-b">🔗</span>' : '') +
       m.cards.map(function (e) { return cardHTML(e.c, R.isK(e.c) ? e.v : undefined, ' sm' + mark('m' + e.c), '', '', m.s); }).join('') +
       '<span class="pts">' + (R.complete(m) ? '+' + R.meldPts(S, m) : 'broken') + '</span></div>';
   }
-  function centerHTML(mark, digs) {
+  // the play log's newest line, big, at the top of the table (narrate() animates it as it changes)
+  function feedHTML(last) {
+    var f = U.feed && (NAR.until > Date.now() || (last && U.feed.n >= last.n)) ? U.feed : null;
+    var html = f ? f.html : last ? logHTML(last.msg) : '', k = f ? 'f' + f.n : last ? 'l' + last.n : '';
+    return '<button class="tb-feed' + (f && f.cls ? ' ' + f.cls : '') + '" id="feed" data-k="' + k + '" data-act="log" title="Play log"><span>' + html + '</span></button>';
+  }
+  function centerHTML(mark, digs, rd, Rn) {
     var myDraw = S.phase === 'play' && S.turn === ME && !S.drew, L = S.pile.length;
     var stock = '<button class="stock' + (myDraw && !U.dig ? ' tgt' : '') + '" data-act="draw"' + (myDraw ? '' : ' disabled') + ' aria-label="Draw 2 from the stock">' +
       '<span class="sc">' + S.stock.length + '</span>' + KZA.pills(52) + '<small>' + (S.reshuffled ? 'last stock' : 'stock') + '</small></button>';
@@ -2058,7 +2122,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       return cardHTML(c, undefined, cls, ' data-act="pile" data-d="' + d + '"' + rg.style, rg.html);
     }).join('');
     return '<div class="center">' + stock + '<div class="pile-wrap' + (U.discardOK ? ' tgt' : '') + '" data-act="pilebox"><div class="pile" id="pile">' + pile + '</div>' +
-      '<small class="pl">discard pile' + (U.discardOK ? ' · tap to discard' : digs.length && !U.dig ? ' · tap a glowing card to dig' : '') + '</small></div></div>';
+      '<div class="pl"><small>discard pile</small><button class="rnd" data-act="menu" aria-label="Game: scores, rules, and menu">Round ' + rd + (rd <= Rn ? ' of ' + Rn : ' (tiebreak)') + '</button></div></div></div>';
   }
   function sortKey(c) { var w = R.wkind(c); if (w === 's') return META.sort === 'value' ? 80 + R.wSuit(c) : R.wSuit(c) * 10 + 5; if (w === 'v') return META.sort === 'value' ? R.wVal(c) * 10 + 8 : 90 + R.wVal(c); return R.isK(c) ? 99 : META.sort === 'value' ? R.valOf(c) * 10 + R.suitOf(c) : R.suitOf(c) * 10 + R.valOf(c); }
   function handHTML(mark) {
@@ -2120,7 +2184,8 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function barHTML() {
     var sortBtn = '<button class="icon-btn sort" data-act="sort" aria-label="Your hand is sorted by ' + (META.sort === 'value' ? 'letter' : 'color') + '. Tap to switch.">⇅<small>' + (META.sort === 'value' ? 'letter' : 'color') + '</small></button>';
     var clear = U.sel.length ? '<button class="btn-sm" data-act="clear">Clear</button>' : '';
-    function bar(msg, btns, cls) { return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + '<div class="msg">' + msg + '</div>' + (btns || '') + '</div>'; }
+    var cheerBtn = '<button class="icon-btn sort' + (restMs(ME) > 0 ? ' rest' : '') + '" data-act="cheer" aria-label="' + (restMs(ME) > 0 ? 'Wait a moment before the next message' : 'Cheers and jibes') + '">💬<small>chat</small></button>';
+    function bar(msg, btns, cls) { return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + cheerBtn + '<div class="msg">' + msg + '</div>' + (btns || '') + '</div>'; }
     if (S.online && isBot(ME)) return bar('💤 You were away, so a robot is playing for you.', '<button class="btn-run" data-act="oc-back">I’m back!</button>', 'ans');
     if (S.phase === 'answer') {
       var P = S.pending;
@@ -2238,7 +2303,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   // =====================================================================
   function doMove(mv) {
     if (isOnline()) return netMove(mv);
-    var P0 = S.pending, r = R.apply(S, mv);
+    var P0 = S.pending, b4 = narSnap(), r = R.apply(S, mv);
     if (r.error) {
       if (!isBot(mv.p)) { toast(esc(r.error)); sfx('bad'); render(); }
       return false;
@@ -2248,8 +2313,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     U.sel = U.sel.filter(function (c) { return S.hands[ME].indexOf(c) >= 0; });
     var fresh = S.log.filter(function (e) { return e.n > U.logSeen; });
     U.logSeen = S.logN;
-    fresh.forEach(function (e) { react(e, P0); });
-    saveRun(); render(); tick();
+    saveRun(); render(); narrate(fresh, b4, P0); tick();
     return true;
   }
   function robotMove(mv, p) {
@@ -2263,19 +2327,19 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function tick() {
     stopTimers();
     if (!S || U.view !== 'table' || isOnline()) return;
-    if (S.phase === 'roundEnd') { U.timer = setTimeout(showRoundEnd, 1100); return; }
-    if (S.phase === 'gameEnd') { showGameEnd(); return; }
-    var k = speed();
+    var k = speed(), wait = function (ms) { return Math.max(ms, NAR.until - Date.now() + 150); };   // let the last move's narration finish first
+    if (S.phase === 'roundEnd') { U.timer = setTimeout(showRoundEnd, wait(1100)); return; }
+    if (S.phase === 'gameEnd') { U.timer = setTimeout(showGameEnd, wait(0)); return; }
     if (S.phase === 'answer') {
       var q = S.pending.owner;
-      if (isBot(q)) { var am = B.answerMove(S, S.seats[q].level); U.timer = setTimeout(function () { robotMove(am, q); }, 1200 * k); }
-      else if (!R.answerOptions(S).length) U.timer = setTimeout(function () { doMove({ t: 'pass', p: q }); }, 2400);
+      if (isBot(q)) { var am = B.answerMove(S, S.seats[q].level); U.timer = setTimeout(function () { robotMove(am, q); }, wait(900 * k)); }
+      else if (!R.answerOptions(S).length) U.timer = setTimeout(function () { doMove({ t: 'pass', p: q }); }, Math.max(2400, wait(0) + 1200));
       return;
     }
     var p = S.turn;
     if (isBot(p)) {
-      var mv = B.turnMove(S, p, S.seats[p].level), d = { draw: 650, dig: 900, lay: 1000, add: 1000, discard: 850 }[mv.t] || 850;
-      U.timer = setTimeout(function () { robotMove(mv, p); }, d * k);
+      var mv = B.turnMove(S, p, S.seats[p].level), d = { draw: 550, dig: 750, lay: 700, add: 700, combine: 700, discard: 600 }[mv.t] || 600;
+      U.timer = setTimeout(function () { robotMove(mv, p); }, wait(d * k));
     } else {
       var key = S.round + ':' + S.turnNo;
       if (!S.drew && U.turnKey !== key) { U.turnKey = key; sfx('turn'); }
@@ -2495,6 +2559,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       case 'pass': if (myAnswer()) { U.sel = []; U.pick = null; doMove({ t: 'pass', p: ME }); } break;
       case 'menu': sfx('click'); gameMenu(); break;
       case 'log': sfx('click'); showLog(); break;
+      case 'hint': if (U.hintText) { sfx('click'); toast(U.hintText, 5000); } break;
       case 'cheer': if (restMs(ME) > 0) { toast('Wait a moment before the next message.'); break; } sfx('click'); togglePop(); break;
       case 'say': hidePop(); say(ME, +d.i); break;
       case 'sort': META.sort = META.sort === 'value' ? 'suit' : 'value'; saveMeta(); sfx('click'); render(); break;
@@ -2534,6 +2599,226 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   });
   // test hook (read-only use in browser tests)
   window.__kz = { state: function () { return S; }, U: U, render: render, me: function () { return ME; }, on: function () { return ON; } };
+
+  // =====================================================================
+  //  Narration: cards fly across the table and a caption says what just
+  //  happened, so everyone can follow each draw, dig, play, and discard.
+  //  1. narSnap() before a move: where every card is on the screen.
+  //  2. The move is applied and the table is drawn again.
+  //  3. narrate() after: ghost cards fly from the old spots to the new ones
+  //     (the real cards stay hidden until their ghost lands), a caption
+  //     names the move, and NAR.until says when robots may act again.
+  // =====================================================================
+  var NAR = { until: 0, hide: {}, fx: {}, timers: [] };
+  // how long each move stays on screen after its cards land (ms, normal robot speed)
+  var NAR_HOLD = { draw: 650, dig: 1100, lay: 1000, grow: 950, build: 950, fix: 1000, selfbreak: 1100, combine: 1100,
+    'break': 1800, steal: 1800, karma: 2000, stolen: 2000, pass: 1100, discard: 750, out: 1200, time: 1000 };
+  var NAR_CAT = { draw: 'take', dig: 'take', lay: 'meld', grow: 'meld', build: 'meld', fix: 'meld', selfbreak: 'meld', combine: 'meld',
+    'break': 'meld', steal: 'meld', karma: 'meld', stolen: 'meld', discard: 'disc' };
+  var NAR_FX = { lay: 'fx-play', grow: 'fx-play', build: 'fx-play', fix: 'fx-play', combine: 'fx-play', selfbreak: 'fx-break',
+    'break': 'fx-break', steal: 'fx-steal', karma: 'fx-karma', stolen: 'fx-steal' };
+  function narReduced() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function narLayer() {
+    var L = $('nar');
+    if (!L) { L = document.createElement('div'); L.id = 'nar'; L.className = 'nar'; $('app').appendChild(L); }
+    return L;
+  }
+  function narClear() {
+    NAR.timers.forEach(clearTimeout); NAR.timers = []; NAR.hide = {}; NAR.fx = {}; NAR.until = 0;
+    var L = $('nar'); if (L) L.innerHTML = '';
+  }
+  function narLater(fn, ms) { NAR.timers.push(setTimeout(fn, ms)); }
+  // where each card is, by key: h = my hand, p = the discard pile, m = a meld (with its id and owner)
+  function narWhere() {
+    var w = {};
+    S.hands[ME].forEach(function (c) { w[c] = 'h'; });
+    S.pile.forEach(function (c) { w[c] = 'p'; });
+    S.melds.forEach(function (m) { m.cards.forEach(function (e) { w[e.c] = 'm' + m.id + ':' + m.owner; }); });
+    return w;
+  }
+  function narKey(w, c) { return w.charAt(0) + c; }
+  function narSnap() {
+    var v = $('view');
+    if (!S || U.view !== 'table' || !v || !v.querySelector('.tb')) return null;
+    var o = { el: {}, hp: {}, stock: null, hands: S.hands.map(function (h) { return h.length; }), where: narWhere(), round: S.round }, mid = $('mid');
+    // plain rects, marked m when they sit in the other players' area (it scrolls)
+    function rect(el) { var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, m: !!(mid && mid.contains(el)) }; }
+    function put(key, el) { var r = rect(el); if (r.width) o.el[key] = { r: r, html: el.innerHTML }; }
+    function each(sel, fn) { Array.prototype.forEach.call(v.querySelectorAll(sel), fn); }
+    each('.hand .cd[data-z]', function (el) { put('h' + el.dataset.z, el); });
+    each('#pile .cd[data-z]', function (el) { put('p' + el.dataset.z, el); });
+    each('.meld .cd[data-z]', function (el) { put('m' + el.dataset.z, el); });
+    each('.handpile[data-hp]', function (el) { o.hp[el.dataset.hp] = rect(el); });
+    var st = v.querySelector('.stock'); if (st) o.stock = rect(st);
+    return o;
+  }
+  // the other players' area scrolled by d: move the rects that sit in it
+  function narShift(o, d) {
+    function sh(r) { if (r && r.m) r.top -= d; }
+    Object.keys(o.el).forEach(function (k) { sh(o.el[k].r); });
+    Object.keys(o.hp).forEach(function (k) { sh(o.hp[k]); });
+  }
+  // on small screens the other players' area scrolls: bring the meld or player a move is about into view
+  function narReveal(el, b4, A) {
+    var mid = $('mid'); if (!el || !mid || !mid.contains(el)) return;
+    var mr = mid.getBoundingClientRect(), er = el.getBoundingClientRect(), d = 0, bottom = mr.bottom - 6;
+    if (er.top < mr.top + 4) d = er.top - mr.top - 8;
+    else if (er.bottom > bottom) d = Math.min(er.bottom - bottom, er.top - mr.top - 8);
+    if (!d) return;
+    var was = mid.scrollTop; mid.scrollTop = was + d; d = mid.scrollTop - was;
+    if (d) { narShift(b4, d); narShift(A, d); }
+  }
+  function narFocus(mid, p) {
+    var v = $('view');
+    if (mid !== undefined) { var m = v.querySelector('.meld[data-m="' + mid + '"]'); if (m) return m; }
+    if (p >= 0 && p !== ME) { var h = v.querySelector('.handpile[data-hp="' + p + '"]'); if (h) return h.closest('.row') || h; }
+    return null;
+  }
+  function narFind(key) {
+    var t = key.charAt(0), c = key.slice(1), v = $('view');
+    return v.querySelector((t === 'h' ? '.hand' : t === 'p' ? '#pile' : '.meld') + ' .cd[data-z="' + c + '"]');
+  }
+  function narShow(key) { delete NAR.hide[key]; var el = narFind(key); if (el) el.classList.remove('nar-hid'); }
+  function narBump(p) { var el = $('view').querySelector('.handpile[data-hp="' + p + '"]'); if (!el) return; el.classList.remove('nar-bump'); void el.offsetWidth; el.classList.add('nar-bump'); }
+  // one ghost card flying from rect s to rect d
+  function narFly(f, delay, dur) {
+    var L = narLayer(), base = L.getBoundingClientRect(), d = f.dst, s = f.src, g = document.createElement('div');
+    g.className = 'nar-g' + (f.back ? ' back' : '');
+    g.style.left = (d.left - base.left) + 'px'; g.style.top = (d.top - base.top) + 'px';
+    g.style.width = d.width + 'px'; g.style.height = d.height + 'px'; g.style.borderRadius = (d.width * 0.147) + 'px';
+    g.innerHTML = f.back ? KZA.pills(52) : '<div class="cd" style="width:100%;height:100%;border-radius:inherit">' + f.html + '</div>';
+    g.style.opacity = '0';
+    L.appendChild(g);
+    var dx = (s.left + s.width / 2) - (d.left + d.width / 2), dy = (s.top + s.height / 2) - (d.top + d.height / 2), k = s.width / d.width;
+    var from = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
+    var mid = 'translate(' + (dx * 0.45).toFixed(1) + 'px,' + (dy * 0.45 - 18).toFixed(1) + 'px) scale(' + ((k + 1) / 2 * 1.12).toFixed(3) + ')';
+    var fade = f.back || f.toHand;   // cards going into another player's hand shrink into it and fade out
+    var kf = [{ transform: from, opacity: f.fromHand ? 0 : 1 }, { transform: mid, opacity: 1, offset: 0.45 }, { transform: fade ? 'scale(0.7)' : 'none', opacity: fade ? 0 : 1 }];
+    var done = function () { if (g.parentNode) g.parentNode.removeChild(g); if (f.key) narShow(f.key); if (f.bump !== undefined) narBump(f.bump); };
+    if (!g.animate) { narLater(done, delay + dur); return; }
+    var a = g.animate(kf, { duration: dur, delay: delay, easing: 'cubic-bezier(.35,.1,.25,1)', fill: 'both' });
+    a.onfinish = done; a.oncancel = done;
+  }
+  // cards that stayed in the same place but shifted (the hand re-sorting, melds reflowing) slide to their new spots
+  function narSlide(b4, A) {
+    Object.keys(A.el).forEach(function (key) {
+      var a = b4.el[key], el; if (!a || NAR.hide[key]) return;
+      var r = A.el[key].r, dx = a.r.left - r.left, dy = a.r.top - r.top;
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      el = narFind(key); if (!el || !el.animate) return;
+      el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    });
+  }
+  function narPoss(q) { return q === ME ? 'your' : nm(q) + '’s'; }
+  function narCaption(e, P0, mid) {
+    if (e.p < 0 || !S.seats[e.p]) return e.kind === 'time' || e.kind === 'stock' ? logHTML(e.msg) : '';
+    var p = e.p, me = p === ME, N = me ? 'You' : nm(p), m = mid !== undefined ? R.meldById(S, mid) : null, x;
+    function V(you, they) { return me ? you : they; }
+    var their = V('your', 'their');
+    // the cards a move used, as colored chips (the log line names them: "lays a meld: A1 B1 C1", "... with A2 B3", "must play C4")
+    var cs = (function () { var y = /(?:meld: | with |must play )([^.()]*?)(?: and takes|\)|\.|$)/.exec(e.msg); return y && y[1].trim() ? logHTML(y[1].trim()) : ''; })();
+    var w = cs ? ' with ' + cs : '';
+    switch (e.kind) {
+      case 'draw': x = /draws (\d+)/.exec(e.msg); x = x ? +x[1] : 2; return N + V(' draw ', ' draws ') + x + ' card' + (x === 1 ? '' : 's') + ' from the stock.';
+      case 'dig': x = /digs (\d+)/.exec(e.msg); x = x ? +x[1] : 1; return N + V(' dig ', ' digs ') + x + ' card' + (x === 1 ? '' : 's') + ' from the discard pile' + (cs ? ' and must play ' + cs + '.' : '.');
+      case 'lay': return N + V(' lay', ' lays') + ' a new meld' + (cs ? ': ' + cs : '') + '.';
+      case 'grow': return N + V(' add ', ' adds ') + (cs ? cs + ' ' : '') + 'to ' + their + ' meld.';
+      case 'build': return N + V(' add ', ' adds ') + (cs ? cs + ' ' : '') + 'to ' + their + ' broken meld.';
+      case 'fix': return N + V(' fix ', ' fixes ') + their + ' broken meld' + w + '.';
+      case 'selfbreak': return { t: N + V(' break ', ' breaks ') + their + ' own meld' + w + '.', c: 'bad' };
+      case 'combine': return '🔗 ' + N + V(' combine', ' combines') + ' two melds into one.';
+      case 'break': return { t: '💥 ' + N + V(' break ', ' breaks ') + (m ? narPoss(m.owner) : 'a') + ' meld' + w + '!', c: 'bad' };
+      case 'steal': return { t: '🦹 ' + N + V(' fix ', ' fixes ') + (m ? narPoss(m.owner) : 'a') + ' broken meld' + w + ' to steal it!', c: 'bad' };
+      case 'karma': return { t: (P0 && P0.kind === 'steal' ? '🛡 Karma! ' + N + V(' break', ' breaks') + ' the meld again' + w + ' to keep it' : '⚡ Karma! ' + N + V(' fix', ' fixes') + ' the meld right back' + w) +
+        (/ and takes /.test(e.msg) ? ' and ' + V('take', 'takes') + ' one of ' + (P0 ? narPoss(P0.actor) : 'their') + ' melds!' : '!'), c: 'k' };
+      case 'stolen': return { t: '🦹 ' + N + V(' steal', ' steals') + ' the meld!', c: 'bad' };
+      case 'pass': return N + V(' don’t', ' doesn’t') + ' answer. The meld stays broken.';
+      case 'discard': x = /discards (\S+)\./.exec(e.msg); return N + V(' discard ', ' discards ') + (x ? logHTML(x[1]) : 'a card') + '.';
+      case 'out': return { t: '🎉 ' + N + V(' go out!', ' goes out!'), c: 'k' };
+      case 'time': return logHTML(e.msg);
+    }
+    return '';
+  }
+  // the play log at the top of the table shows each move as it happens: big and bright at first, then it settles
+  function narFeed(e, c, own) {
+    if (!c) return;
+    if (typeof c === 'string') c = { t: c };
+    U.feed = { n: e.n, html: c.t, cls: c.c || '' };
+    var el = $('feed'); if (!el) return;
+    el.dataset.k = 'f' + e.n;
+    el.className = 'tb-feed' + (c.c ? ' ' + c.c : '');
+    el.innerHTML = '<span>' + c.t + '</span>';
+    void el.offsetWidth; el.classList.add(own ? 'nudge' : 'news');
+  }
+  function narFx(mid, cls, ms) {
+    if (mid === undefined || !cls) return;
+    NAR.fx[mid] = cls;
+    var el = $('view').querySelector('.meld[data-m="' + mid + '"]'); if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+    narLater(function () { if (NAR.fx[mid] !== cls) return; delete NAR.fx[mid]; var el2 = $('view').querySelector('.meld[data-m="' + mid + '"]'); if (el2) el2.classList.remove(cls); }, ms);
+  }
+  // fresh: the new log lines; b4: narSnap() from before the move; P0: the pending break or steal from before
+  function narrate(fresh, b4, P0) {
+    var now = Date.now();
+    var skip = !b4 || !fresh.length || b4.round !== S.round || U.view !== 'table' || fresh.some(function (e) { return e.kind === 'round'; });
+    if (skip) { if (fresh.length) { U.feed = null; if (U.view === 'table' && S.phase !== 'gameEnd') render(); } fresh.forEach(function (e) { react(e, P0); }); return; }
+    var A = narSnap(); if (!A) { fresh.forEach(function (e) { react(e, P0); }); return; }
+    var k = speed(), reduced = narReduced(), fly = reduced ? 0 : Math.round((k < 1 ? 420 : 600)), gap = reduced ? 0 : (k < 1 ? 60 : 110);
+    var reshuffle = fresh.some(function (e) { return e.kind === 'stock'; });
+    // which log line each flight belongs to: the first line of the matching kind
+    function evFor(cat, p) {
+      for (var i = 0; i < fresh.length; i++) if (NAR_CAT[fresh[i].kind] === cat && (p === undefined || fresh[i].p === p)) return i;
+      for (var j = 0; j < fresh.length; j++) if (NAR_CAT[fresh[j].kind] === cat) return j;
+      return -1;
+    }
+    var flights = [];
+    // 1. cards that land somewhere I can see: my hand, the pile, or a meld
+    Object.keys(A.where).forEach(function (c) {
+      var w0 = b4.where[c], w1 = A.where[c]; if (w0 === w1) return;
+      var key = narKey(w1, c), dst = A.el[key]; if (!dst) return;
+      var cat = w1 === 'h' ? 'take' : w1 === 'p' ? 'disc' : 'meld', ev = evFor(cat), src = w0 ? b4.el[narKey(w0, c)] : null, f = { key: key, dst: dst.r, html: dst.html, ev: ev, cat: cat };
+      if (w0 === 'p' && w1 === 'h' && ev < 0) return;
+      if (src) f.src = src.r;
+      else if (w1 === 'h' && !reshuffle) f.src = b4.stock;   // a card I drew
+      else { var who = ev >= 0 ? fresh[ev].p : -1; f.src = b4.hp[who]; f.fromHand = true; f.bump = who; }
+      if (!f.src) return;
+      if (f.ev < 0) f.ev = 0;
+      if (w1.charAt(0) === 'm') f.mid = +w1.slice(1, w1.indexOf(':'));
+      flights.push(f);
+    });
+    // 2. cards going into another player's hand: dug from the pile (face up), or drawn from the stock (face down)
+    fresh.forEach(function (e, i) {
+      if (e.p === ME || e.p < 0 || !A.hp[e.p]) return;
+      if (e.kind === 'dig') {
+        Object.keys(b4.where).forEach(function (c) {
+          if (b4.where[c] !== 'p' || A.where[c] || !b4.el['p' + c]) return;
+          flights.push({ src: b4.el['p' + c].r, dst: A.hp[e.p], html: b4.el['p' + c].html, ev: i, cat: 'take', back: false, toHand: true, bump: e.p });
+        });
+      } else if (e.kind === 'draw' && b4.stock) {
+        var n = /draws (\d+)/.exec(e.msg); n = n ? +n[1] : 0;
+        for (var j = 0; j < n; j++) flights.push({ src: b4.stock, dst: A.hp[e.p], back: true, ev: i, cat: 'take', bump: e.p });
+      }
+    });
+    // hide the real cards until their ghosts land
+    flights.forEach(function (f) { if (f.key) { NAR.hide[f.key] = 1; var el = narFind(f.key); if (el) el.classList.add('nar-hid'); } });
+    var f0 = flights.filter(function (f) { return f.mid !== undefined; })[0], p0 = fresh.filter(function (e) { return e.p >= 0 && e.p !== ME; })[0];
+    narReveal(narFocus(f0 ? f0.mid : undefined, p0 ? p0.p : -1), b4, A);
+    narSlide(b4, A);
+    // 3. the timeline: one log line after another
+    var t = 0;
+    fresh.forEach(function (e, i) {
+      var mine = flights.filter(function (f) { return f.ev === i; }), own = e.p === ME && e.kind !== 'stolen';
+      var land = mine.length ? fly + gap * (mine.length - 1) : 0, hold = Math.round((own ? 220 : (NAR_HOLD[e.kind] || 0)) * k);
+      var mids = mine.filter(function (f) { return f.mid !== undefined; }).map(function (f) { return f.mid; });
+      var mid = mids.length ? mids[0] : (e.kind === 'pass' && P0 ? P0.m : undefined);
+      var start = t;
+      mine.forEach(function (f, j) { narFly(f, start + gap * j, fly || 1); });
+      if (start === 0) narFeed(e, narCaption(e, P0, mid), own);   // right away, so the raw log line never shows first
+      else narLater(function () { narFeed(e, narCaption(e, P0, mid), own); }, start);
+      narLater(function () { react(e, P0); narFx(mid, NAR_FX[e.kind], Math.max(900, hold)); }, start + land);
+      t = start + land + hold;
+    });
+    NAR.until = Math.max(NAR.until, now + t);
+  }
 
   // =====================================================================
   //  Network layer. Firebase Realtime Database (anonymous sign-in), loaded only when online play starts.
@@ -2950,24 +3235,23 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var me = -1; S2.seats.forEach(function (s, i) { if (s.uid === NET.uid) me = i; });
     if (me < 0) { leaveOnline('You’re not in that game.'); return; }
     if (S && ON.gotState && S2.v === S.v) return;
-    var first = !ON.gotState, P0 = S ? S.pending : null;
+    var first = !ON.gotState, P0 = S ? S.pending : null, b4 = first ? null : narSnap(), fresh = [];
     ON.gotState = true; ON.changed = Date.now();
     S = S2; ME = me;
     if (first) {
       U.view = 'table'; U.sel = []; U.dig = 0; U.prev = {}; U.bub = {}; U.logSeen = S.logN; closeModal();
       if (S.seats[ME].gone || S.seats[ME].away) seatFlags(false, '👋 ' + S.seats[ME].name + ' is back!');
     } else {
-      var fresh = S.log.filter(function (e) { return e.n > U.logSeen; });
+      fresh = S.log.filter(function (e) { return e.n > U.logSeen; });
       U.logSeen = S.logN;
-      fresh.forEach(function (e) { react(e, P0); });
     }
     if (U.digFresh && S.forced !== null && S.turn === ME) U.sel = [S.forced];
     U.digFresh = false;
     U.sel = U.sel.filter(function (c) { return S.hands[ME].indexOf(c) >= 0; });
     if (!(S.phase === 'play' && S.turn === ME && !S.drew)) U.dig = 0;
-    if (U.view !== 'table') return;
+    if (U.view !== 'table') { fresh.forEach(function (e) { react(e, P0); }); return; }
     if (S.phase !== 'roundEnd' && $('re-wait')) closeModal();
-    render();
+    render(); narrate(fresh, b4, P0);
     if (S.phase === 'roundEnd') setTimeout(function () { if (S && S.phase === 'roundEnd' && !$('re-wait')) showRoundEnd(); }, 1100);
     else if (S.phase === 'gameEnd') { gameOver(); showGameEnd(); }
     else if (S.phase === 'play' && S.turn === ME && !S.drew && !ctrlBot(ME)) {
@@ -3049,13 +3333,13 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (S.phase === 'roundEnd') { if (now >= S.online.dl) txn(function (S1) { if (S1.phase !== 'roundEnd') return false; R.nextRound(S1); }); return; }
     if (S.phase === 'answer') {
       var q = S.pending.owner;
-      if (ctrlBot(q)) { if (since >= ON.botWait) { ON.botWait = 1500 + Math.random() * 2500; txn(function (S1) { var mv = B.answerMove(S1, botLevel(S1, q)); if (R.apply(S1, mv).error) R.apply(S1, { t: 'pass', p: q }); }); } }
+      if (ctrlBot(q)) { if (since >= ON.botWait && Date.now() >= NAR.until) { ON.botWait = 1500 + Math.random() * 2500; txn(function (S1) { var mv = B.answerMove(S1, botLevel(S1, q)); if (R.apply(S1, mv).error) R.apply(S1, { t: 'pass', p: q }); }); } }
       else if (now >= S.online.dl) txn(function (S1) { R.apply(S1, { t: 'pass', p: q }); addLog(S1, q, '⏱ ' + S1.seats[q].name + ' ran out of time to answer.', 'time'); });
       return;
     }
     var p = S.turn;
     if (ctrlBot(p)) {
-      if (since >= 850) txn(function (S1) {
+      if (since >= 650 && Date.now() >= NAR.until + 150) txn(function (S1) {
         var mv = B.turnMove(S1, p, botLevel(S1, p));
         if (R.apply(S1, mv).error) { var alt = B.timeoutMoves(S1, p)[0]; if (!alt || R.apply(S1, alt).error) return false; }
       });
