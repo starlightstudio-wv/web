@@ -347,8 +347,10 @@
   .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--accent); height: 96px; }
   .splitter:focus-visible { outline: none; }
   body.dragging { cursor: col-resize; user-select: none; }
-  .vis-col { min-width: 0; padding-right: 2px; }
+  .vis-col { min-width: 0; padding-right: 14px; } /* room for an overlay scrollbar */
   .vis-col .visual { padding-bottom: 4px; }
+  .vis-col > .sim-block { border: none; padding: 0 0 12px; background: transparent; }
+  .sim-ph { display: none; }
   .visual { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .visual .canvas-wrap, .visual .bottom { min-height: 0; flex: none; }
   .chart-tabs { position: static; }
@@ -2364,29 +2366,42 @@
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 980px)') : { matches: true };
   function visShown() { return VIS.parentNode !== STORE; }
   function setWide(on) { VCOL.hidden = !on; SPL.hidden = !on; PAGE.classList.toggle('has-vis', on); }
+  // on wide screens the whole sim block (the picture, the controls, and the panel under the tool) moves to the right column;
+  // a hidden placeholder keeps its place in the reading column, so it can move back when the screen narrows
+  function simBlockEl() { return VCOL.querySelector('.sim-block') || body.querySelector('.sim-block'); }
+  function blockHome(sb) { var ph = body.querySelector('.sim-ph'); if (ph && sb.parentNode === VCOL) ph.parentNode.replaceChild(sb, ph); }
   function placeVisual() {
-    var v = view(), slot = body.querySelector('.vis-slot'), cslot = body.querySelector('.ctx-slot'), on = !!(v && slot);
+    var v = view(), sb = simBlockEl(), slot = sb && sb.querySelector('.vis-slot'), cslot = sb && sb.querySelector('.ctx-slot'), on = !!(v && slot);
+    if (!on) { if (sb) blockHome(sb); if (VIS.parentNode !== STORE) STORE.appendChild(VIS); setWide(false); }
+    else if (WIDE.matches) { if (sb.parentNode !== VCOL) { var ph = document.createElement('div'); ph.className = 'sim-ph'; sb.parentNode.insertBefore(ph, sb); VCOL.appendChild(sb); } setWide(true); }
+    else { blockHome(sb); setWide(false); }
+    if (on && VIS.parentNode !== slot) slot.appendChild(VIS);
     if (v && HTML_VIEWS[v] && cslot) { if (CTX.parentNode !== cslot) cslot.appendChild(CTX); }
     else if (CTX.parentNode !== STORE) STORE.appendChild(CTX);
-    if (!on) { if (VIS.parentNode !== STORE) STORE.appendChild(VIS); setWide(false); }
-    else if (WIDE.matches) { if (VIS.parentNode !== VCOL) VCOL.appendChild(VIS); setWide(true); }
-    else { if (VIS.parentNode !== slot) slot.appendChild(VIS); setWide(false); }
     size();
   }
-  function qa(root, sel) { return Array.prototype.filter.call(root.querySelectorAll(sel), function (e) { return !VIS.contains(e) && !CTX.contains(e); }); }
+  // the reading column's elements in page order, with the moved sim block counted where its placeholder sits
+  function qa(root, sel) {
+    var list = Array.prototype.slice.call(body.querySelectorAll(sel)), ph = body.querySelector('.sim-ph'), sb = ph && VCOL.querySelector('.sim-block');
+    if (sb) { var i = 0; while (i < list.length && (ph.compareDocumentPosition(list[i]) & Node.DOCUMENT_POSITION_PRECEDING)) i++; list.splice.apply(list, [i, 0].concat(Array.prototype.slice.call(sb.querySelectorAll(sel)))); }
+    return list.filter(function (e) { return !VIS.contains(e) && !CTX.contains(e); });
+  }
   function panelHTML() { useCtx(); return xrefs(tab === 'home' ? titlePanel() : tab === 'lesson' ? lessonPanel() : tab === 'explore' ? explorePanel() : tab === 'lab' ? labPanel() : quizPanel()); }
   function renderPanel() {
     useCtx();
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
-    var y = window.scrollY, by = body.scrollTop;
-    if (body.contains(VIS)) STORE.appendChild(VIS); // rescue the visual and its panel before the panel is rebuilt
-    if (body.contains(CTX)) STORE.appendChild(CTX);
+    // a focused box in the tool column fires its own change event when it is removed, which would re-enter this function mid-way; blur it first
+    var fa = document.activeElement; if (fa && fa !== document.body && VCOL.contains(fa)) fa.blur();
+    var y = window.scrollY, by = body.scrollTop, vy = VCOL.scrollTop;
+    if (VIS.parentNode !== STORE) STORE.appendChild(VIS); // rescue the visual and its panel before the panel is rebuilt
+    if (CTX.parentNode !== STORE) STORE.appendChild(CTX);
+    VCOL.innerHTML = '';
     body.innerHTML = panelHTML();
     setBottom();
     placeVisual();
-    window.scrollTo(0, y); body.scrollTop = by;
+    window.scrollTo(0, y); body.scrollTop = by; VCOL.scrollTop = vy;
   }
-  function toTop() { window.scrollTo(0, 0); body.scrollTop = 0; } // the reading column scrolls on its own in side-by-side mode
+  function toTop() { window.scrollTo(0, 0); body.scrollTop = 0; VCOL.scrollTop = 0; } // the reading column scrolls on its own in side-by-side mode
   // update numbers in place; rebuild only if the structure changed and the user is not typing
   var SIG = ['.chal', '.chal.ok', '.chal.locked', 'button', 'input', '.fb', 'tr'];
   function softRefresh() {
@@ -2394,7 +2409,7 @@
     var same = SIG.every(function (s) { return qa(body, s).length === tmp.querySelectorAll(s).length; });
     if (!same) {
       var ae = document.activeElement;
-      if (!(ae && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; }
+      if (!(ae && (body.contains(ae) || VCOL.contains(ae)) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; }
     }
     ['label b', '.ro-val', '.stats', '.btn-run'].forEach(function (sel) {
       var a = qa(body, sel), b = tmp.querySelectorAll(sel);
@@ -2451,7 +2466,8 @@
   $('snd').addEventListener('click', function () { SOUND = !SOUND; soundBtn(); if (SOUND) audio(); save(); });
 
   function focusChain() { var fa = $('ch-A'); if (fa) fa.focus(); }
-  body.addEventListener('click', function (e) {
+  function onCols(ev, fn) { body.addEventListener(ev, fn); VCOL.addEventListener(ev, fn); }
+  onCols('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     useCtx();
     var a = b.dataset.act, k = b.dataset.k, top = false;
@@ -2496,21 +2512,21 @@
     if (tab !== 'lesson') switchTab('lesson'); else { enterStep(LS.step[p[0]]); renderPanel(); }
     save(); toTop();
   });
-  body.addEventListener('input', function (e) {
+  onCols('input', function (e) {
     var el = e.target;
     if (el.dataset.qin) { st(el.dataset.qin).val = el.value; return; }
     if (el.dataset.qaz) { st(el.dataset.qaz)['v' + el.dataset.k] = el.value; return; }
     if (el.dataset.ch) { LABA['v' + el.dataset.ch] = el.value; return; }
     if (el.type === 'range' && el.dataset.inp) { useCtx(); t2Input(el.dataset.inp, el); softRefresh(); }
   });
-  body.addEventListener('change', function (e) {
+  onCols('change', function (e) {
     var el = e.target;
     if (!el.dataset.inp || el.type === 'range') return;
     useCtx();
     if (!t1Input(el.dataset.inp, el)) t2Input(el.dataset.inp, el);
     renderPanel(); save();
   });
-  body.addEventListener('keydown', function (e) {
+  onCols('keydown', function (e) {
     if (e.key !== 'Enter') return;
     var t = e.target;
     if (t.dataset.qin) { answerNum(t.dataset.qin); renderPanel(); save(); var n = body.querySelector('[data-qin="' + t.dataset.qin + '"]'); if (n && !n.disabled) n.focus(); }
@@ -2534,8 +2550,8 @@
     dpr = window.devicePixelRatio || 1;
     var v = view() || 'decay', ch = hasChart(), BOT = $('bottom'), L, K, avW, compact;
     BOT.hidden = !ch;
-    if (VIS.parentNode === VCOL) { // fill the column's width; the column scrolls if the tool is taller than the window
-      avW = VCOL.clientWidth - 4; compact = avW < 520;
+    if (VCOL.contains(VIS)) { // fill the column's width; the column scrolls if the tool is taller than the window
+      avW = VCOL.clientWidth - parseFloat(getComputedStyle(VCOL).paddingRight) - 4; compact = avW < 520;
     } else {
       var sb = VIS.closest('.sim-block'), cs = sb ? getComputedStyle(sb) : null;
       avW = (sb ? sb.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 440) - 2; compact = avW < 560;

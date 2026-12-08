@@ -348,7 +348,7 @@
   .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--accent); height: 96px; }
   .splitter:focus-visible { outline: none; }
   body.dragging { cursor: col-resize; user-select: none; }
-  .vis-col { min-width: 0; padding-right: 2px; }
+  .vis-col { min-width: 0; padding-right: 14px; } /* room for an overlay scrollbar */
   .vis-col .visual { padding-bottom: 4px; }
   .visual { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .visual .canvas-wrap, .visual .bottom { min-height: 0; flex: none; }
@@ -3470,7 +3470,7 @@ var PHOTOS = {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     var T = tool(); if (!T) return;
     var avW, compact;
-    if (VIS.parentNode === VCOL) { avW = VCOL.clientWidth - 4; compact = avW < 520; }
+    if (VIS.parentNode === VCOL) { avW = VCOL.clientWidth - parseFloat(getComputedStyle(VCOL).paddingRight) - 4; compact = avW < 520; }
     else { var sb = VIS.closest('.sim-block'), cs = sb ? getComputedStyle(sb) : null; avW = (sb ? sb.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : 440) - 2; compact = avW < 560; }
     var L = T.lay[compact ? 'compact' : 'full'], K = Math.max(0.3, avW / L.mw);
     if (VIS.parentNode === VCOL) { var ce = VCOL.querySelector('.sim-ctl'), chH = ce ? Math.min(ce.offsetHeight + 14, window.innerHeight * 0.45) : 0; var maxH = window.innerHeight - $('topbar').offsetHeight - 60 - chH; if (L.mh * K > maxH && maxH > 200) K = Math.max(0.3, maxH / L.mh); }

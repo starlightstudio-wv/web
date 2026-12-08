@@ -216,6 +216,7 @@
   table.tbl .no { color: var(--bad); font-weight: 700; font-family: 'DM Sans', sans-serif; }
   table.tbl button { border: none; background: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 0 4px; }
   table.tbl button:hover { color: var(--bad); }
+  @media (max-width: 560px) { table.sumtbl { font-size: 12px; } table.sumtbl th, table.sumtbl td { padding: 3px 3px; hyphens: auto; -webkit-hyphens: auto; } } /* wide summary tables fit a phone */
 
   /* questions */
   .chal { border: 1.5px solid var(--border); border-radius: 9px; padding: 11px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: var(--text-mid); line-height: 1.5; }
@@ -347,8 +348,10 @@
   .splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--accent); height: 96px; }
   .splitter:focus-visible { outline: none; }
   body.dragging { cursor: col-resize; user-select: none; }
-  .vis-col { min-width: 0; padding-right: 2px; }
+  .vis-col { min-width: 0; padding-right: 14px; } /* room for an overlay scrollbar */
   .vis-col .visual { padding-bottom: 4px; }
+  .vis-col > .sim-block { border: none; padding: 0 0 12px; background: transparent; }
+  .sim-ph { display: none; }
   .visual { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .visual .canvas-wrap, .visual .bottom { min-height: 0; flex: none; }
   .chart-tabs { position: static; }
@@ -2917,29 +2920,42 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 980px)') : { matches: true };
   function visShown() { return VIS.parentNode !== STORE; }
   function setWide(on) { VCOL.hidden = !on; SPL.hidden = !on; PAGE.classList.toggle('has-vis', on); }
+  // on wide screens the whole sim block (the picture, the controls, and the panel under the tool) moves to the right column;
+  // a hidden placeholder keeps its place in the reading column, so it can move back when the screen narrows
+  function simBlockEl() { return VCOL.querySelector('.sim-block') || body.querySelector('.sim-block'); }
+  function blockHome(sb) { var ph = body.querySelector('.sim-ph'); if (ph && sb.parentNode === VCOL) ph.parentNode.replaceChild(sb, ph); }
   function placeVisual() {
-    var v = view(), slot = body.querySelector('.vis-slot'), cslot = body.querySelector('.ctx-slot'), on = !!(v && slot);
+    var v = view(), sb = simBlockEl(), slot = sb && sb.querySelector('.vis-slot'), cslot = sb && sb.querySelector('.ctx-slot'), on = !!(v && slot);
+    if (!on) { if (sb) blockHome(sb); if (VIS.parentNode !== STORE) STORE.appendChild(VIS); setWide(false); }
+    else if (WIDE.matches) { if (sb.parentNode !== VCOL) { var ph = document.createElement('div'); ph.className = 'sim-ph'; sb.parentNode.insertBefore(ph, sb); VCOL.appendChild(sb); } setWide(true); }
+    else { blockHome(sb); setWide(false); }
+    if (on && VIS.parentNode !== slot) slot.appendChild(VIS);
     if (v && HTML_VIEWS[v] && cslot) { if (CTX.parentNode !== cslot) cslot.appendChild(CTX); }
     else if (CTX.parentNode !== STORE) STORE.appendChild(CTX);
-    if (!on) { if (VIS.parentNode !== STORE) STORE.appendChild(VIS); setWide(false); }
-    else if (WIDE.matches) { if (VIS.parentNode !== VCOL) VCOL.appendChild(VIS); setWide(true); }
-    else { if (VIS.parentNode !== slot) slot.appendChild(VIS); setWide(false); }
     size();
   }
-  function qa(root, sel) { return Array.prototype.filter.call(root.querySelectorAll(sel), function (e) { return !VIS.contains(e) && !CTX.contains(e); }); }
+  // the reading column's elements in page order, with the moved sim block counted where its placeholder sits
+  function qa(root, sel) {
+    var list = Array.prototype.slice.call(body.querySelectorAll(sel)), ph = body.querySelector('.sim-ph'), sb = ph && VCOL.querySelector('.sim-block');
+    if (sb) { var i = 0; while (i < list.length && (ph.compareDocumentPosition(list[i]) & Node.DOCUMENT_POSITION_PRECEDING)) i++; list.splice.apply(list, [i, 0].concat(Array.prototype.slice.call(sb.querySelectorAll(sel)))); }
+    return list.filter(function (e) { return !VIS.contains(e) && !CTX.contains(e); });
+  }
   function panelHTML() { return xrefs(tab === 'home' ? titlePanel() : tab === 'lesson' ? lessonPanel() : tab === 'explore' ? explorePanel() : tab === 'lab' ? labPanel() : quizPanel()); }
   function visibleQs() { return tab === 'lesson' ? lessonQs() : tab === 'lab' ? labQs() : []; }
   function renderPanel() {
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
-    var y = window.scrollY, by = body.scrollTop;
-    if (body.contains(VIS)) STORE.appendChild(VIS); // rescue the visual and its panel before the panel is rebuilt
-    if (body.contains(CTX)) STORE.appendChild(CTX);
+    // a focused box in the tool column fires its own change event when it is removed, which would re-enter this function mid-way; blur it first
+    var fa = document.activeElement; if (fa && fa !== document.body && VCOL.contains(fa)) fa.blur();
+    var y = window.scrollY, by = body.scrollTop, vy = VCOL.scrollTop;
+    if (VIS.parentNode !== STORE) STORE.appendChild(VIS); // rescue the visual and its panel before the panel is rebuilt
+    if (CTX.parentNode !== STORE) STORE.appendChild(CTX);
+    VCOL.innerHTML = '';
     body.innerHTML = panelHTML();
     setBottom();
     placeVisual();
-    window.scrollTo(0, y); body.scrollTop = by;
+    window.scrollTo(0, y); body.scrollTop = by; VCOL.scrollTop = vy;
   }
-  function toTop() { window.scrollTo(0, 0); body.scrollTop = 0; } // the reading column scrolls on its own in side-by-side mode
+  function toTop() { window.scrollTo(0, 0); body.scrollTop = 0; VCOL.scrollTop = 0; } // the reading column scrolls on its own in side-by-side mode
   // update numbers in place; rebuild only if the structure changed and the user is not typing or dragging
   var SIG = ['.chal', '.chal.ok', '.chal.locked', '.evlog div', 'button', 'input', '.fb'];
   function softRefresh() {
@@ -2947,7 +2963,7 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
     var same = SIG.every(function (s) { return qa(body, s).length === tmp.querySelectorAll(s).length; });
     if (!same) {
       var ae = document.activeElement;
-      if (!(ae && body.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; }
+      if (!(ae && (body.contains(ae) || VCOL.contains(ae)) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { renderPanel(); return; }
     }
     ['label b', '.ro-val', '.status', '.evlog', '.fb.info', '.ro-label'].forEach(function (sel) {
       var a = qa(body, sel), b = tmp.querySelectorAll(sel);
@@ -2997,7 +3013,8 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) switchTab(b.dataset.tab); });
   $('home-link').addEventListener('click', function () { switchTab('home'); });
 
-  body.addEventListener('click', function (e) {
+  function onCols(ev, fn) { body.addEventListener(ev, fn); VCOL.addEventListener(ev, fn); }
+  onCols('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     var a = b.dataset.act, k = b.dataset.k, top = false, s;
     if (rvAct(a, b)) { if (a === 'pl-scram' && PS.p.scramAt == null) PS.p.scramAt = PS.p.t; }
@@ -3039,7 +3056,7 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
     if (tab !== 'lesson') switchTab('lesson'); else { enterStep(LS.step[p[0]]); renderPanel(); }
     save(); toTop();
   });
-  body.addEventListener('input', function (e) {
+  onCols('input', function (e) {
     var el = e.target;
     if (el.dataset.qin) { st(el.dataset.qin).val = el.value; return; }
     if (el.dataset.qw) { st(el.dataset.qw).val = el.value; save(); return; }
@@ -3054,7 +3071,7 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
       softRefresh();
     }
   });
-  body.addEventListener('change', function (e) {
+  onCols('change', function (e) {
     var el = e.target;
     if (el.dataset.qc) { var s = st(el.dataset.qc); s.checks = s.checks || []; s.checks[parseInt(el.dataset.i, 10)] = el.checked; save(); return; }
     if (el.dataset.qw) { save(); return; }
@@ -3062,7 +3079,7 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
     if (!rvInput(el.dataset.inp, el)) viewInput(el.dataset.inp, el);
     renderPanel(); save();
   });
-  body.addEventListener('keydown', function (e) {
+  onCols('keydown', function (e) {
     if (e.key !== 'Enter') return;
     var t = e.target;
     if (t.classList && t.classList.contains('num-in')) { e.preventDefault(); t.dispatchEvent(new Event('change', { bubbles: true })); return; } // Enter applies a typed value
@@ -3082,8 +3099,8 @@ function plantScram(p) { if (p.scram) return; p.scram = true; if (p.T.tip && p.r
     dpr = window.devicePixelRatio || 1;
     var ch = hasChart(), BOT = $('bottom'), tabs = $('chart-tabs'), L, K, avW;
     BOT.hidden = !ch;
-    if (VIS.parentNode === VCOL) { // fill the column's width; the column scrolls if the tool is taller than the window
-      avW = VCOL.clientWidth - 4;
+    if (VCOL.contains(VIS)) { // fill the column's width; the column scrolls if the tool is taller than the window
+      avW = VCOL.clientWidth - parseFloat(getComputedStyle(VCOL).paddingRight) - 4;
       L = avW < 520 ? LAY.compact : LAY.full;
       K = avW / L.mw;
     } else {
