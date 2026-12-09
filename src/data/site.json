@@ -13,5 +13,5 @@
   "stripeOnce5": "https://donate.stripe.com/aFa5kEaNSb7u4v8dhG1VK04",
   "stripeOnce10": "https://donate.stripe.com/5kQ4gA5ty7Vi1iWelK1VK05",
   "stripeOnceOther": "",
-  "stripeManageUrl": ""
+  "stripeManageUrl": "https://billing.stripe.com/p/login/aFa3cw6xC2AY4v82D21VK00"
 }
