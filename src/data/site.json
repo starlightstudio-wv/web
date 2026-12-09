@@ -6,12 +6,12 @@
   "facebook": "https://www.facebook.com/starlightstudio.cc",
   "instagram": "https://www.instagram.com/starlightstudio.cc/",
   "name": "starlight studio",
-  "stripeMonthly3": "",
-  "stripeMonthly5": "",
-  "stripeMonthly10": "",
-  "stripeOnce3": "",
-  "stripeOnce5": "",
-  "stripeOnce10": "",
+  "stripeMonthly3": "https://donate.stripe.com/aFa3cw6xC2AY4v82D21VK00",
+  "stripeMonthly5": "https://donate.stripe.com/8x23cw6xC7Vi1iWdhG1VK01",
+  "stripeMonthly10": "https://donate.stripe.com/cNicN62hmcby0eSdhG1VK02",
+  "stripeOnce3": "https://donate.stripe.com/00wdRa09ecby5zcfpO1VK03",
+  "stripeOnce5": "https://donate.stripe.com/aFa5kEaNSb7u4v8dhG1VK04",
+  "stripeOnce10": "https://donate.stripe.com/5kQ4gA5ty7Vi1iWelK1VK05",
   "stripeOnceOther": "",
   "stripeManageUrl": ""
 }

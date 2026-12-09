@@ -68,7 +68,9 @@ const manageUrl = s.stripeManageUrl ?? '';
     <h2 class="faq-title">Questions</h2>
     <div class="faq">
       <details><summary>Will the lessons and games stay free?</summary><p>Yes. Everything we publish stays free to use, share, and adapt under our <a href="/using-our-materials/">Creative Commons license</a>. Support is never required.</p></details>
-      <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link.</> : 'Use the link in your receipt email.'} Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</p></details>
+      <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl
+        ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link. Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</>
+        : <>Reply to your receipt email{site.contactEmail && <> or <a href={`mailto:${site.contactEmail}`}>email us</a></>}, and we'll change or cancel it right away.</>}</p></details>
       <details><summary>Is my gift tax-deductible?</summary><p>Yes. Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit. Your receipt is your record for taxes.</p></details>
       <details><summary>Can my school, business, or group give?</summary><p>Yes. {site.contactEmail ? <><a href={`mailto:${site.contactEmail}`}>Email us</a>, and</> : 'Get in touch, and'} we'll send an invoice or set up a gift that fits your group.</p></details>
       <details><summary>Are there other ways to support us?</summary><p>You can <a href={site.shopUrl}>visit our shop</a>, sign your kids up for a <a href="/workshops/">workshop</a>, or share our free lessons and games with a teacher or parent you know.</p></details>
@@ -89,7 +91,8 @@ const manageUrl = s.stripeManageUrl ?? '';
   function render() {
     const monthly = state.freq === 'monthly';
     if (monthly && state.amt === 'other') state.amt = '5';
-    other.hidden = monthly;
+    // Other only appears for one-time gifts, and only when its Stripe link is set.
+    other.hidden = monthly || !links.once.other;
     box.querySelectorAll<HTMLElement>('[data-freq]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.freq === state.freq)));
     box.querySelectorAll<HTMLElement>('[data-amt]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.amt === state.amt)));
     const url = links[state.freq][state.amt];
