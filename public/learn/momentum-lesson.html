@@ -3,7 +3,7 @@
 <title>Momentum and Impulse Lesson</title>
 <!-- Momentum and Impulse: Crashes, Collisions, and Safety. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc
      Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Starlight Studio names and logos are not included in this license. -->
-<!-- Lesson 2 of the Starlight Studio Learn Energy series. Built from the Starlight Studio Learn lesson kit. -->
+<!-- A Starlight Studio Learn energy lesson. Built from the Starlight Studio Learn lesson kit. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
 <link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
@@ -583,7 +583,7 @@
 
   // =====================================================================
   //  This lesson's tools: the Crash Test (crash), the Collision Track (coll), and the Crash Scene (scene),
-  //  plus the energy-flow diagram that every lesson in the Energy series uses.
+  //  plus the energy-flow diagram that the Starlight Studio energy lessons share.
   // =====================================================================
   var G = 9.80;
   var COL = { KE: '#3b6cee', PEg: '#0fa67a', PEs: '#8a4fd6', TH: '#d9612b', OUT: '#7c829e', FT: '#d08a00', ink: '#1e2235', mid: '#4a5068', mute: '#7c829e' };
@@ -1279,7 +1279,7 @@
         body: function () {
           return '<p>Rearrange Newton’s second law, and you get the <b>impulse-momentum theorem</b>:</p>' + eqBox(DP + ' = ' + Fnet + 'Δt') +
             '<p>The product of a force and the time it acts, FΔt, is called the <b>impulse</b>. It equals the change in momentum, so it has the same unit, kg·m/s (which is the same as N·s). A small force acting for a long time can change momentum as much as a large force acting for a short time.</p>' +
-            '<p><b>Real collision forces aren’t constant.</b> When a ball hits a wall, the force starts at zero, rises to a peak as the ball squashes, and falls back to zero as it leaves. For a constant force, FΔt is the area of a rectangle on a force vs. time graph. For any shape of force, <b>the area under the force vs. time graph is still the impulse</b>, and it still equals Δp. (This is like Lesson 1, where the area under force vs. position was the work.) The <b>average force</b> is the constant force that would give the same area in the same time: F<sub>avg</sub> = Δp/Δt.</p>' +
+            '<p><b>Real collision forces aren’t constant.</b> When a ball hits a wall, the force starts at zero, rises to a peak as the ball squashes, and falls back to zero as it leaves. For a constant force, FΔt is the area of a rectangle on a force vs. time graph. For any shape of force, <b>the area under the force vs. time graph is still the impulse</b>, and it still equals Δp. (In the same way, the area under a force vs. position graph is the work.) The <b>average force</b> is the constant force that would give the same area in the same time: F<sub>avg</sub> = Δp/Δt.</p>' +
             '<p><b>A bounce takes more impulse than a stop.</b> Take the direction away from the wall as positive. A 0.50 kg ball hits at 10 m/s, so its velocity is −10 m/s. If it sticks, Δp = m(0 − (−10 m/s)) = +5.0 kg·m/s. If it bounces back at 10 m/s, Δp = m(+10 − (−10)) m/s = +10 kg·m/s. The wall must first stop the ball, and then push it back out.</p>' +
             tryBox('This tool shows a 0.50 kg ball hitting a wall, in slow motion, with a graph of the wall’s force on the ball against time. The shaded area is the impulse. Press <b>Crash</b>. Then switch to <b>Ball bounces back</b> and crash again: the last run stays on the graph as a dashed line, so you can compare the areas. Then try the <b>Padded wall</b>, which stretches the same impulse over a longer time.');
         },
@@ -1294,10 +1294,10 @@
         body: function () {
           return '<p>A car stopping from a given speed has a fixed change in momentum and a fixed change in KE. Safety features can’t change those. What they can change is <b>how big the force is</b>, and there are two ways to see why.</p>' +
             '<p><b>The impulse view:</b> F = Δp/Δt. The change in momentum is fixed, so spreading the stop over more <b>time</b> makes the force smaller.</p>' +
-            '<p><b>The work view (from Lesson 1):</b> the stopping force does negative work, −Fd, that takes away all the KE, so F = |ΔKE|/d. The change in KE is fixed, so spreading the stop over more <b>distance</b> makes the force smaller.</p>' +
+            '<p><b>The work view:</b> the stopping force does negative work, −Fd, that takes away all the KE, so F = |ΔKE|/d. The change in KE is fixed, so spreading the stop over more <b>distance</b> makes the force smaller.</p>' +
             '<p><b>Crumple zones.</b> The front of a modern car is built to crush over about half a meter. The car stops over a longer distance and a longer time, so the force on it is smaller. But the <b>passenger compartment</b> is rigid: it must not crush, so the space you sit in survives.</p>' +
             '<p><b>Seat belts and airbags</b> let you stop along with the car, plus a little extra as the belt stretches and the airbag gives. Without them, you keep moving at the crash speed until you hit the dashboard or windshield, and stop in a few centimeters.</p>' +
-            '<p><b>Two graphs, two areas.</b> The area under force vs. time is Δp. The area under force vs. distance is |ΔKE| (Lesson 1). Both are true for any shape of force, including real crash forces that rise and fall.</p>' +
+            '<p><b>Two graphs, two areas.</b> The area under force vs. time is Δp. The area under force vs. distance is |ΔKE|, because that area is the work. Both are true for any shape of force, including real crash forces that rise and fall.</p>' +
             '<p><b>Two kinds of average force.</b> Δp/Δt averages the force over time, and |ΔKE|/d averages it over distance. They match only when the force is constant. A real crash force often peaks early, while the passenger is still moving fast. Fast moments cover more distance, so they count more in the distance-average, and the distance-average comes out larger than the time-average. Either way, a longer stop gives a smaller average force. <b>Peak force</b> matters for injuries too. Airbags help by spreading the force over your chest and face, and by lowering the peak.</p>' +
             tryBox('This tool shows a car hitting a barrier, with a 70 kg passenger inside, in slow motion. Two graphs show the force on the passenger: against time, where the shaded area is Δp, and against distance, where the shaded area is |ΔKE|. Press <b>Crash</b> with the rigid front and a seat belt. Then try the <b>Crumple zone</b>, the <b>Belt and airbag</b>, and <b>No belt</b>, and compare the readouts. Finally, switch to the <b>Realistic force</b> and watch the two dashed averages separate.');
         },
@@ -1325,7 +1325,7 @@
         },
         qs: [MC('L10', 'When is the total momentum of a system conserved?', ['When the net external force on the system is zero', 'Only when the objects bounce off each other', 'Only when the objects stick together', 'Whenever kinetic energy is conserved'],
             'Internal forces come in equal and opposite pairs, so they can’t change the total momentum. Only a net external force can. Bouncing or sticking doesn’t matter.',
-            { 1: 'Do sticky collisions break Newton’s third law?', 2: 'Do bouncy collisions break Newton’s third law?', 3: 'Momentum and KE are separate. In many collisions, momentum is conserved but KE isn’t.' }),
+            { 1: 'Do sticky collisions break Newton’s third law?', 2: 'Do bouncy collisions break Newton’s third law?', 3: 'Momentum and KE are different quantities. What makes the total momentum stay the same? Think about Newton’s third law.' }),
           NUM('L11', 'Cart A (2.00 kg) moves right at 3.00 m/s. Cart B (1.50 kg) moves left at 2.00 m/s. Taking right as positive, what is the total momentum of the two carts?', 3, 'kg·m/s', 'Add the momenta with signs: left is negative.', 'p = (2.00 kg)(+3.00 m/s) + (1.50 kg)(−2.00 m/s) = 6.00 − 3.00 = <b>+3.00 kg·m/s</b>, to the right.', { tol: 0.01 })]
       },
       { kicker: 'B2 · Recoil', title: 'Recoil: pushing apart from rest', view: 'coll',
@@ -1376,7 +1376,7 @@
         body: function () {
           return '<p>During the collision, the carts touch only through the bumper, a spring. The spring force is conservative. As the bumper squeezes, its force converts KE into ' + PEs + '. As it springs back, it converts the ' + PEs + ' back into KE. <b>That is how energy passes from one cart to the other</b>: cart 1 loads the spring, and the spring pushes cart 2.</p>' +
             '<p>A real bumper (or a car body) isn’t a perfect spring. While it is squeezed, <b>nonconservative forces</b>, such as internal friction and crushing, turn some of the energy into thermal energy, sound, and permanent bending. When it springs back, it returns less than it stored. The lost KE doesn’t vanish: total energy is still conserved, but some of it is no longer mechanical energy.</p>' +
-            '<p>This is the same story as the skydiver’s drag in Lesson 1, but much faster: a car crash turns a large amount of KE into thermal energy in a fraction of a second. That is why crashed cars are warm, and why the crumple zone is designed to bend instead of springing back.</p>' +
+            '<p>This is the same thing friction and air drag do, but much faster: a car crash turns a large amount of KE into thermal energy in a fraction of a second. That is why crashed cars are warm, and why the crumple zone is designed to bend instead of springing back.</p>' +
             tryBox('This tool shows the two carts with a less bouncy bumper, e = 0.5, in slow motion. The energy-flow diagram has bars for each cart’s KE, the bumper’s ' + PEs + ', and thermal energy. Press <b>Go</b> and watch the diagram during contact: blue arrows carry KE into the bumper, then purple arrows carry ' + PEs + ' to cart 2 and to thermal energy. Try e = 1 and e = 0 too.');
         },
         qs: [MC('L18', 'In an inelastic car crash, what happens to the kinetic energy that is lost?', ['It becomes thermal energy, sound, and the energy of permanently bending metal', 'It is destroyed by the crash', 'It becomes momentum', 'It is stored as potential energy that the cars later get back'],
@@ -1391,7 +1391,7 @@
         ctrl: function () { return sceneCtl(); },
         body: function () {
           return '<p>A car rear-ends a car stopped at a red light. The bumpers lock, and the two cars skid together to a stop. An investigator measures the skid length, d, and knows the road’s coefficient of kinetic friction, μk. Was the driver speeding? Work backward in two steps.</p>' +
-            '<p><b>Step 1 · The skid (work and energy, Lesson 1).</b> During the skid, friction’s work removes all of the cars’ KE: ½(m<sub>1</sub> + m<sub>2</sub>)v′² = μk(m<sub>1</sub> + m<sub>2</sub>)g d. The masses cancel, so v′ = √(2μk g d). This is the speed just <i>after</i> the crash.</p>' +
+            '<p><b>Step 1 · The skid (work and energy).</b> During the skid, friction’s work removes all of the cars’ KE: ½(m<sub>1</sub> + m<sub>2</sub>)v′² = μk(m<sub>1</sub> + m<sub>2</sub>)g d. The masses cancel, so v′ = √(2μk g d). This is the speed just <i>after</i> the crash.</p>' +
             '<p><b>Step 2 · The crash (momentum).</b> The crash is perfectly inelastic, and it’s so quick that friction barely acts during it, so momentum is conserved: m<sub>1</sub>v<sub>1</sub> = (m<sub>1</sub> + m<sub>2</sub>)v′. That gives car 1’s speed just before the crash.</p>' +
             '<p><b>Example.</b> A 1,500 kg car hits a 1,000 kg car. They skid 9.0 m on dry asphalt (μk = 0.70). Step 1: v′ = √(2 × 0.70 × 9.80 m/s² × 9.0 m) = 11.1 m/s. Step 2: v<sub>1</sub> = (2,500 kg ÷ 1,500 kg)(11.1 m/s) = 18.5 m/s. In a 13.4 m/s (30 mph) zone, the driver was speeding.</p>' +
             '<p><b>The tempting mistake</b> is to use conservation of energy across the crash: ½m<sub>1</sub>v<sub>1</sub>² = ½(m<sub>1</sub> + m<sub>2</sub>)v′². That gives only 14.3 m/s, because a crash like this one loses a lot of KE. Use energy where only friction acts (the skid), and use momentum across the collision.</p>' +
@@ -1414,7 +1414,7 @@
             '<li>Momentum is conserved in every collision, but <b>KE is conserved only in elastic collisions</b>. Sticking together loses the most KE. [[see:C1]]</li>' +
             '<li>A bumper’s spring force passes energy between the carts; nonconservative forces turn some of it into thermal energy. [[see:C2]]</li>' +
             '<li>To reconstruct a crash, use energy for the skid and momentum for the collision. [[see:C3]]</li></ul>' +
-            '<p><b>The question that carries forward.</b> Inelastic collisions, like friction and drag in Lesson 1, keep making “thermal energy.” What is thermal energy, really, and how is it related to temperature? The next lesson, <b>Heat</b>, answers that. For more practice with momentum and energy together, try the separate <b>Ballistic Pendulum</b> lesson.</p>' +
+            '<p><b>The question that carries forward.</b> Inelastic collisions, like friction and drag, keep making “thermal energy.” What is thermal energy, really, and how is it related to temperature? The <b>Heat</b> lesson answers that. For more practice with momentum and energy together, try the separate <b>Ballistic Pendulum</b> lesson.</p>' +
             '<div class="card"><h3>Your lesson progress</h3><div>You have answered <b>' + ok + ' of ' + n + '</b> lesson questions.' + (ok < n ? ' Use the numbered buttons above, or ‹ All topics, to go back to any step you skipped.' : '') + '</div>' +
             (LESSON_ONLY ? '' : '<div class="row-btns"><button class="btn-sm primary" data-act="goto" data-k="lab">Go to the Lab ›</button><button class="btn-sm primary" data-act="goto" data-k="quiz">Take the Quiz ›</button></div>') + '</div>';
         },

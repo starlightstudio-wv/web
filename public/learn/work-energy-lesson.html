@@ -3,7 +3,7 @@
 <title>Work and Energy Lesson</title>
 <!-- Work and Energy: Forces That Convert, Add, and Remove Energy. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc
      Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Starlight Studio names and logos are not included in this license. -->
-<!-- Lesson 1 of the Starlight Studio Learn Energy series. Built from the Starlight Studio Learn lesson kit. -->
+<!-- A Starlight Studio Learn energy lesson. Built from the Starlight Studio Learn lesson kit. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
 <link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
@@ -583,7 +583,7 @@
 
   // =====================================================================
   //  This lesson's tools: the Work Bench (bench), the Energy Track (track), and the Skydiver (sky),
-  //  plus the energy-flow diagram that every lesson in the Energy series uses.
+  //  plus the energy-flow diagram that the Starlight Studio energy lessons share.
   // =====================================================================
   var G = 9.80;
   var COL = { KE: '#3b6cee', PEg: '#0fa67a', PEs: '#8a4fd6', TH: '#d9612b', OUT: '#7c829e', FT: '#d08a00', ink: '#1e2235', mid: '#4a5068', mute: '#7c829e' };
@@ -797,9 +797,10 @@
       '<div class="readout"><div class="ro-item"><div class="ro-label">Displacement d</div><div class="ro-val">' + f2(b.x) + ' m</div></div>' +
       '<div class="ro-item"><div class="ro-label">Speed v</div><div class="ro-val">' + f2(b.v) + ' m/s</div></div>' +
       '<div class="ro-item"><div class="ro-label">Work by the pull</div><div class="ro-val">' + f1(q.Fx * b.x) + ' J</div></div>' +
-      '<div class="ro-item"><div class="ro-label">KE = ½mv²</div><div class="ro-val">' + f1(0.5 * b.m * b.v * b.v) + ' J</div></div></div>';
+      (benchA1() ? '' : '<div class="ro-item"><div class="ro-label">KE = ½mv²</div><div class="ro-val">' + f1(0.5 * b.m * b.v * b.v) + ' J</div></div>') + '</div>';
     return h;
   }
+  function benchA1() { return tab === 'lesson' && LS.mod === 'A' && curStepI() === 0; }
   function benchBottom() {
     var b = BO, q = wbF(b), d = b.x, WF = q.Fx * d, Wf = -q.f * d, KE = 0.5 * b.m * b.v * b.v;
     var rows = [['Pull F', q.Fx ? b.F.toFixed(0) + ' N' : '0', b.th + '°', '(' + b.F + ')(' + f2(d) + ')(cos ' + b.th + '°) = <b>' + f1(WF) + ' J</b>']];
@@ -807,9 +808,10 @@
     rows.push(['Gravity mg', q.w.toFixed(0) + ' N', '90°', '<b>0</b>'], ['Normal force N', q.N.toFixed(0) + ' N', '90°', '<b>0</b>']);
     return '<h4>Work ledger: W = Fd cos θ for each force</h4><table><tr><th>Force</th><th>Size</th><th>θ</th><th>Work so far</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td><td class="n">' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('') +
+      (benchA1() ? '</table><p class="muted">θ is the angle between each force and the displacement.</p>' :
       '<tr><td><b>Net work W<sub>net</sub></b></td><td></td><td></td><td><b>' + f1(WF + Wf) + ' J</b></td></tr>' +
       '<tr><td><b>Change in KE</b></td><td></td><td></td><td>½mv² − 0 = <b>' + f1(KE) + ' J</b></td></tr></table>' +
-      '<p class="muted">θ is the angle between each force and the displacement. The crate starts from rest. The work-energy theorem [[see:A2]] says the last two lines always match.</p>';
+      '<p class="muted">θ is the angle between each force and the displacement. The crate starts from rest. The work-energy theorem [[see:A2]] says the last two lines always match.</p>');
   }
 
   // ---------------------------------------------------------------------
@@ -1364,7 +1366,7 @@
             'Friction points opposite the displacement (θ = 180°), so cos θ = −1 and its work is negative. Gravity and the normal force are at 90° to the motion, so they do no work.',
             { 1: 'Gravity points straight down and the box moves sideways. What is cos 90°?', 2: 'The normal force points straight up and the box moves sideways. What is cos 90°?', 3: 'One force points against the motion. What does cos 180° give?' }),
           MC('L3', 'A satellite moves in a circular orbit around Earth at a steady speed. Why does gravity do no work on it?', ['Gravity always points toward Earth’s center, at 90° to the satellite’s motion, so cos θ = 0', 'There is no gravity in orbit', 'Gravity is balanced by the satellite’s speed', 'The satellite is too far away for gravity to matter'],
-            'In a circular orbit, gravity always points along the radius and the motion is always along the circle, so θ = 90° at every moment. Gravity changes the direction of the velocity but never does work, so the satellite’s speed and KE stay the same.',
+            'In a circular orbit, gravity always points along the radius and the motion is always along the circle, so θ = 90° at every moment. Gravity changes the direction of the velocity but never does work, so the satellite’s speed stays the same.',
             { 1: 'Gravity is what keeps the satellite in orbit. Without it, the satellite would fly off in a straight line.', 2: 'Speed is not a force, and nothing “balances” gravity: gravity is the only force on the satellite.', 3: 'Gravity is the only force on the satellite, and it keeps the satellite in orbit.' }, { challenge: true })]
       },
       { kicker: 'A2 · Kinetic energy', title: 'Kinetic energy and the work-energy theorem', view: 'bench',
@@ -1377,6 +1379,7 @@
             eqBox(Wnet + ' = ½mv² − ½mv₀²', 'The work-energy theorem') +
             '<p>Here v₀ is the speed at the start and v is the speed at the end. Positive net work speeds an object up, negative net work slows it down, and zero net work leaves its speed the same. Zero net work does not mean no force is doing work: two forces can do equal and opposite amounts of work. Keep that in mind for the skydiver [[see:B3]].</p>' +
             '<p>Because KE depends on v², doubling a car’s speed gives it four times the KE. To stop it, the brakes must do four times as much negative work. With the same braking force, that takes four times the distance.</p>' +
+            '<p>On a rough floor, friction does negative work too. The energy it removes doesn’t disappear: it becomes <b>thermal energy</b> of the floor and the crate, which Part B looks at more closely.</p>' +
             tryBox('The crate now sits on a rough floor (μk = 0.30), and the rope pulls straight along the floor with 100 N. The panel under the controls adds up the work done by every force, and compares the net work with the crate’s KE. Press <b>Pull</b>, then switch the graph to <b>Energy flow</b> to see where the pull’s work went.');
         },
         qs: [NUM('L4', 'A 20.0 kg crate starts from rest. The net work done on it is 160 J. How fast is it moving?', 4.0, 'm/s', 'The crate starts with no KE, so ' + Wnet + ' = ½mv². Solve for v.', '160 J = ½(20.0 kg)v², so v² = 16.0 m²/s² and v = <b>4.00 m/s</b>.', { tol: 0.01 }),
@@ -1411,7 +1414,7 @@
         ctrl: function () { return trackCtl({ slow: true }); },
         body: function () {
           return '<p>To compress (or stretch) a spring a distance x from its relaxed length, you need a force that grows steadily with x:</p>' + eqBox('F = kx') +
-            '<p>Here k is the <b>spring constant</b>, in newtons per meter. A stiff spring has a large k. (Later lessons in this series use the letter k for two other things. In this lesson, k always means the spring constant.)</p>' +
+            '<p>Here k is the <b>spring constant</b>, in newtons per meter. A stiff spring has a large k.</p>' +
             '<p>How much work does it take to compress the spring? The force isn’t constant, so use the area under the force vs. compression graph [[see:A1]]. The graph is a straight line from 0 up to kx, so the area is a triangle with base x and height kx:</p>' +
             eqBox('½(x)(kx) = ½kx²') +
             '<p>The spring force is conservative, so that work is stored as <b>elastic potential energy</b>:</p>' + eqBox(PEs + ' = ½kx²') +
@@ -1518,7 +1521,7 @@
             '<li><b>Nonconservative forces add or remove</b> mechanical energy: ' + Wnc + ' = ΔKE + ΔPE. Pushes, motors, and thrust bring energy in; friction and drag turn it into thermal energy. [[see:B1]]</li>' +
             '<li><b>Power</b> is the rate of energy flow: P = W/t = Fv. [[see:B2]]</li>' +
             '<li>A skydiver at terminal velocity has <b>no change in KE but a steady flow of energy</b>: in from ' + PEg + ', out to thermal energy. [[see:B3]]</li></ul>' +
-            '<p><b>One question is left open.</b> Friction and drag turned mechanical energy into “thermal energy” many times in this lesson. What <i>is</i> thermal energy, and can we ever turn it back into work? The <b>Heat</b> lesson in this series explains what it is, and the <b>Heat Engines</b> lesson asks how much of it can become work again. First, the next lesson, <b>Momentum and Impulse</b>, looks at collisions, where kinetic energy often turns into thermal energy too.</p>' +
+            '<p><b>One question is left open.</b> Friction and drag turned mechanical energy into “thermal energy” many times in this lesson. What <i>is</i> thermal energy, and can we ever turn it back into work? The <b>Heat</b> lesson explains what it is, and the <b>Heat Engines</b> lesson asks how much of it can become work again. The <b>Momentum and Impulse</b> lesson looks at collisions, where kinetic energy often turns into thermal energy too.</p>' +
             '<div class="card"><h3>Your lesson progress</h3><div>You have answered <b>' + ok + ' of ' + n + '</b> lesson questions.' + (ok < n ? ' Use the numbered buttons above, or ‹ All topics, to go back to any step you skipped.' : '') + '</div>' +
             (LESSON_ONLY ? '' : '<div class="row-btns"><button class="btn-sm primary" data-act="goto" data-k="lab">Go to the Lab ›</button><button class="btn-sm primary" data-act="goto" data-k="quiz">Take the Quiz ›</button></div>') + '</div>';
         },
@@ -1979,7 +1982,7 @@
   // CUSTOMIZE: the buttons above a tool's chart (hidden for tools without a chart)
   function setChartTabs() {
     var ct = $('chart-tabs'), v = view();
-    var o = chartObj(v), opts = v === 'bench' ? [['fx', 'Force vs. position'], ['flow', 'Energy flow']]
+    var o = chartObj(v), opts = v === 'bench' ? (benchA1() ? [['fx', 'Force vs. position']] : [['fx', 'Force vs. position'], ['flow', 'Energy flow']])
       : v === 'track' ? (tab === 'lesson' && LS.mod === 'A' ? [['amt', 'Energy flow']] : [['amt', 'Energy flow'], ['rate', 'Energy flow (W)']]).concat(PRESETS[TO.p].launch && tab !== 'lab' ? [['spring', 'Spring force']] : [])
       : v === 'sky' ? [['flow', 'Energy flow'], ['rates', 'Rates vs. time'], ['speed', 'Speed vs. time']] : null;
     if (!o || !opts) { ct.hidden = true; return; }
