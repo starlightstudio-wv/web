@@ -72,6 +72,7 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 | Site settings (contact email, Zeffy shop link, Stripe donation links, banner) | `src/data/site.json` |
 | Uploaded images and files | `public/media/` |
 | Hand-built HTML (games, lessons, mini market) | `public/` (e.g. `public/arcade/…`, `public/learn/…`) |
+| Class resources (Jeff Groff's materials for his own students: no Starlight branding, `noindex`, never given a card or linked from any page) | `public/class/` |
 | Logos for the web (resized from the originals in the project's `graphics/` folder) | `public/brand/` |
 | Page templates | `src/pages/`, `src/components/`, `src/layouts/` |
 | Styles | `src/styles/global.css` |
@@ -116,7 +117,7 @@ npm run build    # production build into dist/
 ## Launch checklist (switching starlightstudio.cc to this site)
 
 - [ ] All WordPress content moved over (replace the interim post text marked `<!-- Interim text -->`).
-- [ ] Hand-built files copied into `public/`: `learn/physics1-semester-review.html`, `arcade/lemonade-zombies-app/`, `minimarket/`.
+- [ ] Hand-built files copied into `public/`: `arcade/lemonade-zombies-app/`, `minimarket/`.
 - [ ] A day or two before: lower the TTL on the domain's A records to 300 seconds.
 - [ ] Freeze WordPress edits and do a final content check.
 - [ ] Change `site` in `astro.config.mjs` to `https://starlightstudio.cc` and `public/CNAME` to `starlightstudio.cc`.
