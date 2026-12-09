@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { getCourses, subjectColor, gradesLabel } from '../../lib/content';
+import { getCourses, subjectColor, subjectIcon, gradesLabel } from '../../lib/content';
 
 const courses = await getCourses();
 ---
@@ -18,7 +18,7 @@ const courses = await getCourses();
         <a class={`card tile t-${subjectColor(c.data.subject)}`} href={`/courses/${c.id}/`} style="padding: 0; overflow: hidden">
           {c.data.image
             ? <img class="frame" src={c.data.image} alt="" loading="lazy" style="border-radius: 0" />
-            : <div style="aspect-ratio: 16 / 9; background: var(--wash); color: var(--muted); display: flex; align-items: center; justify-content: center"><Icon name="book" size={72} /></div>}
+            : <div style="aspect-ratio: 16 / 9; background: var(--wash); color: var(--muted); display: flex; align-items: center; justify-content: center"><Icon name={subjectIcon(c.data.subject)} size={72} /></div>}
           <div style="padding: 24px; display: flex; flex-direction: column; gap: 10px; flex: 1">
             <span><span class="chip">{c.data.subject}</span> <span class="chip">{gradesLabel(c.data.grades)}</span></span>
             <h3>{c.data.title}</h3>

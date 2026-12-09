@@ -156,7 +156,7 @@ content:
       - name: type
         type: select
         required: true
-        description: Not shown as a tag. It sets the card's picture and the default button text.
+        description: Not shown as a tag. It sets the default button text, and Games get the controller picture. Other cards get their subject's picture (Physics a pendulum, Environmental Science mountains, STEAM an art palette, anything else a book).
         options:
           values: [Lesson, Game, Tool, Course]
       - name: subject

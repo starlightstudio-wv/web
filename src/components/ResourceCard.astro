@@ -1,10 +1,11 @@
 ---
 import Icon from './Icon.astro';
-import { subjectColor, gradesLabel } from '../lib/content';
+import { subjectColor, subjectIcon, gradesLabel } from '../lib/content';
 const { resource } = Astro.props;
 const r = resource.data;
 // Type isn't shown as a tag (the collection tags say the same thing); it only picks the picture and button text.
-const icon = r.type === 'Game' ? 'game' : r.type === 'Tool' ? 'tool' : 'book';
+// Games get the controller; everything else gets its subject's icon (see subjectIcon).
+const icon = r.type === 'Game' ? 'game' : subjectIcon(r.subject);
 const label = r.buttonLabel || (r.type === 'Game' ? 'Play' : r.type === 'Course' ? 'View course' : 'Open');
 const color = subjectColor(r.subject);
 const search = [r.title, r.summary, r.subject, r.grades, r.collection ?? ''].join(' ').toLowerCase();

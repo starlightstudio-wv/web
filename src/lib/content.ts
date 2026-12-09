@@ -66,6 +66,9 @@ export const newestResources = <T extends { data: { added?: Date; title: string 
 // Each subject has a color, used on its tag and along the top of its card.
 const SUBJECT_COLORS: Record<string, string> = { physics: 'blue', steam: 'orange', strategy: 'purple', 'environmental science': 'green' };
 export const subjectColor = (subject: string) => SUBJECT_COLORS[subject.trim().toLowerCase()] ?? 'gray';
+// Each subject also has a card icon (games always get the controller). Other subjects get the book.
+const SUBJECT_ICONS: Record<string, string> = { physics: 'pendulum', 'environmental science': 'mountains', steam: 'palette' };
+export const subjectIcon = (subject: string) => SUBJECT_ICONS[subject.trim().toLowerCase()] ?? 'book';
 export const gradesLabel = (g: string) => (/^\d|^K/.test(g) ? `Grades ${g}` : g);
 
 export async function getCourses() {
