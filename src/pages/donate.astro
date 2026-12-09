@@ -1,27 +1,105 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
+
+// Stripe Payment Links, set in Pages CMS under Site settings → Donations (Stripe).
+// They're public checkout pages, not secrets. A missing link turns its button off.
+const s = site as Record<string, string | undefined>;
+const links = {
+  monthly: { '3': s.stripeMonthly3 ?? '', '5': s.stripeMonthly5 ?? '', '10': s.stripeMonthly10 ?? '' },
+  once: { '3': s.stripeOnce3 ?? '', '5': s.stripeOnce5 ?? '', '10': s.stripeOnce10 ?? '', other: s.stripeOnceOther ?? '' },
+};
+const manageUrl = s.stripeManageUrl ?? '';
 ---
-<Base title="Donate" description="Support Starlight Studio and the Shepherdstown community center.">
+<Base title="Donate" description="Keep Starlight Studio's lessons and games free, and help bring hands-on workshops to more kids.">
   <section class="page-hero">
     <div class="wrap">
-      <h1>Support Starlight Studio</h1>
-      <p class="lead">Donations fund our workshops and our effort to establish a community center near Shepherdstown, in Jefferson County, WV. It would be our home base and let us offer after-school and summer programs more often.</p>
+      <p class="eyebrow">Support Starlight Studio</p>
+      <h1>Keep learning free</h1>
+      <p class="lead">Every Starlight Studio lesson and game is free, with no ads and no logins. Supporters keep it that way, and help us bring hands-on workshops to more kids.</p>
     </div>
   </section>
+
   <section class="wrap section">
     <div class="two-col">
       <div class="main">
-        <iframe class="embed" title="Donation form" src={site.donateFormEmbedUrl} allowpaymentrequest loading="lazy"></iframe>
+        <div class="give card" id="give-box" data-links={JSON.stringify(links)}>
+          <div class="freq" role="radiogroup" aria-label="How often">
+            <button type="button" role="radio" aria-checked="true" data-freq="monthly">Monthly</button>
+            <button type="button" role="radio" aria-checked="false" data-freq="once">One time</button>
+          </div>
+
+          <p class="give-label" id="amount-label">Choose an amount</p>
+          <div class="amounts" role="radiogroup" aria-labelledby="amount-label">
+            <button type="button" role="radio" aria-checked="false" data-amt="3">$3</button>
+            <button type="button" role="radio" aria-checked="true" data-amt="5">$5</button>
+            <button type="button" role="radio" aria-checked="false" data-amt="10">$10</button>
+            <button type="button" role="radio" aria-checked="false" data-amt="other" class="other" hidden>Other</button>
+          </div>
+          <p class="amount-hint" id="give-hint">Small monthly gifts add up to new lessons.</p>
+
+          <a class="btn btn-donate give-btn" id="give-btn" href={links.monthly['5'] || undefined}>Give $5 a month</a>
+          <p class="pay-note">Apple Pay, Google Pay, or a card. It takes about 30 seconds. Secure checkout by Stripe.</p>
+
+          <div class="give-foot" id="give-foot">
+            <span>Cancel or change your gift anytime.</span>
+            {manageUrl && <a href={manageUrl}>Manage your monthly gift →</a>}
+          </div>
+        </div>
       </div>
+
       <aside class="side">
-        <div class="card">
-          <h2 style="font-size: 22px; margin-bottom: 10px">About giving</h2>
-          <p style="margin: 0 0 12px; color: var(--muted); font-size: 15px">Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) non-profit.</p>
-          <p style="margin: 0 0 12px; color: var(--muted); font-size: 15px">Donations are processed by Zeffy, which is free for nonprofits. Zeffy suggests a tip at checkout. It's optional and can be set to $0.</p>
-          <a href={site.shopUrl}>Prefer to shop? Visit our shop →</a>
+        <div class="card where">
+          <h2>Where your gift goes</h2>
+          <ul>
+            <li><span class="dot d-blue"></span><div><strong>Free lessons and games</strong><span>New lessons, labs, and games for classrooms and families, free for everyone.</span></div></li>
+            <li><span class="dot d-orange"></span><div><strong>Workshops in local schools</strong><span>Hands-on STEAM sessions led by licensed teachers.</span></div></li>
+            <li><span class="dot d-green"></span><div><strong>A home in Shepherdstown</strong><span>A permanent community center for after-school and summer programs.</span></div></li>
+          </ul>
+        </div>
+        <div class="card trust">
+          <p>Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit. Gifts are tax-deductible, and a receipt is emailed to you right away.</p>
         </div>
       </aside>
     </div>
   </section>
+
+  <section class="wrap section" style="padding-top: 0">
+    <h2 class="faq-title">Questions</h2>
+    <div class="faq">
+      <details><summary>Will the lessons and games stay free?</summary><p>Yes. Everything we publish stays free to use, share, and adapt under our <a href="/using-our-materials/">Creative Commons license</a>. Support is never required.</p></details>
+      <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link.</> : 'Use the link in your receipt email.'} Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</p></details>
+      <details><summary>Is my gift tax-deductible?</summary><p>Yes. Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit. Your receipt is your record for taxes.</p></details>
+      <details><summary>Can my school, business, or group give?</summary><p>Yes. {site.contactEmail ? <><a href={`mailto:${site.contactEmail}`}>Email us</a>, and</> : 'Get in touch, and'} we'll send an invoice or set up a gift that fits your group.</p></details>
+      <details><summary>Are there other ways to support us?</summary><p>You can <a href={site.shopUrl}>visit our shop</a>, sign your kids up for a <a href="/workshops/">workshop</a>, or share our free lessons and games with a teacher or parent you know.</p></details>
+    </div>
+  </section>
 </Base>
+
+<script>
+  // Monthly or one time, and an amount: the big button follows the choice and opens that Stripe link.
+  const box = document.getElementById('give-box')!;
+  const links = JSON.parse(box.dataset.links!) as Record<string, Record<string, string>>;
+  const btn = document.getElementById('give-btn') as HTMLAnchorElement;
+  const hint = document.getElementById('give-hint')!;
+  const foot = document.getElementById('give-foot')!;
+  const other = box.querySelector<HTMLElement>('.other')!;
+  const state = { freq: 'monthly', amt: '5' };
+
+  function render() {
+    const monthly = state.freq === 'monthly';
+    if (monthly && state.amt === 'other') state.amt = '5';
+    other.hidden = monthly;
+    box.querySelectorAll<HTMLElement>('[data-freq]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.freq === state.freq)));
+    box.querySelectorAll<HTMLElement>('[data-amt]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.amt === state.amt)));
+    const url = links[state.freq][state.amt];
+    if (url) { btn.href = url; btn.removeAttribute('aria-disabled'); } else { btn.removeAttribute('href'); btn.setAttribute('aria-disabled', 'true'); }
+    btn.textContent = state.amt === 'other' ? 'Choose your amount' : `Give $${state.amt}${monthly ? ' a month' : ''}`;
+    hint.textContent = monthly ? 'Small monthly gifts add up to new lessons.' : state.amt === 'other' ? "You'll enter your amount on the next screen." : 'Every gift helps.';
+    foot.hidden = !monthly;
+  }
+
+  box.querySelectorAll<HTMLElement>('[data-freq]').forEach((b) => b.addEventListener('click', () => { state.freq = b.dataset.freq!; render(); }));
+  box.querySelectorAll<HTMLElement>('[data-amt]').forEach((b) => b.addEventListener('click', () => { state.amt = b.dataset.amt!; render(); }));
+  render();
+</script>

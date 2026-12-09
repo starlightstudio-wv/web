@@ -24,5 +24,6 @@ export default defineConfig({
     '/index.php/starlight-rtk-base-station': '/projects/rtk-base-station/',
     '/index.php/about': '/about/',
     '/index.php/donate': '/donate/',
+    '/support': '/donate/',
   },
 });

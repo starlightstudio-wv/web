@@ -68,7 +68,7 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 | Resources & games | `src/content/resources/` |
 | Projects | `src/content/projects/` |
 | About page | `src/pages/about.md` |
-| Site settings (contact email, Zeffy links, banner) | `src/data/site.json` |
+| Site settings (contact email, Zeffy shop link, Stripe donation links, banner) | `src/data/site.json` |
 | Uploaded images and files | `public/media/` |
 | Hand-built HTML (games, lessons, mini market) | `public/` (e.g. `public/arcade/…`, `public/learn/…`) |
 | Logos for the web (resized from the originals in the project's `graphics/` folder) | `public/brand/` |

@@ -286,3 +286,39 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .site-footer .wrap { padding-block: 36px 48px; display: flex; flex-wrap: wrap; gap: 32px; justify-content: space-between; font-size: 14px; color: var(--muted); }
 .site-footer .col { display: flex; flex-direction: column; gap: 4px; }
 .site-footer strong { color: var(--ink); }
+
+/* Donate page (Stripe gift box) */
+.give { padding: 32px; max-width: 560px; border-radius: 20px; position: relative; overflow: hidden; }
+.give::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; background: var(--rainbow); }
+.freq { display: grid; grid-template-columns: 1fr 1fr; background: var(--wash); border-radius: 999px; padding: 4px; margin-bottom: 24px; }
+.freq button { min-height: 48px; border: 0; border-radius: 999px; background: none; font: 700 16px var(--font); color: var(--muted); cursor: pointer; }
+.freq button[aria-checked='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(17,17,20,.12); }
+.give-label { font-weight: 700; color: var(--ink); margin: 0 0 10px; }
+.amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.amounts:has(.other:not([hidden])) { grid-template-columns: repeat(4, 1fr); }
+.amounts button { min-height: 64px; border: 1.5px solid var(--line-2); border-radius: 14px; background: #fff; font: 800 22px var(--font); color: var(--ink); cursor: pointer; }
+.amounts button.other { font-size: 16px; }
+.amounts button[aria-checked='true'] { border: 2.5px solid var(--ink); background: var(--wash); }
+.amount-hint { font-size: 14px; color: var(--muted); margin: 10px 0 20px; min-height: 1.4em; }
+.give-btn { width: 100%; min-height: 56px; font-size: 18px; }
+.pay-note { font-size: 14px; color: var(--muted); text-align: center; margin: 12px 0 0; }
+.give-foot { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+.give-foot a { font-weight: 700; }
+.side .card { padding: 24px; margin-bottom: 16px; border-radius: 16px; }
+.where h2 { font-size: 20px; margin-bottom: 14px; }
+.where ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.where li { display: flex; gap: 12px; align-items: flex-start; }
+.where strong { display: block; color: var(--ink); }
+.where li span:not(.dot) { font-size: 14px; color: var(--muted); }
+.dot { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; }
+.d-blue { background: var(--blue); } .d-orange { background: var(--orange); } .d-green { background: var(--green); }
+.trust { background: var(--wash); border: 0; }
+.trust p { margin: 0; font-size: 14px; color: var(--muted); }
+.faq-title { font-size: var(--h-section, 26px); margin-bottom: 16px; }
+.faq { max-width: 760px; display: flex; flex-direction: column; gap: 10px; }
+.faq details { border: 1px solid var(--line); border-radius: 14px; padding: 0 20px; background: #fff; }
+.faq summary { min-height: 56px; display: flex; align-items: center; font-weight: 700; color: var(--ink); cursor: pointer; }
+.faq details p { margin: 0 0 18px; color: var(--muted); }
+@media (max-width: 640px) { .give { padding: 22px; } }
+.give-btn[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
+.thanks { max-width: 640px; }

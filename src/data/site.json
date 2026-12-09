@@ -3,8 +3,15 @@
   "intro": "Hands-on STEAM workshops in local schools, free learning resources and games, and community science projects.",
   "location": "Eastern Panhandle, West Virginia",
   "shopUrl": "https://www.zeffy.com/en-US/ticketing/starlight-studio-shop",
-  "donateFormEmbedUrl": "https://www.zeffy.com/embed/donation-form/starlight-studio-shepherdstown-community-center",
   "facebook": "https://www.facebook.com/starlightstudio.cc",
   "instagram": "https://www.instagram.com/starlightstudio.cc/",
-  "name": "starlight studio"
+  "name": "starlight studio",
+  "stripeMonthly3": "",
+  "stripeMonthly5": "",
+  "stripeMonthly10": "",
+  "stripeOnce3": "",
+  "stripeOnce5": "",
+  "stripeOnce10": "",
+  "stripeOnceOther": "",
+  "stripeManageUrl": ""
 }

@@ -323,10 +323,34 @@ content:
         type: string
       - name: shopUrl
         label: Shop link (Zeffy)
+        description: Zeffy is for shop sales and workshop registration. Donations go through Stripe (below).
         type: string
-      - name: donateFormEmbedUrl
-        label: Donation form embed link (Zeffy)
+      - name: stripeMonthly3
+        label: 'Donations (Stripe): monthly $3 link'
         type: string
+        description: Stripe Payment Links for the Donate page (https://buy.stripe.com/...). A button with no link is turned off.
+      - name: stripeMonthly5
+        label: 'Donations (Stripe): monthly $5 link'
+        type: string
+      - name: stripeMonthly10
+        label: 'Donations (Stripe): monthly $10 link'
+        type: string
+      - name: stripeOnce3
+        label: 'Donations (Stripe): one-time $3 link'
+        type: string
+      - name: stripeOnce5
+        label: 'Donations (Stripe): one-time $5 link'
+        type: string
+      - name: stripeOnce10
+        label: 'Donations (Stripe): one-time $10 link'
+        type: string
+      - name: stripeOnceOther
+        label: 'Donations (Stripe): one-time, donor chooses amount'
+        type: string
+      - name: stripeManageUrl
+        label: 'Donations (Stripe): manage monthly gift link'
+        type: string
+        description: The Stripe customer portal login link (https://billing.stripe.com/p/login/...).
       - name: newsletterUrl
         label: Newsletter signup link
         type: string
