@@ -158,11 +158,11 @@ content:
         required: true
         description: Not shown as a tag. It sets the card's picture and the default button text.
         options:
-          values: [Lesson, Game, Tool]
+          values: [Lesson, Game, Tool, Course]
       - name: subject
         type: string
         required: true
-        description: 'For example: Physics, STEAM, or Strategy (for games). Use the same spelling each time so filters group them. Physics cards are blue, STEAM cards are orange, and Strategy cards are purple; other subjects are gray.'
+        description: 'For example: Physics, STEAM, or Strategy (for games). Use the same spelling each time so filters group them. Physics cards are blue, STEAM cards are orange, Strategy cards are purple, and Environmental Science cards are green; other subjects are gray.'
       - name: grades
         label: Grade level
         type: select
@@ -176,7 +176,7 @@ content:
         label: Link
         type: string
         required: true
-        description: Where the Open / Play button goes. A page on this site (like /learn/my-file.html) or a full web address.
+        description: Where the Open / Play button goes. A page on this site (like /learn/my-file.html, or /courses/my-course/ for a Course) or a full web address.
       - name: buttonLabel
         label: Button text
         type: string
@@ -218,6 +218,76 @@ content:
       - name: draft
         type: boolean
         default: false
+
+  - name: courses
+    label: Courses
+    type: collection
+    path: src/content/courses
+    filename: '{primary}.md'
+    create:
+      label: New course
+    view:
+      fields: [title, subject, grades, draft]
+      primary: title
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: subject
+        type: string
+        required: true
+        description: Use the same spelling as the Resources cards, e.g. Physics or Environmental Science.
+      - name: grades
+        label: Grade level
+        type: select
+        required: true
+        options:
+          values: [K–5, 6–8, 9–12, College, All ages]
+      - name: summary
+        type: text
+        required: true
+        description: One sentence, shown on the Courses page and at the top of the course page.
+      - name: image
+        type: image
+        description: "Best: a landscape picture, 16:9, JPG under 500 KB."
+      - name: imageCredit
+        label: Picture credit
+        type: string
+        description: 'For example: Map: U.S. Geological Survey (public domain).'
+      - name: creator
+        type: string
+        description: Who made the course, e.g. Jeff Groff.
+      - name: license
+        type: select
+        default: CC BY-NC-SA 4.0
+        options:
+          values: [CC BY-NC-SA 4.0, All rights reserved]
+      - name: order
+        type: number
+        default: 10
+        description: Lower numbers are listed first on the Courses page.
+      - name: lessons
+        type: object
+        list: true
+        description: The lessons, in the order students should take them. Drag to reorder.
+        fields:
+          - name: title
+            type: string
+            required: true
+          - name: summary
+            type: string
+            description: A short line about what the lesson covers.
+          - name: url
+            label: Link
+            type: string
+            required: true
+            description: 'For example: /learn/gis/coordinates-lesson.html'
+      - name: draft
+        type: boolean
+        default: false
+      - name: body
+        label: Introduction
+        type: rich-text
 
   - name: projects
     label: Projects

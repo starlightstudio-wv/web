@@ -67,6 +67,7 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 | Workshops | `src/content/workshops/` |
 | Resources & games | `src/content/resources/` |
 | Projects | `src/content/projects/` |
+| Courses (ordered lesson lists, at `/courses/<file name>/`) | `src/content/courses/` |
 | About page | `src/pages/about.md` |
 | Site settings (contact email, Zeffy shop link, Stripe donation links, banner) | `src/data/site.json` |
 | Uploaded images and files | `public/media/` |
@@ -80,6 +81,10 @@ Square and tall images (book covers, posters, flyers) are fine. They'll look bes
 ## Starlight Studio Arcade and Starlight Studio Learn
 
 Resources can belong to a **Collection**: *Starlight Studio Arcade* for games, or *Starlight Studio Learn* for lessons and other learning activities. A resource in a collection gets that collection's tag in the catalog (black with rainbow squares for Arcade, outlined with rainbow dots for Learn) and appears in the catalog's *Collection* filter. It's also listed in that collection's section on the homepage: dark with the white Arcade logo, and light with the color Learn logo. Leave Collection empty for resources that aren't published under either brand.
+
+## Courses
+
+A **course** is a set of lessons meant to be taken in order, like the GIS course at `/courses/gis/`. Each course is one file in `src/content/courses/` (the *Courses* form in Pages CMS), with its lessons listed in order and an introduction. The `/courses/` page lists every course. To show a course in Resources too, add a resource card with type *Course* that links to its page. The lesson files themselves go in a folder under `public/learn/`, such as `public/learn/gis/`, and don't get their own resource cards.
 
 ## Community Seismograph
 

@@ -54,7 +54,7 @@ const resources = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/resources' }),
   schema: z.object({
     title: z.string(),
-    type: z.enum(['Lesson', 'Game', 'Tool']),
+    type: z.enum(['Lesson', 'Game', 'Tool', 'Course']),
     subject: z.string(),
     grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
     summary: z.string(),
@@ -95,4 +95,23 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { news, workshops, resources, projects };
+// A course: an ordered list of lessons with its own page at /courses/<file name>/.
+// The intro is the Markdown body. List it in Resources with a card of type Course.
+const courses = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/courses' }),
+  schema: z.object({
+    title: z.string(),
+    subject: z.string(),
+    grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
+    summary: z.string(),
+    image: z.string().optional(),
+    imageCredit: z.string().optional(),
+    creator: z.string().optional(),
+    license: z.enum(['CC BY-NC-SA 4.0', 'All rights reserved']).default('CC BY-NC-SA 4.0'),
+    order: z.number().default(10),
+    lessons: z.array(z.object({ title: z.string(), summary: z.string().optional(), url: z.string() })).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { news, workshops, resources, projects, courses };

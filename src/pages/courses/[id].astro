@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { gradesLabel } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const all = await getCollection('courses', ({ data }) => !data.draft);
+  return all.map((c) => ({ params: { id: c.id }, props: { c } }));
+}
+const { c } = Astro.props;
+const { Content } = await render(c);
+const d = c.data;
+---
+<Base title={d.title} description={d.summary} image={d.image}>
+  <article class="wrap section">
+    <a class="back" href="/courses/">← All courses</a>
+    <header class="article-head">
+      <p class="meta"><span class="chip">{d.subject}</span> <span class="chip">{gradesLabel(d.grades)}</span> <span class="chip">{d.lessons.length} lessons</span></p>
+      <h1 class="page-title">{d.title}</h1>
+      <p class="lead" style="margin: 0">{d.summary}</p>
+    </header>
+    {d.image && <img class="article-hero" src={d.image} alt="" />}
+    {d.imageCredit && <p style="margin: 8px 0 0; font-size: 13px; color: var(--subtle)">{d.imageCredit}</p>}
+    <div class="prose" style="margin-top: 24px"><Content /></div>
+    <section style="margin: 32px 0 0; max-width: 720px">
+      <h2 class="section-title">Lessons</h2>
+      <ol class="learn-list">
+        {d.lessons.map((l, i) => (
+          <li><a href={l.url}><span><b>{i + 1}. {l.title}</b>{l.summary && <small>{l.summary}</small>}</span><span aria-hidden="true">→</span></a></li>
+        ))}
+      </ol>
+    </section>
+    <p style="margin-top: 32px; font-size: 13px; color: var(--subtle)">{d.creator && <>By {d.creator} · </>}{d.license === 'CC BY-NC-SA 4.0' ? <a href="/using-our-materials/">CC BY-NC-SA 4.0</a> : d.license}</p>
+  </article>
+</Base>
