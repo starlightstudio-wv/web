@@ -111,7 +111,7 @@
      leaving a bar at the bottom, but still paints ordinary page content there. So in the app the page and its layers are plain
      (absolute) boxes the size of the real screen instead of fixed ones. */
   html.ios-app, html.ios-app body { position: static; inset: auto; width: var(--app-w, 100%); height: var(--app-h, 100%); overflow: hidden; background: #0d1a12; }
-  html.ios-app .app, html.ios-app .title, html.ios-app .modal, html.ios-app .splash { position: absolute; inset: auto; top: 0; left: 0; width: var(--app-w, 100%); height: var(--app-h, 100%); }
+  html.ios-app .app, html.ios-app .title, html.ios-app .modal, html.ios-app .splash, html.ios-app .ssg { position: absolute; inset: auto; top: 0; left: 0; width: var(--app-w, 100%); height: var(--app-h, 100%); }
 
   .app { position: fixed; inset: 0; }
 
@@ -643,6 +643,110 @@
 <div class="modal" id="modal" hidden>
   <div class="dialog" id="dialog"></div>
 </div>
+
+<!-- ==================== SUPPORT STARLIGHT STUDIO (shared block, v1, 2026-12-09) ====================
+     The same block is in the Learn and Arcade starter templates. Copy it whole, between these two marker lines.
+     CUSTOMIZE only the SS_SUPPORT settings at the top of the script. See the kit README, "Support link".
+     Adults: SSSupport.link() opens a panel with a direct link; SSSupport.card() is a one-time "finished" card.
+     Kids: SSSupport.link() is a "For grown-ups" button; its panel opens the website only after a 2-second
+     press and hold, and SSSupport.card() always returns ''. Nothing here ever asks a child for money. -->
+<style>
+  .ssg-link { display: inline-flex; align-self: flex-start; width: auto; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; margin-top: 10px; border: 1.5px solid var(--border, #d0d4e0); border-radius: 999px; background: transparent; color: var(--text-mid, #4a5068); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
+  .ssg-link:hover { background: var(--readout-bg, #f0f2f7); }
+  .ssg-card { margin: 14px 0; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--border, #d0d4e0); background: var(--surface, #fff); color: var(--text-mid, #4a5068); font-size: 15px; line-height: 1.5; }
+  .ssg-card b { color: var(--text, #1e2235); }
+  .ssg-card .ssg-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .ssg-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #fbd313; color: #111114; font-family: inherit; font-weight: 800; font-size: 15px; line-height: 1; text-decoration: none; cursor: pointer; }
+  .ssg-go:hover { background: #f2c600; }
+  .ssg-no { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--text-muted, #7c829e); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
+  .ssg { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7,10,31,0.72); }
+  .ssg-box { position: relative; width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: 26px 22px 22px; border-radius: 18px; background: var(--surface, #fff); color: var(--text-mid, #4a5068); font-size: 16px; line-height: 1.55; box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .ssg-box h2 { margin: 0 44px 10px 0; font-size: 22px; line-height: 1.25; color: var(--text, #1e2235); }
+  .ssg-box p { margin: 0 0 12px; }
+  .ssg-box .ssg-go, .ssg-hold { width: 100%; min-height: 56px; font-size: 17px; }
+  .ssg-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--readout-bg, #f0f2f7); color: var(--text, #1e2235); font-size: 26px; line-height: 1; cursor: pointer; }
+  .ssg-hold { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: #fbd313; color: #111114; font-family: inherit; font-weight: 800; font-size: 17px; line-height: 1.2; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .ssg-hold i { position: absolute; inset: 0; background: rgba(17,17,20,0.16); transform: scaleX(0); transform-origin: left; }
+  .ssg-hold.on i { transform: scaleX(1); transition: transform 2s linear; }
+  .ssg-hold span { position: relative; }
+  .ssg-small { margin: 10px 0 0 !important; font-size: 13px; color: var(--text-muted, #7c829e); text-align: center; }
+</style>
+<script>
+  // CUSTOMIZE: who the lesson or game is for, its short id, and (kids only) a sentence about it for the grown-up.
+  var SS_SUPPORT = {
+    audience: 'kids',    // 'adult' (college and adult learners) or 'kids' (Arcade games and children's lessons)
+    from: 'lemonade-zombies',   // short id, lowercase with dashes; added to the link as ?from= so the site can tell where gifts start
+    about: 'Lemonade and Zombies is a strategy game: kids sell lemonade by day and plan defenses by night, practicing budgeting, planning, and thinking ahead.'  // kids only: e.g. 'This lesson teaches how light, eyes, and brains make color. It is made for grades 3 to 5.'
+  };
+  (function () {
+    var C = SS_SUPPORT, KIDS = C.audience === 'kids';
+    var URL = 'https://starlightstudio.cc/donate/?from=' + encodeURIComponent(C.from || 'unknown');
+    var KEY = 'ssSupport.' + (C.from || 'unknown') + '.closed';
+    var box = null, lastFocus = null, timer = 0;
+    function closed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+    function link() {
+      return '<button type="button" class="ssg-link" data-ssg="open">' + (KIDS ? '👪 For grown-ups' : '♥ Support free lessons') + '</button>';
+    }
+    function card() {
+      if (KIDS || closed()) return '';
+      return '<div class="ssg-card" data-ssg-card><b>Glad you made it this far.</b> This lesson is free, with no ads and no logins, because people like you support Starlight Studio, a nonprofit.' +
+        '<div class="ssg-row"><a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support free lessons ›</a>' +
+        '<button type="button" class="ssg-no" data-ssg="dismiss">No thanks</button></div></div>';
+    }
+    function panel() {
+      if (KIDS) return '<h2>For grown-ups</h2>' + (C.about ? '<p>' + C.about + '</p>' : '') +
+        '<p>Starlight Studio is a nonprofit. Our lessons and games are free, with no ads and no logins, because people like you support them.</p>' +
+        '<div id="ssg-gate"><button type="button" class="ssg-hold" id="ssg-hold"><i></i><span>Press and hold to visit our website</span></button>' +
+        '<p class="ssg-small">This keeps young players from leaving by accident.</p></div>';
+      return '<h2>Support free lessons</h2>' +
+        '<p>Starlight Studio is a 501(c)(3) nonprofit. This lesson is free, with no ads and no logins, because people like you support it. A small monthly gift helps us make more.</p>' +
+        '<a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
+        '<p class="ssg-small">Opens starlightstudio.cc in a new tab. Gifts are tax-deductible.</p>';
+    }
+    function open() {
+      if (box) return;
+      lastFocus = document.activeElement;
+      box = document.createElement('div');
+      box.className = 'ssg'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      box.innerHTML = '<div class="ssg-box"><button type="button" class="ssg-x" data-ssg="close" aria-label="Close">×</button>' + panel() + '</div>';
+      document.body.appendChild(box);
+      var h = box.querySelector('#ssg-hold'); if (h) gate(h);
+      box.querySelector('.ssg-x').focus();
+    }
+    function close() {
+      if (!box) return; clearTimeout(timer); box.remove(); box = null;
+      if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+    }
+    // Press and hold for 2 s. Then the button becomes a real link: a browser opens new tabs only from a tap on a link.
+    function gate(btn) {
+      function start(e) { if (e && e.preventDefault) e.preventDefault(); btn.classList.add('on'); timer = setTimeout(done, 2000); }
+      function stop() { clearTimeout(timer); btn.classList.remove('on'); }
+      function done() {
+        var g = box && box.querySelector('#ssg-gate'); if (!g) return;
+        g.innerHTML = '<a class="ssg-go" id="ssg-open" href="' + URL + '" target="_blank" rel="noopener">Open starlightstudio.cc ›</a>' +
+          '<p class="ssg-small">Opens in a new tab, so your place here is kept.</p>';
+        box.querySelector('#ssg-open').focus();
+      }
+      btn.addEventListener('pointerdown', start);
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { btn.addEventListener(t, stop); });
+      btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); });
+      btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') stop(); });
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-ssg]');
+      if (box && e.target === box) { close(); return; }
+      if (!t) return;
+      var a = t.getAttribute('data-ssg');
+      if (a === 'open') open();
+      else if (a === 'close') close();
+      else if (a === 'dismiss') { try { localStorage.setItem(KEY, '1'); } catch (er) {} var c = t.closest('[data-ssg-card]'); if (c) c.remove(); }
+    });
+    document.addEventListener('keydown', function (e) { if (box && e.key === 'Escape') close(); }, true);
+    window.SSSupport = { link: link, card: card, open: open };
+  })();
+</script>
+<!-- ==================== END SUPPORT STARLIGHT STUDIO ==================== -->
 
 <script>
 (function () {
@@ -5310,7 +5414,8 @@
       '<button class="btn-sm" id="tm-bad">🏅 Badges · ' + Object.keys(META.badges).length + '/' + BADGES.length + '</button>' +
       '<button class="btn-sm" id="tm-sta">📊 Career stats</button>' +
       '<button class="btn-sm" id="tm-snd">' + (META.mute ? '🔇 Sound: off' : '🔊 Sound: on') + '</button>' +
-      '<button class="btn-sm" id="tm-mus">' + (META.music === false ? '🎵 Music: off' : '🎵 Music: on') + '</button></div>' +
+      '<button class="btn-sm" id="tm-mus">' + (META.music === false ? '🎵 Music: off' : '🎵 Music: on') + '</button>' +
+      '<button class="btn-sm" data-ssg="open">👪 For grown-ups</button></div>' +
       '<p class="t-about">Lemonade &amp; Zombies is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p>' +
       '<div class="actions"><button class="btn-run" id="tm-back">Back</button></div>';
     modal(h, function () {
