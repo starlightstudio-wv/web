@@ -1436,12 +1436,13 @@ var KZB = (function () {
 
   // ----- sound: one tiny click; the AudioContext starts on the first tap (browsers require that) -----
   var AC = null;
-  function ensureAudio() { if (!AC && !META.mute) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); }
+  function ensureAudio() { if (!AC && (!META.mute || META.music)) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); musicSync(); }
   function sfx(kind) {
     if (META.mute) return; ensureAudio(); if (!AC) return;
     var SEQ = { click: [[520, 0.05]], pop: [[700, 0.06], [940, 0.08]], draw: [[380, 0.06], [470, 0.07]], discard: [[330, 0.08]], play: [[600, 0.07], [800, 0.1]],
       break: [[240, 0.11, 'sawtooth'], [170, 0.16, 'sawtooth']], steal: [[520, 0.08], [430, 0.08], [350, 0.12]], karma: [[660, 0.09], [880, 0.09], [1320, 0.24]],
       stolen: [[330, 0.1], [262, 0.1], [196, 0.2]], win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]], turn: [[880, 0.06], [1175, 0.1]], bad: [[180, 0.14, 'square']] };
+    if (BIG[kind]) musicDuck();   // the music steps back so the big moments stand out
     var seq = SEQ[kind] || SEQ.click, t = AC.currentTime;
     seq.forEach(function (n) {
       var o = AC.createOscillator(), g = AC.createGain();
@@ -1451,7 +1452,121 @@ var KZB = (function () {
       t += n[1] * 0.85;
     });
   }
+  var BIG = { break: 1, steal: 1, karma: 1, stolen: 1, win: 1 };
 
+  // ----- the two sound switches (title Menu and game Menu) -----
+  function soundButtons(pre) {
+    return '<button class="btn-sm" id="' + pre + '-snd">' + (META.mute ? '🔇 Sound effects: off' : '🔊 Sound effects: on') + '</button>' +
+      '<button class="btn-sm" id="' + pre + '-mus">' + (META.music ? '🎵 Music: on' : '🔕 Music: off') + '</button>';
+  }
+  function bindSoundButtons(pre, redraw) {
+    $(pre + '-snd').onclick = function () { META.mute = !META.mute; saveMeta(); ensureAudio(); sfx('click'); redraw(); };
+    $(pre + '-mus').onclick = function () { META.music = !META.music; saveMeta(); ensureAudio(); musicSync(); redraw(); };
+  }
+
+  // =====================================================================
+  //  Music: a gentle waltz in 3/4 made in code (no audio files). Three chords keep cycling,
+  //  D → B minor → G, two bars each. The melody wanders the D major pentatonic scale, so no
+  //  note ever clashes, and it is picked fresh every bar, so the loop never repeats exactly.
+  //  The title and home screens get a slower, sparser version; the table gets the full waltz,
+  //  which gets a little busier when someone is close to going out.
+  // =====================================================================
+  var MU = { on: false, bus: null, live: [], timer: null, next: 0, slot: 0, bar: 0, mel: 4, hold: 0, inv: [0, 0, 0] };
+  var MU_CH = [[50, [62, 66, 69]], [47, [62, 66, 71]], [43, [62, 67, 71]]];   // [bass root, chord tones] for D, Bm, G
+  var MU_SC = [57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81, 83];   // D major pentatonic, A3 to B5
+  function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function muLevel() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 0.38 : 0.5; }   // quieter on phones
+  function muMode() {
+    if ($('title') && !$('title').hidden) return 'calm';
+    return U.view === 'table' && S ? 'table' : 'calm';
+  }
+  function muHeat() {   // 0 = early, 1 = someone is about to go out
+    if (!S || !S.hands || U.view !== 'table') return 0;
+    var n = Math.min.apply(null, S.hands.map(function (h) { return h.length; }));
+    return n <= 2 ? 1 : n <= 4 ? 0.5 : 0;
+  }
+  function muKeep(n) { MU.live.push(n); n.onended = function () { var i = MU.live.indexOf(n); if (i >= 0) MU.live.splice(i, 1); }; }   // so Music: off can silence every note at once
+  function muVoice(m, t, dur, type, vol, opt) {   // one note: a pluck (fast fade) or a pad (slow swell)
+    if (!MU.bus) return;
+    var o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = type; o.frequency.value = mf(m); if (opt && opt.det) o.detune.value = opt.det;
+    f.type = 'lowpass'; f.frequency.value = (opt && opt.cut) || 2400;
+    if (opt && opt.pad) {
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.5, dur * 0.3));
+      g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    } else {
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    }
+    o.connect(f); f.connect(g); g.connect(MU.bus); o.start(t); o.stop(t + dur + 0.05); muKeep(o);
+  }
+  function muStep() {   // schedule one eighth note: 6 per bar, 6 bars per cycle of three chords
+    var mode = muMode(), heat = mode === 'table' ? muHeat() : 0;
+    var beat = 60 / (mode === 'table' ? 92 + 8 * heat : 76), e = beat / 2, t = MU.next;
+    var ci = Math.floor(MU.bar / 2), ch = MU_CH[ci], s = MU.slot;
+    if (s === 0 && MU.bar % 2 === 0) {   // chord change: a soft pad held for two bars, in a fresh voicing
+      var inv = Math.floor(Math.random() * 3);
+      ch[1].forEach(function (m, i) { var mm = i < inv ? m + 12 : m; muVoice(mm - 12, t, beat * 6 + 0.3, 'triangle', 0.028, { pad: 1, cut: 900, det: (Math.random() - 0.5) * 8 }); });
+    }
+    if (s === 0) muVoice(ch[0], t, beat * 1.6, 'triangle', 0.11, { cut: 700 });   // "oom"
+    if (mode === 'table' && (s === 2 || s === 4)) ch[1].forEach(function (m) { muVoice(m, t, beat * 0.5, 'sine', 0.018); });   // "pah-pah"
+    if (mode === 'table' && heat > 0.4 && s % 2 === 1) muShaker(t, 0.012 * heat);
+    // melody: likelier on the beat; the bar's first note lands on a chord tone
+    var pr = mode === 'table' ? [0.9, 0.12 + 0.3 * heat, 0.55, 0.12 + 0.3 * heat, 0.55, 0.2 + 0.25 * heat] : [0.7, 0, 0.3, 0, 0.25, 0.05];
+    var phraseEnd = MU.bar === 5 && s > 0;   // the last bar of each cycle breathes
+    if (!phraseEnd && Math.random() < pr[s]) {
+      var step = [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)];
+      MU.mel = Math.max(1, Math.min(MU_SC.length - 2, MU.mel + step));
+      if (s === 0) { while (ch[1].indexOf(MU_SC[MU.mel] % 12 + 60) < 0 && ch[1].indexOf(MU_SC[MU.mel] % 12 + 72) < 0 && MU.mel > 1) MU.mel--; }
+      var long = MU.bar === 5 && s === 0;
+      muVoice(MU_SC[MU.mel], t, long ? beat * 3 : beat * (mode === 'table' ? 0.9 : 1.4), 'triangle', 0.07, { cut: 3200 });
+    }
+    MU.next += e;
+    if (++MU.slot === 6) { MU.slot = 0; MU.bar = (MU.bar + 1) % 6; }
+  }
+  var MU_NOISE = null;
+  function muShaker(t, vol) {
+    if (!MU_NOISE) { MU_NOISE = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.06), AC.sampleRate); var d = MU_NOISE.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    n.buffer = MU_NOISE; f.type = 'highpass'; f.frequency.value = 6000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
+    n.connect(f); f.connect(g); g.connect(MU.bus); n.start(t); muKeep(n);
+  }
+  function muTick() {
+    if (!AC || !MU.on || !MU.bus) return;
+    if (MU.next < AC.currentTime) MU.next = AC.currentTime + 0.05;   // after a stall, pick up from now
+    if (MU.next < MU.hold) { MU.next = MU.hold; MU.slot = 0; MU.bar = 0; }   // after the end-of-game tune
+    while (MU.next < AC.currentTime + 0.3) muStep();
+  }
+  function musicSync() {   // start or stop the music to match the switch and whether the page is showing
+    var want = !!(AC && META.music && !document.hidden && AC.state !== 'closed');
+    if (want && !MU.on) {
+      MU.on = true; MU.bus = AC.createGain(); MU.bus.connect(AC.destination);
+      MU.bus.gain.setValueAtTime(0, AC.currentTime); MU.bus.gain.linearRampToValueAtTime(muLevel(), AC.currentTime + 1.5);
+      MU.next = AC.currentTime + 0.15; MU.slot = 0; MU.bar = 0; MU.hold = 0;
+      clearInterval(MU.timer); MU.timer = setInterval(muTick, 60); muTick();
+    } else if (!want && (MU.on || MU.bus)) {   // stop every note now: fade the bus, stop each sound, then unplug it
+      MU.on = false; clearInterval(MU.timer); MU.timer = null;
+      var b = MU.bus, live = MU.live; MU.bus = null; MU.live = [];
+      var now = AC ? AC.currentTime : 0;
+      try { b.gain.cancelScheduledValues(now); b.gain.setValueAtTime(b.gain.value, now); b.gain.linearRampToValueAtTime(0, now + 0.12); } catch (e) { /* unplugged below */ }
+      live.forEach(function (n) { try { n.onended = null; n.stop(now + 0.15); } catch (e) { /* already stopped */ } });
+      setTimeout(function () { try { b.disconnect(); } catch (e) { /* gone */ } }, 200);
+    }
+  }
+  function musicDuck() {   // softer for a moment, then back
+    if (!MU.on || !MU.bus) return;
+    var g = MU.bus.gain, t = AC.currentTime, lv = muLevel();
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(lv * 0.3, t + 0.06); g.setValueAtTime(lv * 0.3, t + 0.9); g.linearRampToValueAtTime(lv, t + 1.8);
+  }
+  function musicFinale() {   // a short tune in 3/4 at the end of a game, then the waltz starts over
+    if (!MU.on || !MU.bus) return;
+    var beat = 60 / 88, t = Math.max(MU.next, AC.currentTime + 0.1) + 0.8;
+    [[62, 1], [66, 1], [69, 1], [74, 2], [71, 1], [69, 1], [71, 1], [78, 1], [74, 3]].forEach(function (n) { muVoice(n[0], t, beat * n[1] + 0.3, 'triangle', 0.085, { cut: 3400 }); t += beat * n[1]; });
+    [50, 62, 66, 69].forEach(function (m) { muVoice(m, t - beat * 3, beat * 4, 'triangle', m < 60 ? 0.09 : 0.03, { pad: m >= 60, cut: 1000 }); });
+    MU.hold = t + beat;
+  }
+  document.addEventListener('visibilitychange', function () { musicSync(); });
+  ['pointerdown', 'click'].forEach(function (k) { document.addEventListener(k, function () { if (!AC || AC.state === 'suspended') ensureAudio(); }, true); });   // browsers let sound start only from a tap
   // ----- dialogs -----
   function modal(html, bind) { $('dialog').innerHTML = html; $('modal').hidden = false; $('dialog').scrollTop = 0; if (bind) bind(); }
   function closeModal() { $('modal').hidden = true; }
@@ -1474,12 +1589,12 @@ var KZB = (function () {
   function showTitleMenu() {
     modal('<h2>☰ Menu</h2><div class="menu">' +
       '<button class="btn-sm" id="tm-help">❓ How to play</button>' +
-      '<button class="btn-sm" id="tm-snd">' + (META.mute ? '🔇 Sound: off' : '🔊 Sound: on') + '</button>' +
+      soundButtons('tm') +
       '<button class="btn-sm" data-ssg="open">👪 For grown-ups</button></div>' +   // support panel: see the SUPPORT block
       '<p class="t-about">' + GAME.name + ' is a Starlight Studio Arcade game.<br>© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></p>' +
       '<button class="btn-run" id="tm-back">Back</button>', function () {
       $('tm-help').onclick = function () { showRules(showTitleMenu); };
-      $('tm-snd').onclick = function () { META.mute = !META.mute; saveMeta(); ensureAudio(); showTitleMenu(); };
+      bindSoundButtons('tm', showTitleMenu);
       $('tm-back').onclick = showTitle;
     });
   }
@@ -1945,7 +2060,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"line":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"snd":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sound":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"line":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -2687,6 +2802,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (onl) { stopOnline(); META.online = null; saveMeta(); } else clearRun();
     var W = R.winners(S), order = S.seats.map(function (s, p) { return p; }).sort(function (a, b) { return S.scores[b] - S.scores[a]; });
     var head = W.indexOf(ME) >= 0 ? (W.length > 1 ? '🏆 You tied for the win!' : '🏆 You win!') : '🏆 ' + nm(W[0]) + ' wins!';
+    musicFinale();
     if (W.indexOf(ME) >= 0) { sfx('win'); flash('🏆'); }
     var rows = order.map(function (p, i) { return '<tr' + (p === ME ? ' class="me"' : '') + '><td>' + (i + 1) + '. ' + who(p) + (isBot(p) ? ' 🤖' : '') + '</td><td><b>' + sgn(S.scores[p]) + '</b></td></tr>'; }).join('');
     var rounds = S.history.length;
@@ -2706,7 +2822,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<button class="btn-sm" id="gm-guide">🧭 Parts of the screen</button>' +
       '<button class="btn-sm" id="gm-about">' + KZA.trinityIcon() + ' About the suits</button>' +
       '<div class="menu-h">Settings</div>' +
-      '<button class="btn-sm" id="gm-snd">' + (META.mute ? '🔇 Sound: off' : '🔊 Sound: on') + '</button>' +
+      soundButtons('gm') +
       '<button class="btn-sm" id="gm-cards">' + (META.cards === 'solid' ? '🟩 Cards: solid color' : '⬜ Cards: white') + '</button>' +
       '<button class="btn-sm" id="gm-melds">' + (META.melds === 'spread' ? '🃏 Melds: spread out' : '🗂️ Melds: compact') + '</button>' +
       '<button class="btn-sm" id="gm-labels">' + (META.labels === 'pictures' ? '🌀 Card values: pictures' : '🔤 Card values: letters') + '</button>' +
@@ -2720,7 +2836,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       $('gm-rules').onclick = function () { showRules(gameMenu); };
       $('gm-guide').onclick = function () { sfx('click'); showGuide(gameMenu); };
       $('gm-about').onclick = function () { sfx('click'); showAbout(gameMenu); };
-      $('gm-snd').onclick = function () { META.mute = !META.mute; saveMeta(); ensureAudio(); gameMenu(); };
+      bindSoundButtons('gm', gameMenu);
       $('gm-cards').onclick = function () { META.cards = META.cards === 'solid' ? 'white' : 'solid'; saveMeta(); sfx('click'); gameMenu(); render(); };
       $('gm-melds').onclick = function () { META.melds = META.melds === 'spread' ? 'compact' : 'spread'; saveMeta(); sfx('click'); gameMenu(); render(); };
       $('gm-labels').onclick = function () { META.labels = META.labels === 'pictures' ? 'letters' : 'pictures'; saveMeta(); sfx('click'); gameMenu(); render(); };
@@ -3778,13 +3894,14 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   //  Start: ?banner = website banner, ?install=true = Get the app page, otherwise splash → title
   // =====================================================================
   loadMeta();
+  if (META.music === undefined) META.music = !META.mute;   // music starts off for anyone who had turned sound off
   if (!META.name) { META.name = genName([]); saveMeta(); }
   showHome();
   showTitle();
   var QS = location.search;
   if (/[?&]banner(=|&|$)/.test(QS)) {
     document.documentElement.classList.add('ss-embed'); if (/[?&]logo=0/.test(QS)) document.documentElement.classList.add('ss-embed-nologo');
-    $('splash').remove(); META.mute = true; ensureAudio = function () {};   // silent, no buttons
+    $('splash').remove(); META.mute = true; META.music = false; ensureAudio = function () {};   // silent, no buttons
   } else if (/[?&]install=(1|true|yes)(&|$)/i.test(QS) && document.querySelector('link[rel="manifest"]')) {
     $('splash').remove(); showInstall();
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* keep the address */ }   // so the installed app opens to the game
