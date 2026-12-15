@@ -224,6 +224,9 @@
   .ab-card svg { display: block; width: 100%; height: 100%; }
   .ab-cycle figcaption b { display: block; font-size: 13px; color: var(--text); line-height: 1.25; }
   .ab-cycle figcaption span { display: block; font-size: 12px; color: var(--text-muted); line-height: 1.3; margin-top: 2px; }
+  .ab-cycle figcaption { width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+  .ab-cycle figcaption .nw { display: block; white-space: normal; } .ab-cycle figcaption br { display: none; }   /* the pronunciation gets its own line and may break at its hyphens */
+  @media (max-width: 420px) { .ab-cycle figcaption b { font-size: 12px; } .ab-cycle figcaption span { font-size: 11px; } .ab-arrow { font-size: 16px; } }
   .ab-arrow { flex: none; align-self: flex-start; margin-top: 18%; font-size: 20px; font-weight: 800; color: var(--sc); }
   .dialog .about .ab-fact { background: color-mix(in srgb, var(--sc, #8a84a0) 12%, var(--surface)); border-radius: 10px; padding: 8px 12px; color: var(--text); }
   :root { --cw: 54px; --ch: 76px; --mw: 34px; --mh: 48px; --s0: #c4072d; --s1: #ff8306; --s2: #3abf85; --s3: #5e7af3; --s4: #6a1cbb; --s5: #ffc41a; --ink: #1e1b2e; --paper: #fbf6ea; }
@@ -266,6 +269,7 @@
   .stepper output { min-width: 44px; text-align: center; font: 500 20px 'Fira Mono', monospace; }
   .steps3 { display: flex; gap: 14px; flex-wrap: wrap; } .steps3 .field { flex: 1 1 120px; }
   .more { background: none; border: none; color: var(--accent); font: 800 15px 'DM Sans', sans-serif; text-align: left; cursor: pointer; padding: 4px 0; }
+  .more-opts { min-height: 44px; font-size: 16px; } .more-note { display: block; font-size: 13px; color: var(--text-muted); margin-top: -8px; line-height: 1.4; }
 
   /* ----- the table ----- */
   .tb-top { flex: none; display: flex; align-items: center; gap: 8px; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -464,8 +468,23 @@
   .bar.ans { background: color-mix(in srgb, var(--surface) 80%, var(--warn)); border: 2px solid var(--warn); border-radius: 12px; padding: 6px 6px 6px 12px; }
   .sort { flex: none; }
   .bar .msg:has(.hint) { flex: 1 0 auto; }
+  .bar .msg.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .icon-btn.hint.lit { box-shadow: 0 0 0 2px var(--gold), 0 0 12px color-mix(in srgb, var(--gold) 60%, transparent); animation: hintGlow 1.6s ease-in-out infinite; }
+  .icon-btn.hint.on { background: var(--ink); color: #fff; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+  @keyframes hintGlow { 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 20px color-mix(in srgb, var(--gold) 85%, transparent); } }
   @media (max-width: 420px) { .icon-btn.sort { width: 48px; } .bar .btn-run, .bar .btn-sm { padding: 0 14px; } .bar { gap: 6px; } }
 
+  .nudge { position: absolute; z-index: 6; transform: translate(-50%, -100%); pointer-events: none; width: max-content; max-width: min(360px, 88vw); text-align: center;
+           background: var(--ink); color: #fff; font: 800 16px/1.3 'DM Sans', sans-serif; padding: 10px 16px; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+           animation: nudgeIn 0.35s ease-out, nudgeBob 1.8s ease-in-out 0.35s infinite; }
+  .nudge::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nudge { background: var(--paper); color: var(--ink); } :root:not([data-theme="light"]) .nudge::after { border-top-color: var(--paper); } }
+  :root[data-theme="dark"] .nudge { background: var(--paper); color: var(--ink); } :root[data-theme="dark"] .nudge::after { border-top-color: var(--paper); }
+  @keyframes nudgeIn { from { opacity: 0; transform: translate(-50%, -80%) scale(0.9); } }
+  @keyframes nudgeBob { 50% { transform: translate(-50%, calc(-100% - 5px)); } }
+  .view.tb.nudging .bar .btn-run:not(:disabled) { animation: nudgePulse 1.4s ease-in-out infinite; }
+  @keyframes nudgePulse { 50% { transform: scale(1.06); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 70%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .nudge, .view.tb.nudging .bar .btn-run { animation: none; } }
   .flash { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 6; }
   .flash > * { grid-area: 1 / 1; }
   .flash span { font: 900 clamp(64px, 17vw, 150px) 'DM Sans', sans-serif; color: var(--gold); letter-spacing: -0.03em; animation: flash 1.75s cubic-bezier(.2,.9,.3,1) forwards; white-space: nowrap;
@@ -622,7 +641,7 @@
 <body>
 
 <!-- the game: every screen draws into #view -->
-<div class="app" id="app"><div id="view"></div><div class="flash" id="flash"></div><div class="toast" id="toast" hidden></div><div class="pop" id="pop" hidden></div><div class="floats" id="floats" aria-live="polite"></div></div>
+<div class="app" id="app"><div id="view"></div><div class="flash" id="flash"></div><div class="toast" id="toast" hidden></div><div class="pop" id="pop" hidden></div><div class="floats" id="floats" aria-live="polite"></div><div class="nudge" id="nudge" hidden aria-live="polite"></div></div>
 
 <!-- studio splash: the white-text logo on a dark background (the data URI is the real PNG, so it works offline) -->
 <div class="splash" id="splash" role="img" aria-label="Starlight Studio Arcade">
@@ -1457,11 +1476,50 @@ var KZB = (function () {
   // ----- the two sound switches (title Menu and game Menu) -----
   function soundButtons(pre) {
     return '<button class="btn-sm" id="' + pre + '-snd">' + (META.mute ? '🔇 Sound effects: off' : '🔊 Sound effects: on') + '</button>' +
-      '<button class="btn-sm" id="' + pre + '-mus">' + (META.music ? '🎵 Music: on' : '🔕 Music: off') + '</button>';
+      '<button class="btn-sm" id="' + pre + '-mus">' + (META.music ? '🎵 Music: on' : '🔕 Music: off') + '</button>' +
+      (canBuzz() ? '<button class="btn-sm" id="' + pre + '-buzz">' + (META.noBuzz ? '📴 Vibration: off' : '📳 Vibration: on') + '</button>' : '');
   }
   function bindSoundButtons(pre, redraw) {
     $(pre + '-snd').onclick = function () { META.mute = !META.mute; saveMeta(); ensureAudio(); sfx('click'); redraw(); };
     $(pre + '-mus').onclick = function () { META.music = !META.music; saveMeta(); ensureAudio(); musicSync(); redraw(); };
+    if ($(pre + '-buzz')) $(pre + '-buzz').onclick = function () { META.noBuzz = !META.noBuzz; saveMeta(); sfx('click'); buzz('play'); redraw(); };
+  }
+
+  // =====================================================================
+  //  Haptics: short vibrations on phones that support them. A quick tick when you pick a card,
+  //  a longer buzz when you draw, and bigger patterns for bigger moments (melds, breaks, fixes,
+  //  steals, karma, going out). Android uses navigator.vibrate patterns ([on, off, on, ...] in ms).
+  //  iPhones have no vibrate API; Safari 18+ gives a light tap when a switch-style checkbox is
+  //  clicked, so there each "on" part of the pattern becomes one tap. Off with Menu → Vibration.
+  // =====================================================================
+  var HAPTIC = {
+    select: [12], draw: [40], discard: [22], turn: [18, 70, 18], nudge: [25, 90, 25], bad: [15, 50, 15],
+    play: [30, 50, 45],                        // a new meld, growing or fixing your own meld, combining
+    break: [70, 40, 110],                      // you break someone's meld
+    steal: [50, 35, 50, 35, 140],              // you fix someone's meld to steal it
+    hit: [140, 60, 220],                       // someone breaks or steals your meld
+    karma: [40, 30, 40, 30, 40, 30, 220],      // a karma answer, yours or one that hits you
+    out: [50, 50, 50, 50, 320]                 // going out
+  };
+  var HAP_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var hapEl = null;
+  function canBuzz() { return HAP_IOS || (typeof navigator.vibrate === 'function' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }   // desktop Chrome has vibrate() but no motor
+  function iosTap() {
+    if (!hapEl) {
+      hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
+      hapEl.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      var box = document.createElement('input'); box.type = 'checkbox'; box.setAttribute('switch', ''); box.tabIndex = -1;
+      hapEl.appendChild(box); document.body.appendChild(hapEl);
+      hapEl.addEventListener('click', function (e) { e.stopPropagation(); });   // our own taps: the game's tap handlers never see them
+    }
+    hapEl.click();
+  }
+  function buzz(kind) {
+    if (META.noBuzz || !canBuzz()) return;
+    var pat = HAPTIC[kind]; if (!pat) return;
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(pat); } catch (e) { /* not allowed yet */ } return; }
+    var t = 0;
+    for (var i = 0; i < pat.length; i += 2) { (i ? setTimeout(iosTap, t) : iosTap()); t += pat[i] + (pat[i + 1] || 0); }
   }
 
   // =====================================================================
@@ -2053,14 +2111,14 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   var LEVEL_NOTE = { beginner: 'Just learning. It misses plays and rarely breaks your melds.', medium: 'Makes lots of mistakes.', hard: 'Plays well, but slips up now and then.', expert: 'Plays its best (it still can’t see your cards).' };
 
   var S = null;   // the game state (plain JSON from the rules engine)
-  var U = { view: 'home', setup: null, more: false, sel: [], pick: null, cmb: {}, combos: [], cmbFrom: null, only: null, allPlays: false, opts: [], dig: 0, timer: null, bub: {}, said: {}, saidLog: {}, logSeen: 0, prev: {}, tg: {}, lay: [], discardOK: false, hint: '', turnKey: '' };
+  var U = { view: 'home', setup: null, more: false, sel: [], pick: null, cmb: {}, combos: [], cmbFrom: null, only: null, allPlays: false, opts: [], dig: 0, timer: null, bub: {}, said: {}, saidLog: {}, logSeen: 0, prev: {}, tg: {}, lay: [], discardOK: false, hint: '', turnKey: '', showPlays: false };
 
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hint":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"line":1,"list":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"auto":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"being":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"changed":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"clamp":1,"class":1,"clear":1,"clever":1,"click":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expanded":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"fewer":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hide":1,"hideplays":1,"hint":1,"hit":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"itself":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"limited":1,"line":1,"list":1,"lit":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"nudging":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"options":1,"opts":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"select":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -2169,28 +2227,43 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<div class="field"><label>Points for each card left in your hand</label>' + stepper('handPts', sgn) + '</div>' +
       '<div class="field"><label>Points for going out</label>' + stepper('outBonus', sgn) + '</div>' +
       '<button class="btn-sm" data-act="reset">↺ Back to the usual rules</button>';
-    view('<div class="view scr"><div class="scr-box">' +
-      '<div class="scr-head"><button class="icon-btn" data-act="' + (onl ? 'online' : 'home') + '" aria-label="Back">←</button><h1>' + (onl ? '🌐 Create a game' : '🤖 Play robots') + '</h1></div>' +
-      '<div class="panel">' +
-      (onl ? '<div class="field"><label>Turn length</label>' + seg('turnSec', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + '<small>Answers get half as long: ' + st.turnSec / 2 + ' seconds.</small></div>' +
+    // collapsed: only the main choices; "More options" opens wild cards (first, the most popular), then the other rules
+    var main = onl ? '<div class="field"><label>Turn length</label>' + seg('turnSec', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + '<small>Answers get half as long: ' + st.turnSec / 2 + ' seconds.</small></div>' +
         '<div class="field"><label>Who can join</label>' + seg('pub', [[1, '🌐 Anyone'], [0, '🔒 Code only']]) + '<small>' + (st.pub ? 'Your game shows in the list of open games.' : 'Only friends with the game code can join.') + '</small></div>'
-        : '<div class="field"><label>Robots</label>' + seg('robots', [[1, '1 🤖'], [2, '2 🤖'], [3, '3 🤖']]) + '</div>' +
-        '<div class="field"><label>Robot skill</label>' + seg('level', B.ORDER.map(function (l) { return [l, B.LEVELS[l].label]; })) + '<small>' + LEVEL_NOTE[st.level] + '</small></div>') +
-      '<div class="field"><label>Game length</label>' + seg('length', [['one', 'One round'], ['game', 'One round per player'], ['two', 'Two rounds per player']]) + '<small>' +
-      (st.length === 'one' ? 'One round. The most points wins.' : (st.length === 'two' ? 'Two rounds for each player' + (onl ? '' : ' (' + 2 * N + ' rounds)') : 'One round for each player' + (onl ? '' : ' (' + N + ' rounds)')) + '; the first player rotates. The most points in all wins.') + '</small></div>' +
-      '<div class="field"><label>Stealing melds</label>' + seg('steal', [[1, '🦹 On'], [0, 'Off (learn the basics)']]) + '<small>' + (st.steal ? 'Fix a broken meld to take it. Answer to take one of theirs.' : 'Melds never change owners. You can still break melds, and owners can still fix them back.') + '</small></div>' +
-      '<div class="field"><label>Combining melds</label>' + seg('combine', [[1, '🔗 On'], [0, 'Off']]) + '<small>' + (st.combine === 0 ? 'Each meld stays the size it is.' : 'On your turn, join two of your complete melds of the same color into one bigger meld.') + '</small></div>' +
-      '</div><div class="panel"><h2 class="panel-h">Wild cards</h2><p class="panel-note">Mix and match. With all three set to None, there are no wilds.</p>' +
+      : '<div class="field"><label>Robots</label>' + seg('robots', [[1, '1 🤖'], [2, '2 🤖'], [3, '3 🤖']]) + '</div>' +
+        '<div class="field"><label>Robot skill</label>' + seg('level', B.ORDER.map(function (l) { return [l, B.LEVELS[l].label]; })) + '<small>' + LEVEL_NOTE[st.level] + '</small></div>';
+    main += '<div class="field"><label>Game length</label>' + seg('length', [['one', 'One round'], ['game', 'One round per player'], ['two', 'Two rounds per player']]) + '<small>' +
+      (st.length === 'one' ? 'One round. The most points wins.' : (st.length === 'two' ? 'Two rounds for each player' + (onl ? '' : ' (' + 2 * N + ' rounds)') : 'One round for each player' + (onl ? '' : ' (' + N + ' rounds)')) + '; the first player rotates. The most points in all wins.') + '</small></div>';
+    var changed = setupChanges(st, onl);
+    var toggle = '<button class="more more-opts" data-act="more" aria-expanded="' + (U.more ? 'true' : 'false') + '">' + (U.more ? '▾ Fewer options' : '▸ More options: wild cards and rules') + '</button>' +
+      (!U.more && changed ? '<small class="more-note">Changed: ' + changed + '.</small>' : '');
+    var wilds = '<div class="panel"><h2 class="panel-h">Wild cards</h2><p class="panel-note">Mix and match. With all three set to None, there are no wilds.</p>' +
       '<div class="field"><label>' + chip(62) + ' Suit wilds</label>' + seg('suitW', [[0, 'None'], [1, '1 per color']]) + '<small>' + (+st.suitW ? '6 cards in all. ' : '') + 'A suit wild can be A, B, or C, but only in its own color.</small></div>' +
       '<div class="field"><label>' + chip(72) + ' Value wilds</label>' + seg('valW', [[0, 'None'], [1, '1 per letter'], [2, '2 per letter']]) + '<small>' + (+st.valW ? 3 * st.valW + ' cards in all. ' : '') + 'A value wild is always its letter, but it can join any color.</small></div>' +
-      '<div class="field"><label>' + chip(54) + ' Trinity cards</label>' + seg('karma', [[0, 'None'], [1, '1'], [2, '2'], [3, '3']]) + '<small>A Trinity card can be any card at all.</small></div>' +
-      '</div><div class="panel">' +
+      '<div class="field"><label>' + chip(54) + ' Trinity cards</label>' + seg('karma', [[0, 'None'], [1, '1'], [2, '2'], [3, '3']]) + '<small>A Trinity card can be any card at all.</small></div></div>';
+    var rules = '<div class="panel"><h2 class="panel-h">Rules</h2>' +
+      '<div class="field"><label>Stealing melds</label>' + seg('steal', [[1, '🦹 On'], [0, 'Off (learn the basics)']]) + '<small>' + (st.steal ? 'Fix a broken meld to take it. Answer to take one of theirs.' : 'Melds never change owners. You can still break melds, and owners can still fix them back.') + '</small></div>' +
+      '<div class="field"><label>Combining melds</label>' + seg('combine', [[1, '🔗 On'], [0, 'Off']]) + '<small>' + (st.combine === 0 ? 'Each meld stays the size it is.' : 'On your turn, join two of your complete melds of the same color into one bigger meld.') + '</small></div>' +
       '<div class="field"><label>Dig depth</label>' + seg('digLimit', [['none', 'No limit'], ['players', onl ? 'Up to # of players' : 'Up to ' + N], ['top', 'Top card only']]) + '</div>' +
-      '<button class="more" data-act="more">' + (U.more ? '▾' : '▸') + ' More rules: hand size and scoring</button>' + (U.more ? params : '') +
-      '</div>' +
+      params + '</div>';
+    view('<div class="view scr"><div class="scr-box">' +
+      '<div class="scr-head"><button class="icon-btn" data-act="' + (onl ? 'online' : 'home') + '" aria-label="Back">←</button><h1>' + (onl ? '🌐 Create a game' : '🤖 Play robots') + '</h1></div>' +
+      '<div class="panel">' + main + toggle + '</div>' + (U.more ? wilds + rules : '') +
       (onl ? '<button class="btn-run" data-act="oc-make">➕ Create the game</button>' : '<button class="btn-run" data-act="start">▶ Start the game</button>') +
       '</div></div>');
     var sc = $('view').querySelector('.scr'); if (sc && keep) sc.scrollTop = keep;
+  }
+  // the hidden options that differ from the usual rules, in words, so a collapsed screen never hides a surprise
+  function setupChanges(st, onl) {
+    var d = onl ? DEF_OSETUP : DEF_SETUP, w = [];
+    var wt = wildsText({ suitW: +st.suitW, valW: +st.valW, karma: +st.karma });
+    if (wt !== 'none') w.push('wild cards (' + wt + ')');
+    if (st.steal !== d.steal) w.push(st.steal ? 'stealing on' : 'stealing off');
+    if (st.combine !== d.combine) w.push(st.combine ? 'combining on' : 'combining off');
+    if (st.digLimit !== d.digLimit) w.push(st.digLimit === 'top' ? 'dig the top card only' : 'dig depth limited');
+    if (st.hand !== d.hand) w.push(st.hand + '-card hands');
+    if (st.meldScore !== d.meldScore || (st.meldScore === 'list' && (st.m3 !== d.m3 || st.m6 !== d.m6 || st.m9 !== d.m9)) || st.handPts !== d.handPts || st.outBonus !== d.outBonus) w.push('scoring');
+    return w.length < 2 ? w.join('') : w.length === 2 ? w.join(' and ') : w.slice(0, -1).join(', ') + ', and ' + w[w.length - 1];
   }
   function wildsText(o) {
     var w = [];
@@ -2262,6 +2335,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (isBot(ME)) { U.pick = null; U.cmbFrom = null; return; }
     if (myPlay() && S.forced !== null && U.sel.indexOf(S.forced) < 0) U.sel.unshift(S.forced);   // the dug card stays picked until it's played
     var sel = U.sel;
+    if (!sel.length || !(myPlay() || myAnswer())) U.showPlays = false;
     if (!sel.length) {
       U.only = null;
       // with no cards picked, my melds that can be combined are marked; tapping one lists its partners
@@ -2336,14 +2410,49 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       md.onscroll();
     }
     fitPlays();
+    nudgeCheck();
     if ($('mid')) $('mid').scrollTop = keep;
     if ($('pile')) $('pile').scrollLeft = 1e6;
   }
+  // ----- the your-turn prompt: after a few quiet seconds on your turn, a pulsing note above your area says what to do next -----
+  var NUDGE_MS = 7000;
+  function nudgeText() {
+    if (!S || U.view !== 'table' || isBot(ME)) return '';
+    if (myAnswer()) {
+      if (!R.answerOptions(S).length) return '';
+      return S.pending.kind === 'break' ? '💥 Your meld was broken! Fix it now, or tap Pass.' : '🦹 Your meld is being stolen! Break it again, or tap Pass.';
+    }
+    if (S.phase !== 'play' || S.turn !== ME) return '';
+    if (!S.drew) return U.dig ? '👉 Tap Take ' + U.dig + ' to dig, or tap Cancel.' : '👉 It’s your turn! Tap Draw 2' + (R.legalDigs(S, ME).length ? ', or dig in the discard pile.' : '.');
+    if (U.pick) return '👉 Tap Play to make this play.';
+    if (S.forced !== null) return '👉 Play the card you dug. Tap a glowing target, or 💡 to see its plays.';
+    if (U.sel.length && U.opts.length) return '👉 Tap a glowing target to play, or 💡 to see every play.';
+    if (U.sel.length && U.discardOK) return '👉 Tap Discard to end your turn, or pick other cards.';
+    return '👉 Play cards on a meld, or discard one card to end your turn.';
+  }
+  // called after every redraw: a new situation restarts the quiet-time clock; the same one keeps it running
+  function nudgeCheck() {
+    var t = nudgeText();
+    if (t !== U.nudgeK) { U.nudgeK = t; nudgeArm(); }
+    else if (!$('nudge').hidden) $('view').firstChild.classList.add('nudging');
+  }
+  function nudgeArm() { clearTimeout(U.nudgeT); hideNudge(); if (U.nudgeK) U.nudgeT = setTimeout(showNudge, NUDGE_MS); }
+  function hideNudge() { $('nudge').hidden = true; var v = $('view').firstChild; if (v && v.classList) v.classList.remove('nudging'); }
+  function showNudge() {
+    var t = nudgeText(), n = $('nudge'), me = $('view').querySelector('.tb-me');
+    if (!t || !me) return;
+    if (!$('modal').hidden || !$('pop').hidden) { U.nudgeT = setTimeout(showNudge, 3000); return; }   // wait until menus and chat are closed
+    var r = me.getBoundingClientRect(), a = $('app').getBoundingClientRect();
+    n.innerHTML = t; n.style.left = (r.left - a.left + r.width / 2) + 'px'; n.style.top = (r.top - a.top - 10) + 'px';
+    n.hidden = false; $('view').firstChild.classList.add('nudging'); buzz('nudge');
+  }
+
   // a hint that would wrap past 2 lines beside the buttons becomes a Hint button that shows it
   function fitHint() {
     if (U.wide) return;   // the wide bar always uses the Hint button (barHTML set the text)
     var m = $('view').querySelector('.bar .msg'); U.hintText = '';
     if (!m || !m.textContent.trim()) return;
+    if (canList()) { if (m.clientWidth < 90) m.innerHTML = ''; else m.classList.add('clamp'); return; }   // the 💡 button opens the plays: keep the (short) message, clipped to 2 lines, or drop it if there's no room
     var lh = parseFloat(getComputedStyle(m).lineHeight) || 20;
     if (m.scrollHeight <= lh * 2 + 4) return;
     U.hintText = m.innerHTML;
@@ -2513,6 +2622,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function playsHTML() {
     if (!U.sel.length && U.cmbFrom !== null && !U.pick && myPlay()) return combineHTML();
     if (!U.sel.length || U.pick || isBot(ME) || !(myPlay() || myAnswer())) return '';
+    if (!U.showPlays && U.only === null) return '';   // hidden until the 💡 Hint button (or a target with several plays) asks for it
     var list = U.only === null ? U.opts : U.opts.filter(function (o) { return (o.t === 'lay' ? 'new' : o.m) === U.only; });
     if (!list.length && !U.discardOK) return '';
     var good = list.filter(function (o) { return kindOf(o).g !== 'self'; }), bad = list.filter(function (o) { return kindOf(o).g === 'self'; });
@@ -2528,7 +2638,13 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (bad.length) rows += '<div class="plays-warn"><i class="bd-self">⚠</i><span>These break your own meld. It won’t score until it’s fixed.</span></div>' + bad.map(playRow).join('');
     return '<div class="plays" role="dialog" aria-label="Plays for your cards"><div class="plays-h"><span>' + (list.length ? 'Plays for ' : 'No plays for ') +
       U.sel.map(function (c) { return chip(c); }).join(' ') + '</span>' +
-      (myPlay() && S.forced !== null && U.sel.length === 1 ? '' : '<button class="plays-x" data-act="clear" aria-label="Close">✕</button>') + '</div>' + rows + '</div>';
+'<button class="plays-x" data-act="hideplays" aria-label="Close">✕</button>' + '</div>' + rows + '</div>';
+  }
+  // the picked cards have plays (or can be discarded), so the 💡 Hint button can open the list of plays
+  function canList() { return U.sel.length > 0 && !U.pick && !isBot(ME) && (myPlay() || myAnswer()) && (U.opts.length > 0 || U.discardOK); }
+  function hintBtn() {
+    var on = canList() && (U.showPlays || U.only !== null);
+    return '<button class="icon-btn sort hint' + (on ? ' on' : '') + (canList() && !on ? ' lit' : '') + '" data-act="hint" aria-label="' + (canList() ? (on ? 'Hide the plays' : 'Show every play for these cards') : 'Show the hint') + '" title="Hint">💡</button>';
   }
   function barHTML() {
     var sortBtn = '<button class="icon-btn sort" data-act="sort" aria-label="Your hand is sorted by ' + (META.sort === 'value' ? 'letter' : 'color') + '. Tap to switch." title="Sort by ' + (META.sort === 'value' ? 'color' : 'letter') + '">⇅</button>';
@@ -2538,9 +2654,9 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       if (U.wide) {   // one bar: menu, Sort, Chat, the play log, Hint, and the action buttons
         U.hintText = msg || '';
         return '<div class="bar wide' + (cls ? ' ' + cls : '') + '"><button class="icon-btn" data-act="menu" aria-label="Menu" title="Menu">☰</button>' + sortBtn + cheerBtn +
-          feedHTML(S.log[S.log.length - 1]) + (msg ? '<button class="icon-btn sort hint" data-act="hint" aria-label="Show the hint" title="Hint">💡</button>' : '') + (btns || '') + '</div>';
+          feedHTML(S.log[S.log.length - 1]) + (msg || canList() ? hintBtn() : '') + (btns || '') + '</div>';
       }
-      return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + cheerBtn + '<div class="msg">' + msg + '</div>' + (btns || '') + '</div>';
+      return '<div class="bar' + (cls ? ' ' + cls : '') + '">' + sortBtn + cheerBtn + '<div class="msg">' + msg + '</div>' + (canList() ? hintBtn() : '') + (btns || '') + '</div>';
     }
     if (S.online && isBot(ME)) return bar('💤 You were away, so a robot is playing for you.', '<button class="btn-run" data-act="oc-back">I’m back!</button>', 'ans');
     if (S.phase === 'answer') {
@@ -2551,7 +2667,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
         : '🦹 ' + nm(P.actor) + ' fixed your meld to steal it! ' + (can ? 'Break it again (1 card is enough) to keep it and take one of their melds.' : '');
       if (!can) return bar(what + '<br>You can’t answer this time.', S.online ? '<button class="btn-sm" data-act="pass">OK</button>' : '', 'ans');
       if (U.pick) return bar('⚡ ' + optLabel(U.pick) + ' Tap Play, or the glowing meld.', '<button class="btn-sm" data-act="unpick">Back</button><button class="btn-run" data-act="playpick">Play</button>', 'ans');
-      return bar(U.hint || (U.sel.length ? 'Choose a play above, or pick more cards.' : what), clear + '<button class="btn-sm" data-act="pass">Pass</button>', 'ans');
+      return bar(U.hint || (U.sel.length ? (U.showPlays || U.only !== null ? 'Choose a play above, or pick more cards.' : 'Tap a glowing meld to answer.') : what), clear + '<button class="btn-sm" data-act="pass">Pass</button>', 'ans');
     }
     if (S.phase !== 'play') return bar('The round is over.');
     if (S.turn !== ME) return bar(nm(S.turn) + ' is playing…');
@@ -2564,10 +2680,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (U.pick) return bar(optLabel(U.pick) + '. Tap Play, or the glowing target.', '<button class="btn-sm" data-act="unpick">Back</button><button class="btn-run" data-act="playpick">Play</button>');
     var msg;
     if (U.hint) msg = U.hint;
-    else if (S.forced !== null) msg = 'Play the ' + chip(S.forced) + ' you dug. Choose a play above.';
+    else if (S.forced !== null) msg = 'Play the ' + chip(S.forced) + ' you dug on a glowing target.';
     else if (!U.sel.length && U.cmbFrom !== null) msg = 'Choose a meld to combine it with.';
-    else if (!U.sel.length) msg = 'Tap a card to see its plays. Cards with a ring can be played.' + (U.combos.length ? ' Melds with 🔗 can be combined.' : '');
-    else if (U.opts.length) msg = 'Choose a play above, or pick more cards.';
+    else if (!U.sel.length) msg = 'Cards with a ring can be played. Tap one, then tap a glowing target.' + (U.combos.length ? ' Melds with 🔗 can be combined.' : '');
+    else if (U.opts.length) msg = U.showPlays || U.only !== null ? 'Choose a play above, or pick more cards.' : 'Tap a glowing target to play.';
     else msg = 'Discard this card to end your turn?';
     var clr = U.sel.length && !(S.forced !== null && U.sel.length === 1) ? clear : '';
     return bar(msg, clr + '<button class="btn-run" data-act="discard"' + (U.discardOK ? '' : ' disabled') + '>Discard</button>');
@@ -2579,12 +2695,12 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function toggleSel(c) {
     if (S.hands[ME].indexOf(c) < 0) return;
     var i = U.sel.indexOf(c);
-    if (i >= 0 && myPlay() && c === S.forced) { toast('You dug this card, so you have to play it.'); sfx('bad'); return; }
-    if (i >= 0) U.sel.splice(i, 1); else U.sel.push(c);
+    if (i >= 0 && myPlay() && c === S.forced) { toast('You dug this card, so you have to play it.'); sfx('bad'); buzz('bad'); return; }
+    if (i >= 0) U.sel.splice(i, 1); else { U.sel.push(c); if (META.autoPlays) U.showPlays = true; }   // the switch in the Menu: the list opens as soon as a card is picked
     U.pick = null; U.only = null; U.allPlays = false; U.cmbFrom = null;
-    sfx('click'); render();
+    sfx('click'); buzz('select'); render();
   }
-  function choosePlay(o) { U.pick = o; U.sel = R.cardsOf(o).map(function (e) { return e.c; }); U.only = null; sfx('click'); render(); }
+  function choosePlay(o) { U.pick = o; U.sel = R.cardsOf(o).map(function (e) { return e.c; }); U.only = null; sfx('click'); buzz('select'); render(); }
   function clearSel() { U.sel = myPlay() && S.forced !== null ? [S.forced] : []; U.pick = null; U.only = null; U.allPlays = false; U.cmbFrom = null; }
   function tapPile(d) {
     if (S.phase !== 'play' || S.turn !== ME) return;
@@ -2661,10 +2777,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (isOnline()) return netMove(mv);
     var P0 = S.pending, b4 = narSnap(), r = R.apply(S, mv);
     if (r.error) {
-      if (!isBot(mv.p)) { toast(esc(r.error)); sfx('bad'); render(); }
+      if (!isBot(mv.p)) { toast(esc(r.error)); sfx('bad'); buzz('bad'); render(); }
       return false;
     }
-    if (mv.t === 'dig' && mv.p === ME) U.sel = [S.forced];
+    if (mv.t === 'dig' && mv.p === ME) { U.sel = [S.forced]; if (META.autoPlays) U.showPlays = true; }
     U.dig = 0;
     U.sel = U.sel.filter(function (c) { return S.hands[ME].indexOf(c) >= 0; });
     var fresh = S.log.filter(function (e) { return e.n > U.logSeen; });
@@ -2698,7 +2814,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       U.timer = setTimeout(function () { robotMove(mv, p); }, wait(d * k));
     } else {
       var key = S.round + ':' + S.turnNo;
-      if (!S.drew && U.turnKey !== key) { U.turnKey = key; sfx('turn'); }
+      if (!S.drew && U.turnKey !== key) { U.turnKey = key; sfx('turn'); buzz('turn'); }
     }
   }
   function botSay(p, i, chance) {
@@ -2709,6 +2825,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function randomBot(not) { var b = []; for (var i = 0; i < S.N; i++) if (isBot(i) && i !== not) b.push(i); return b.length ? pick(b) : -1; }
   function react(e, P0) {
     var p = e.p;
+    haptic(e, P0);
     switch (e.kind) {
       case 'draw': sfx('draw'); break;
       case 'dig': sfx('draw'); break;
@@ -2725,6 +2842,21 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       case 'out': sfx('win'); flash('🎉 Out!'); botSay(p, 3, 0.4); botSay(randomBot(p), 2, 0.6); break;
       case 'time': sfx('bad'); break;
       case 'stock': if (/again/.test(e.msg)) botSay(randomBot(-1), 7, 0.4); else toast('🔀 The stock ran out. The discards were shuffled into a new stock.'); break;
+    }
+  }
+  // vibrations for my own moves and for moves that hit me; other players' everyday moves stay quiet
+  function haptic(e, P0) {
+    var p = e.p, mine = p === ME, pd = S.pending;
+    switch (e.kind) {
+      case 'draw': case 'dig': if (mine) buzz('draw'); break;
+      case 'discard': if (mine) buzz('discard'); break;
+      case 'lay': case 'grow': case 'fix': case 'build': case 'combine': case 'selfbreak': if (mine) buzz('play'); break;
+      case 'break': if (mine) buzz('break'); else if (pd && pd.actor === p && pd.owner === ME) buzz('hit'); break;
+      case 'steal': if (mine) buzz('steal'); else if (pd && pd.actor === p && pd.owner === ME) buzz('hit'); break;
+      case 'stolen': if (mine) buzz('steal'); else if (P0 && P0.owner === ME) buzz('hit'); break;
+      case 'karma': if (mine) buzz('karma'); else if (P0 && P0.actor === ME) buzz('hit'); break;
+      case 'out': if (mine) buzz('out'); break;
+      case 'time': if (mine) buzz('bad'); break;
     }
   }
   // no spamming: at least 4 seconds between messages, and at most 3 in any 30 seconds
@@ -2824,6 +2956,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<div class="menu-h">Settings</div>' +
       soundButtons('gm') +
       '<button class="btn-sm" id="gm-cards">' + (META.cards === 'solid' ? '🟩 Cards: solid color' : '⬜ Cards: white') + '</button>' +
+      '<button class="btn-sm" id="gm-auto">' + (META.autoPlays ? '📋 Plays list: opens by itself' : '💡 Plays list: opens with Hint') + '</button>' +
       '<button class="btn-sm" id="gm-melds">' + (META.melds === 'spread' ? '🃏 Melds: spread out' : '🗂️ Melds: compact') + '</button>' +
       '<button class="btn-sm" id="gm-labels">' + (META.labels === 'pictures' ? '🌀 Card values: pictures' : '🔤 Card values: letters') + '</button>' +
       '<button class="btn-sm" id="gm-bub">' + (META.bubbles ? '💬 Other players’ messages: on' : '🚫 Other players’ messages: off') + '</button>' +
@@ -2838,6 +2971,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       $('gm-about').onclick = function () { sfx('click'); showAbout(gameMenu); };
       bindSoundButtons('gm', gameMenu);
       $('gm-cards').onclick = function () { META.cards = META.cards === 'solid' ? 'white' : 'solid'; saveMeta(); sfx('click'); gameMenu(); render(); };
+      $('gm-auto').onclick = function () { META.autoPlays = !META.autoPlays; U.showPlays = !!META.autoPlays && U.sel.length > 0; saveMeta(); sfx('click'); gameMenu(); render(); };
       $('gm-melds').onclick = function () { META.melds = META.melds === 'spread' ? 'compact' : 'spread'; saveMeta(); sfx('click'); gameMenu(); render(); };
       $('gm-labels').onclick = function () { META.labels = META.labels === 'pictures' ? 'letters' : 'pictures'; saveMeta(); sfx('click'); gameMenu(); render(); };
       $('gm-bub').onclick = function () { META.bubbles = !META.bubbles; saveMeta(); gameMenu(); render(); };
@@ -2929,7 +3063,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       case 'set': U.setup[d.k] = isNaN(+d.v) ? d.v : +d.v; sfx('click'); renderSetup(); break;
       case 'step': U.setup[d.k] = Math.max(LIM[d.k][0], Math.min(LIM[d.k][1], U.setup[d.k] + +d.d)); sfx('click'); renderSetup(); break;
       case 'more': U.more = !U.more; sfx('click'); renderSetup(); break;
-      case 'reset': var keepR = { robots: U.setup.robots, level: U.setup.level, length: U.setup.length, steal: U.setup.steal, turnSec: U.setup.turnSec, pub: U.setup.pub }; U.setup = copy(U.setupMode === 'online' ? DEF_OSETUP : DEF_SETUP); for (var j in keepR) if (keepR[j] !== undefined) U.setup[j] = keepR[j]; sfx('click'); renderSetup(); break;
+      case 'reset': var keepR = { robots: U.setup.robots, level: U.setup.level, length: U.setup.length, turnSec: U.setup.turnSec, pub: U.setup.pub }; U.setup = copy(U.setupMode === 'online' ? DEF_OSETUP : DEF_SETUP); for (var j in keepR) if (keepR[j] !== undefined) U.setup[j] = keepR[j]; sfx('click'); renderSetup(); break;
       case 'start': sfx('click'); startRobotGame(); break;
       case 'card': toggleSel(+d.c); break;
       case 'meld': tapMeld(+d.m); break;
@@ -2950,7 +3084,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       case 'pass': if (myAnswer()) { U.sel = []; U.pick = null; doMove({ t: 'pass', p: ME }); } break;
       case 'menu': sfx('click'); gameMenu(); break;
       case 'log': sfx('click'); showLog(); break;
-      case 'hint': if (U.hintText) { sfx('click'); toast(U.hintText, 5000); } break;
+      case 'hint':
+        if (canList()) { var open = U.showPlays || U.only !== null; U.showPlays = !open; U.only = null; U.allPlays = false; sfx('click'); render(); break; }
+        if (U.hintText) { sfx('click'); toast(U.hintText, 5000); } break;
+      case 'hideplays': U.showPlays = false; U.only = null; sfx('click'); render(); break;
       case 'cheer': if (restMs(ME) > 0) { toast('Wait a moment before the next message.'); break; } sfx('click'); togglePop(); break;
       case 'say': hidePop(); say(ME, +d.i); break;
       case 'sort': META.sort = META.sort === 'value' ? 'suit' : 'value'; saveMeta(); sfx('click'); render(); break;
@@ -2972,6 +3109,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     z.onclick = function (e) { e.stopPropagation(); if (z.parentNode) z.parentNode.removeChild(z); };
     $('app').appendChild(z); sfx('click');
   }
+  $('app').addEventListener('pointerdown', function () { if (U.view === 'table') nudgeArm(); });   // any touch on the table hides the prompt and restarts its clock
   $('app').addEventListener('pointerdown', function (e) {
     var c = e.target.closest('[data-z]'); clearTimeout(LP.t); LP.fired = false; if (!c || e.button > 0) return;
     LP.x = e.clientX; LP.y = e.clientY;
@@ -3660,7 +3798,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       fresh = S.log.filter(function (e) { return e.n > U.logSeen; });
       U.logSeen = S.logN;
     }
-    if (U.digFresh && S.forced !== null && S.turn === ME) U.sel = [S.forced];
+    if (U.digFresh && S.forced !== null && S.turn === ME) { U.sel = [S.forced]; if (META.autoPlays) U.showPlays = true; }
     U.digFresh = false;
     U.sel = U.sel.filter(function (c) { return S.hands[ME].indexOf(c) >= 0; });
     if (!(S.phase === 'play' && S.turn === ME && !S.drew)) U.dig = 0;
@@ -3670,7 +3808,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (S.phase === 'roundEnd') setTimeout(function () { if (S && S.phase === 'roundEnd' && !$('re-wait')) showRoundEnd(); }, 1100);
     else if (S.phase === 'gameEnd') { gameOver(); showGameEnd(); }
     else if (S.phase === 'play' && S.turn === ME && !S.drew && !ctrlBot(ME)) {
-      var key = S.round + ':' + S.turnNo; if (U.turnKey !== key) { U.turnKey = key; sfx('turn'); }
+      var key = S.round + ':' + S.turnNo; if (U.turnKey !== key) { U.turnKey = key; sfx('turn'); buzz('turn'); }
     }
   }
   // the game is over: mark the room done, and delete the whole game a minute later (so the database doesn't fill up)
