@@ -400,7 +400,9 @@
   .pile .cd + .cd { margin-left: calc(var(--cw) * -0.5); }
   .pile .cd { cursor: default; }
   .pile .cd.dig { cursor: pointer; animation: glow 1.1s ease-in-out infinite; }   /* no z-index: keep the pile's order so shallower cards stay on top */
-  .pile .cd.digsel { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--accent), 0 4px 10px rgba(0,0,0,0.35); }
+  .pile .cd.digsel { cursor: pointer; transform: translateY(-10px); box-shadow: 0 0 0 3px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 70%, transparent), 0 4px 10px rgba(0,0,0,0.35); animation: digPulse 1.2s ease-in-out infinite; }
+  @keyframes digPulse { 50% { box-shadow: 0 0 0 4px var(--gold), 0 0 22px color-mix(in srgb, var(--gold) 90%, transparent), 0 4px 10px rgba(0,0,0,0.35); } }
+  @media (prefers-reduced-motion: reduce) { .pile .cd.digsel { animation: none; } }
   .pl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 8px; min-height: 18px; }   /* the label sits under the pile, level with the STOCK label */
   .pl small { white-space: nowrap; color: var(--text-muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
   .pl .rnd { margin-left: auto; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-mid); border-radius: 999px; padding: 3px 12px; font: 800 12px 'DM Sans', sans-serif;
@@ -2394,7 +2396,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       return S.pending.kind === 'break' ? '💥 Your meld was broken! Fix it now, or tap Pass.' : '🦹 Your meld is being stolen! Break it again, or tap Pass.';
     }
     if (S.phase !== 'play' || S.turn !== ME) return '';
-    if (!S.drew) return U.dig ? '👉 Tap Take ' + U.dig + ' to dig, or tap Cancel.' : '👉 It’s your turn! Tap Draw 2' + (R.legalDigs(S, ME).length ? ', or dig in the discard pile.' : '.');
+    if (!S.drew) return U.dig ? '👉 Tap the glowing cards or Take ' + U.dig + ' to dig, or tap Cancel.' : '👉 It’s your turn! Tap Draw 2' + (R.legalDigs(S, ME).length ? ', or dig in the discard pile.' : '.');
     if (U.pick) return '👉 Tap Play to make this play.';
     if (S.forced !== null) return '👉 Play the card you dug. Tap a glowing target, or 💡 to see its plays.';
     if (U.sel.length && U.opts.length) return '👉 Tap a glowing target to play, or 💡 to see every play.';
@@ -2647,7 +2649,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     if (S.phase !== 'play') return bar('The round is over.');
     if (S.turn !== ME) return bar(nm(S.turn) + ' is playing…');
     if (!S.drew) {
-      if (U.dig) return bar('Take ' + U.dig + ' card' + (U.dig > 1 ? 's' : '') + '? You must play ' + chip(S.pile[S.pile.length - U.dig]) + ' right away.',
+      if (U.dig) return bar('Take ' + U.dig + ' card' + (U.dig > 1 ? 's' : '') + '? Tap them or Take. You must play ' + chip(S.pile[S.pile.length - U.dig]) + ' right away.',
         '<button class="btn-sm" data-act="digx">Cancel</button><button class="btn-run" data-act="digok">Take ' + U.dig + '</button>');
       var digs = R.legalDigs(S, ME).length;
       return bar('Your turn! Draw 2' + (digs ? ', or tap a glowing discard to dig.' : '.'), '<button class="btn-run" data-act="draw">Draw 2</button>');
@@ -2680,6 +2682,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function tapPile(d) {
     if (S.phase !== 'play' || S.turn !== ME) return;
     if (S.drew) { if (U.discardOK) discardSel(); return; }
+    if (U.dig && d <= U.dig) { doMove({ t: 'dig', p: ME, d: U.dig }); return; }   // a highlighted card: take them (same as the Take button)
     if (R.legalDigs(S, ME).indexOf(d) < 0) {
       var lim = R.digLimit(S), c = S.pile[S.pile.length - d];
       toast(d > lim ? 'You can dig at most ' + lim + ' card' + (lim > 1 ? 's' : '') + '.' : 'You couldn’t play ' + chip(c) + ' right away, so you can’t dig to it.');
