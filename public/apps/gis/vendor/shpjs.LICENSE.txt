@@ -1,0 +1,1 @@
+MIT License (see shpjs@6.1.0 package.json)

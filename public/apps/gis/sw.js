@@ -1,0 +1,65 @@
+const CACHE_NAME = "starlight-gis-v4";
+const APP_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./gis-shell.js",
+  "./gis-core.enc.json",
+  "./src/gis-free.js",
+  "./manifest.json",
+  "./favicon.ico",
+  "./icons/icon.svg",
+  "./icons/favicon-16x16.png",
+  "./icons/favicon-32x32.png",
+  "./icons/apple-touch-icon.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./vendor/maplibre-gl.css",
+  "./vendor/maplibre-gl.js",
+  "./vendor/turf.min.js",
+  "./vendor/proj4.js",
+  "./vendor/shp.min.js",
+  "./vendor/togeojson.umd.js",
+  "./vendor/geotiff.js",
+  "./vendor/fonts/manrope.css",
+  "./vendor/fonts/manrope-latin-400-normal.woff2",
+  "./vendor/fonts/manrope-latin-700-normal.woff2",
+  "/shared/license-client.js"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = event.request.url;
+  if (event.request.method !== "GET") return;
+  if (url.includes("/verify") || url.includes("/exchange-session") || url.includes("/recover")) {
+    return;
+  }
+
+  // Network-first so local updates are always fresh, falling back to cache when offline
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});

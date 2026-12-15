@@ -1,0 +1,274 @@
+/**
+ * Starlight FMS — Unencrypted Preview Shell (fms-shell.js)
+ *
+ * Boots StarlightFMSFree immediately on page load.
+ * Unlocked features (GeoJSON Spatial Maps & Weather, Grow & Harvest,
+ * Pack & Sell, Farm Stand Register, Stockroom Supplies, Log, and Exports)
+ * remain encrypted in fms-core.enc.json.
+ */
+(function () {
+  "use strict";
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  let proBooted = false;
+
+  function switchView(viewName, subtabName) {
+    const tabs = document.querySelectorAll(".view-tab");
+    const targetTab = Array.from(tabs).find((t) => t.dataset.view === viewName);
+    if (!targetTab) return;
+    if (document.body.classList.contains("is-locked") && targetTab.classList.contains("pro-lockable")) {
+      return;
+    }
+    tabs.forEach((t) => t.classList.remove("active"));
+    targetTab.classList.add("active");
+    document.querySelectorAll(".fms-workspace .view-panel").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.id !== `view-${viewName}`);
+    });
+    if (subtabName) {
+      const subBtn = document.querySelector(`#view-${viewName} .subtab-btn[data-${viewName}-tab="${subtabName}"]`);
+      subBtn?.click();
+    }
+    if (window.__StarlightFMSCore?.setActiveView) {
+      window.__StarlightFMSCore.setActiveView(viewName);
+      window.__StarlightFMSCore.renderAll?.();
+    }
+  }
+
+  function setupViewTabs() {
+    document.querySelectorAll(".view-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        switchView(tab.dataset.view);
+      });
+    });
+  }
+
+  function setupPlanSubtabs() {
+    const tabs = document.querySelectorAll(".plan-subtab");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.planTab;
+        document.getElementById("subview-plan-layout")?.classList.toggle("hidden", target !== "layout");
+        document.getElementById("subview-plan-schedule")?.classList.toggle("hidden", target !== "plan");
+        if (target === "plan" && window.__StarlightFMSCore?.setPlanFieldFilter) {
+          const activeFid = window.__StarlightFMSCore.getActiveFieldId();
+          window.__StarlightFMSCore.setPlanFieldFilter(activeFid || "all");
+        }
+      });
+    });
+  }
+
+  function setupPackSellSubtabs() {
+    const tabs = document.querySelectorAll(".pack-sell-subtab");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.packSellTab;
+        document.getElementById("subview-pack-sell-harvest")?.classList.toggle("hidden", target !== "harvest-pack");
+        document.getElementById("subview-pack-sell-orders")?.classList.toggle("hidden", target !== "stand-orders");
+      });
+    });
+  }
+
+  function setupStockroomSubtabs() {
+    const tabs = document.querySelectorAll(".stockroom-subtab");
+    const panels = ["seeds", "amendments", "pesticides", "supplies"];
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        if (document.body.classList.contains("is-locked") && tab.classList.contains("pro-lockable")) {
+          return;
+        }
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.stockroomTab;
+        panels.forEach((p) => {
+          document.getElementById(`subview-stockroom-${p}`)?.classList.toggle("hidden", p !== target);
+        });
+      });
+    });
+  }
+
+  function setupUnlockModal() {
+    const modal = document.getElementById("unlock-modal");
+    const input = document.getElementById("unlock-code-input");
+    const errEl = document.getElementById("unlock-error");
+    const submitBtn = document.getElementById("btn-submit-unlock");
+
+    const openModal = () => {
+      errEl.textContent = "";
+      input.value = "";
+      modal.classList.add("open");
+      setTimeout(() => input.focus(), 50);
+    };
+    const closeModal = () => modal.classList.remove("open");
+
+    document.getElementById("btn-open-unlock-modal")?.addEventListener("click", openModal);
+    document.getElementById("btn-cancel-unlock")?.addEventListener("click", closeModal);
+
+    async function doUnlock() {
+      const code = input.value.trim();
+      if (!code) {
+        errEl.textContent = "Please enter your license code.";
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Checking…";
+      errEl.textContent = "";
+      try {
+        await window.StarlightLicense.activate(code);
+        closeModal();
+      } catch (e) {
+        errEl.textContent = e.message || "Could not verify license code.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock";
+      }
+    }
+
+    submitBtn?.addEventListener("click", doUnlock);
+    input?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doUnlock();
+    });
+
+    return { openModal };
+  }
+
+  function renderInfoModal(openUnlockModal) {
+    const box = document.getElementById("info-license-section");
+    if (!box) return;
+    const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    const info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
+    const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
+    const subscribeUrl = cfg.subscribeUrl || "/unlock.html#subscribe";
+
+    if (unlocked) {
+      const daysLeft = info.expiresAt
+        ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000))
+        : "?";
+      box.innerHTML = `
+        <div class="info-status-badge unlocked">✓ Unlocked</div>
+        <div class="info-license-meta">
+          <div>License Code: <code>${info.code || "Active"}</code></div>
+          <div>Offline grace remaining: <strong>~${daysLeft} days</strong></div>
+        </div>
+        <div class="info-license-actions">
+          <button type="button" id="btn-info-refresh" class="btn-sm">Refresh License</button>
+          <button type="button" id="btn-info-switch" class="btn-sm">Switch Code</button>
+          <button type="button" id="btn-info-lock" class="btn-sm danger">Lock / Deactivate</button>
+        </div>
+      `;
+
+      document.getElementById("btn-info-refresh")?.addEventListener("click", async () => {
+        if (!info.code || !window.StarlightLicense) return;
+        await window.StarlightLicense.activate(info.code);
+        renderInfoModal(openUnlockModal);
+      });
+      document.getElementById("btn-info-switch")?.addEventListener("click", () => {
+        document.getElementById("info-modal")?.classList.remove("open");
+        if (typeof openUnlockModal === "function") openUnlockModal();
+      });
+      document.getElementById("btn-info-lock")?.addEventListener("click", () => {
+        if (!confirm("Lock Starlight FMS and return to Preview Mode on this device?")) return;
+        try {
+          localStorage.removeItem("sl_license_code");
+          localStorage.removeItem("sl_license_token");
+        } catch (_) {}
+        window.location.reload();
+      });
+    } else {
+      box.innerHTML = `
+        <div class="info-status-badge locked">🔒 Preview Mode</div>
+        <div class="info-license-meta">
+          Preview Plan &amp; Plant tools, Seed Stockroom, and <code>.slfms</code> Save/Open are active. Unlock for GeoJSON Spatial Maps &amp; Weather, Grow &amp; Harvest, Pack &amp; Sell, Farm Stand Register, Log, Stockroom Supplies, and Exports.
+        </div>
+        <div class="info-license-actions">
+          <button type="button" id="btn-info-unlock" class="btn-sm primary">Enter License Code</button>
+          <a href="${subscribeUrl}" class="btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;">Get a License ↗</a>
+        </div>
+      `;
+      document.getElementById("btn-info-unlock")?.addEventListener("click", () => {
+        document.getElementById("info-modal")?.classList.remove("open");
+        if (typeof openUnlockModal === "function") openUnlockModal();
+      });
+    }
+  }
+
+  function setupInfoModal(openUnlockModal) {
+    const infoModal = document.getElementById("info-modal");
+    const openInfo = () => {
+      renderInfoModal(openUnlockModal);
+      infoModal?.classList.add("open");
+    };
+    const closeInfo = () => infoModal?.classList.remove("open");
+
+    document.getElementById("btn-app-info")?.addEventListener("click", openInfo);
+    document.getElementById("btn-close-info-modal")?.addEventListener("click", closeInfo);
+    document.getElementById("btn-done-info-modal")?.addEventListener("click", closeInfo);
+    infoModal?.addEventListener("click", (e) => {
+      if (e.target === infoModal) closeInfo();
+    });
+  }
+
+  async function bootCoreIfUnlocked() {
+    const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    const banner = document.getElementById("preview-banner");
+
+    if (!unlocked) {
+      document.body.classList.add("is-locked");
+      banner?.classList.remove("hidden");
+      return;
+    }
+
+    document.body.classList.remove("is-locked");
+    banner?.classList.add("hidden");
+
+    if (proBooted) return;
+    proBooted = true;
+
+    try {
+      document.getElementById("status-msg").textContent = "Decrypting unlocked FMS engine…";
+      await window.StarlightLicense.loadEncryptedBundle("./fms-core.enc.json");
+      if (window.StarlightFMSPro && typeof window.StarlightFMSPro.init === "function") {
+        window.StarlightFMSPro.init(window.__StarlightFMSCore);
+        window.__StarlightFMSCore.setStatus("Ready — Unlocked Mode");
+      } else {
+        throw new Error("StarlightFMSPro entry point missing");
+      }
+    } catch (err) {
+      proBooted = false;
+      console.error("Failed to boot Pro FMS core:", err);
+      document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setupViewTabs();
+    setupPlanSubtabs();
+    setupPackSellSubtabs();
+    setupStockroomSubtabs();
+    const unlockApi = setupUnlockModal();
+    setupInfoModal(unlockApi?.openModal);
+
+    if (window.StarlightFMSFree && typeof window.StarlightFMSFree.init === "function") {
+      window.StarlightFMSFree.init();
+    }
+    if (window.__StarlightFMSCore) {
+      window.__StarlightFMSCore.switchView = switchView;
+    }
+
+    if (window.StarlightLicense) {
+      window.StarlightLicense.onStatusChange(() => {
+        bootCoreIfUnlocked();
+        if (document.getElementById("info-modal")?.classList.contains("open")) {
+          renderInfoModal(unlockApi?.openModal);
+        }
+      });
+      bootCoreIfUnlocked();
+    }
+  });
+})();

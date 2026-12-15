@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Starlight Studio — Unlock &amp; Manage Access</title>
+  <style>
+    :root {
+      --bg: #efeadf;
+      --surface: #fbf8f1;
+      --text: #2b2a24;
+      --text-mid: #5a574b;
+      --border: #d9d1bf;
+      --accent: #2e7046;
+      --accent-hover: #245a38;
+      --bad: #b8402c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14160f;
+        --surface: #1a1d17;
+        --text: #e0dccd;
+        --text-mid: #a8a491;
+        --border: #2f3326;
+        --accent: #5cc187;
+        --accent-hover: #7fd3a2;
+        --bad: #ef7a62;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 520px;
+      margin: 24px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 0 0 14px; color: var(--text-mid); line-height: 1.5; font-size: 15px; }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+    input.code { font-family: monospace; text-transform: uppercase; }
+    button, .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14.5px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .msg { margin-top: 10px; font-size: 14px; min-height: 18px; }
+    .msg.ok { color: var(--accent); font-weight: 600; }
+    .msg.err { color: var(--bad); }
+    .code-badge {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px dashed var(--accent);
+      font-family: monospace;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin: 6px 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Starlight Studio Access</h1>
+      <p>One license unlocks all Starlight Studio apps and content on this browser, even offline.</p>
+      <div id="status-box"></div>
+    </div>
+
+    <div class="card" id="activate">
+      <h2>Enter License Code</h2>
+      <p>Have a subscription, classroom, or workshop code? Enter it once to activate this device.</p>
+      <form id="code-form" class="row">
+        <input id="code-in" class="code" type="text" placeholder="7K9P-M4X2" required />
+        <button type="submit">Activate</button>
+      </form>
+      <div id="code-msg" class="msg"></div>
+    </div>
+
+    <div class="card" id="subscribe" hidden>
+      <h2>Subscribe</h2>
+      <p>Get instant access across up to 3 devices with a 14-day offline grace period.</p>
+      <!-- Replace href with your Stripe Payment Link or Checkout URL -->
+      <a id="checkout-link" class="btn" href="#">Start Subscription</a>
+    </div>
+
+    <div class="card" id="recover" hidden>
+      <h2>Forgot Code? / Manage Billing</h2>
+      <p>Enter the email you used at checkout to retrieve your license code.</p>
+      <form id="recover-form" class="row">
+        <input id="email-in" type="email" placeholder="you@example.com" required />
+        <button type="submit" class="btn-outline">Send Code</button>
+      </form>
+      <div id="recover-msg" class="msg"></div>
+      <div id="portal-wrap" style="margin-top:14px;display:none;">
+        <button id="portal-btn" class="btn-outline" type="button">Manage Subscription in Stripe</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Set this to your deployed Firebase `api` function URL (or http://localhost:8787 for mock mode)
+    window.STARLIGHT_LICENSE_CONFIG = {
+      apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:8787" : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
+      unlockUrl: "/unlock.html",
+      subscribeUrl: "#subscribe"
+    };
+  </script>
+  <script src="/shared/license-client.js"></script>
+  <script>
+    (function () {
+      const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
+      const statusBox = document.getElementById("status-box");
+      const portalWrap = document.getElementById("portal-wrap");
+
+      function renderStatus() {
+        const st = window.StarlightLicense.getStatus();
+        if (st.unlocked) {
+          const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
+          statusBox.innerHTML =
+            '<div style="color:var(--accent);font-weight:600;">Unlocked on this device</div>' +
+            '<div class="code-badge">' + (st.code || "ACTIVE") + "</div>" +
+            '<p style="margin:0;font-size:13.5px;">Offline grace valid through ' + expDate + ".</p>";
+          portalWrap.style.display = "block";
+        } else {
+          statusBox.innerHTML = '<p style="margin:0;font-size:14px;">Status: <strong>Not activated on this browser</strong></p>';
+          portalWrap.style.display = "none";
+        }
+      }
+
+      window.StarlightLicense.onStatusChange(renderStatus);
+
+      // Instant Post-Checkout Unlock: ?session_id={CHECKOUT_SESSION_ID}
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get("session_id");
+      if (sessionId) {
+        statusBox.innerHTML = "<p>Activating your new subscription…</p>";
+        const deviceId = localStorage.getItem("sl_device_id") || ("dev_" + Math.random().toString(36).slice(2));
+        localStorage.setItem("sl_device_id", deviceId);
+        fetch(apiBase + "/exchange-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId, deviceId })
+        })
+          .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+          .then(({ ok, d }) => {
+            if (!ok) throw new Error(d.error || "Could not activate checkout session");
+            localStorage.setItem("sl_license_code", d.code);
+            localStorage.setItem("sl_license_token", d.token);
+            localStorage.setItem("sl_max_seen_clock", String(Date.now()));
+            window.history.replaceState({}, "", window.location.pathname);
+            window.location.reload();
+          })
+          .catch((err) => {
+            statusBox.innerHTML = '<p class="msg err">' + err.message + "</p>";
+          });
+      }
+
+      // Manual activation
+      document.getElementById("code-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById("code-msg");
+        msg.textContent = "";
+        msg.className = "msg";
+        try {
+          await window.StarlightLicense.activate(document.getElementById("code-in").value);
+          msg.textContent = "Activated! All apps and content are now unlocked.";
+          msg.className = "msg ok";
+          renderStatus();
+        } catch (err) {
+          msg.textContent = err.message || "Invalid code";
+          msg.className = "msg err";
+        }
+      });
+
+      // Forgot code recovery
+      document.getElementById("recover-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById("recover-msg");
+        msg.textContent = "";
+        msg.className = "msg";
+        try {
+          const res = await fetch(apiBase + "/recover", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: document.getElementById("email-in").value })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Recovery failed");
+          msg.textContent = data.message;
+          msg.className = "msg ok";
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "msg err";
+        }
+      });
+
+      // Stripe Customer Portal
+      document.getElementById("portal-btn").addEventListener("click", async function () {
+        const st = window.StarlightLicense.getStatus();
+        if (!st.code) return;
+        const res = await fetch(apiBase + "/portal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: st.code, returnUrl: window.location.href })
+        });
+        const data = await res.json();
+        if (data.url) window.location.href = data.url;
+        else alert(data.error || "Portal unavailable for this license type.");
+      });
+    })();
+  </script>
+</body>
+</html>

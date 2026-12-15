@@ -1,0 +1,382 @@
+/**
+ * Starlight GIS — Unencrypted Preview Shell (gis-shell.js)
+ *
+ * Boots the Preview GIS tier (StarlightGISFree) immediately on page load.
+ * Locked features (Layout Composer, Analysis/Raster/Charts, Export,
+ * Unlocked Basemaps & CARTO API Key) remain encrypted in gis-core.enc.json until unlocked.
+ */
+(function () {
+  "use strict";
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  let map = null;
+  let proBooted = false;
+
+  function initPreviewMap() {
+    if (typeof maplibregl === "undefined") {
+      document.getElementById("status-msg").textContent = "Offline: map library unavailable";
+      return null;
+    }
+    map = new maplibregl.Map({
+      container: "map",
+      style: {
+        version: 8,
+        glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+        sources: {
+          "osm-tiles": {
+            type: "raster",
+            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            attribution: "© OpenStreetMap contributors"
+          }
+        },
+        layers: [
+          {
+            id: "basemap-layer",
+            type: "raster",
+            source: "osm-tiles"
+          }
+        ]
+      },
+      center: [-96.5, 38.5],
+      zoom: 3.6
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: true }), "bottom-right");
+    map.addControl(createOrbitControl(), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+    return map;
+  }
+
+  function createOrbitControl() {
+    return {
+      onAdd(m) {
+        const container = document.createElement("div");
+        container.className = "maplibregl-ctrl maplibregl-ctrl-group";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "btn-map-orbit";
+        btn.className = "sl-orbit-btn";
+        btn.title = "Click: Tilt & Rotate with mouse/finger · Double-click: Reset perspective";
+        btn.setAttribute("aria-label", "Tilt & Rotate Map");
+        btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12.5c0 2.8 3.6 5 8 5s8-2.2 8-5"/><polyline points="17 15 20 12.5 17.5 10"/></svg>`;
+        container.appendChild(btn);
+
+        let orbitActive = false;
+        let dragState = null;
+
+        const setOrbit = (next) => {
+          orbitActive = !!next;
+          window.__StarlightOrbitMode = orbitActive;
+          btn.classList.toggle("active", orbitActive);
+          const canvas = m.getCanvas();
+          const statusEl = document.getElementById("status-msg");
+          if (orbitActive) {
+            m.dragPan.disable();
+            canvas.style.cursor = "grab";
+            if (statusEl) statusEl.textContent = "Tilt & Rotate: drag map with mouse or finger · double-click button to reset";
+          } else {
+            dragState = null;
+            const selectActive = document.getElementById("tool-select")?.classList.contains("active");
+            if (!selectActive) m.dragPan.enable();
+            const panActive = document.getElementById("tool-pan")?.classList.contains("active");
+            canvas.style.cursor = panActive ? "grab" : (selectActive ? "default" : "");
+            if (statusEl && statusEl.textContent.startsWith("Tilt & Rotate:")) statusEl.textContent = "Ready";
+          }
+        };
+
+        window.__StarlightExitOrbit = () => {
+          if (orbitActive) setOrbit(false);
+        };
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setOrbit(!orbitActive);
+        });
+
+        btn.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOrbit(false);
+          m.easeTo({ pitch: 0, bearing: 0, duration: 350 });
+          const statusEl = document.getElementById("status-msg");
+          if (window.__StarlightCore?.setStatus) window.__StarlightCore.setStatus("Reset map perspective (north-up, 2D)");
+          else if (statusEl) statusEl.textContent = "Reset map perspective (north-up, 2D)";
+        });
+
+        const canvas = m.getCanvas();
+        canvas.addEventListener("pointerdown", (e) => {
+          if (!orbitActive) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          dragState = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            startBearing: m.getBearing(),
+            startPitch: m.getPitch()
+          };
+          canvas.style.cursor = "grabbing";
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!orbitActive || !dragState || e.pointerId !== dragState.pointerId) return;
+          e.preventDefault();
+          const dx = e.clientX - dragState.startX;
+          const dy = e.clientY - dragState.startY;
+          m.setBearing(dragState.startBearing + dx * 0.35);
+          m.setPitch(Math.max(0, Math.min(60, dragState.startPitch - dy * 0.35)));
+        });
+
+        const endDrag = (e) => {
+          if (!dragState || e.pointerId !== dragState.pointerId) return;
+          dragState = null;
+          if (orbitActive) canvas.style.cursor = "grab";
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        canvas.addEventListener("pointerup", endDrag);
+        canvas.addEventListener("pointercancel", endDrag);
+
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && orbitActive) setOrbit(false);
+        });
+
+        this._container = container;
+        return container;
+      },
+      onRemove() {
+        this._container?.remove();
+      }
+    };
+  }
+
+  function setupSidebarTabs() {
+    const tabs = document.querySelectorAll(".sidebar-tab");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        if (document.body.classList.contains("is-locked") && tab.classList.contains("pro-lockable")) {
+          return;
+        }
+        tabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const target = tab.dataset.tab;
+        document.querySelectorAll(".sidebar .sidebar-body").forEach((panel) => {
+          panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
+        });
+      });
+    });
+  }
+
+  function setupUnlockModal() {
+    const modal = document.getElementById("unlock-modal");
+    const input = document.getElementById("unlock-code-input");
+    const errEl = document.getElementById("unlock-error");
+    const submitBtn = document.getElementById("btn-submit-unlock");
+
+    const openModal = () => {
+      errEl.textContent = "";
+      input.value = "";
+      modal.classList.add("open");
+      setTimeout(() => input.focus(), 50);
+    };
+    const closeModal = () => modal.classList.remove("open");
+
+    document.getElementById("btn-open-unlock-modal").addEventListener("click", openModal);
+    document.getElementById("btn-cancel-unlock").addEventListener("click", closeModal);
+
+    async function doUnlock() {
+      const code = input.value.trim();
+      if (!code) {
+        errEl.textContent = "Please enter your license code.";
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Checking…";
+      errEl.textContent = "";
+      try {
+        await window.StarlightLicense.activate(code);
+        closeModal();
+      } catch (e) {
+        errEl.textContent = e.message || "Could not verify license code.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock";
+      }
+    }
+
+    submitBtn.addEventListener("click", doUnlock);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doUnlock();
+    });
+
+    return { openModal };
+  }
+
+  function renderInfoModal(openUnlockModal) {
+    const box = document.getElementById("info-license-section");
+    if (!box) return;
+    const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    const info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
+    const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
+    const subscribeUrl = cfg.subscribeUrl || "/unlock.html#subscribe";
+
+    const supportLink = document.getElementById("link-support-page");
+    if (supportLink && cfg.supportUrl) {
+      supportLink.href = cfg.supportUrl;
+    }
+
+    if (unlocked) {
+      const daysLeft = info.expiresAt
+        ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000))
+        : "?";
+      const expDate = info.expiresAt ? new Date(info.expiresAt).toLocaleDateString() : "";
+      box.innerHTML = `
+        <div class="info-status-badge unlocked">✓ Unlocked</div>
+        <div class="info-license-meta">
+          <div>License Code: <code>${info.code || "Active"}</code></div>
+          <div>Offline grace remaining: <strong>~${daysLeft} days</strong>${expDate ? ` (until ${expDate})` : ""}</div>
+        </div>
+        <div class="info-license-actions">
+          <button type="button" id="btn-info-refresh" class="btn-sm">Refresh License</button>
+          <button type="button" id="btn-info-switch" class="btn-sm">Switch Code</button>
+          <button type="button" id="btn-info-lock" class="btn-sm danger">Lock / Deactivate</button>
+        </div>
+        <div id="info-license-msg" class="info-license-msg hidden"></div>
+      `;
+
+      document.getElementById("btn-info-refresh")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const msgEl = document.getElementById("info-license-msg");
+        if (!info.code || !window.StarlightLicense) return;
+        btn.disabled = true;
+        btn.textContent = "Refreshing…";
+        try {
+          await window.StarlightLicense.activate(info.code);
+          renderInfoModal(openUnlockModal);
+          const newMsg = document.getElementById("info-license-msg");
+          if (newMsg) {
+            newMsg.textContent = "License verified and offline grace period refreshed.";
+            newMsg.style.color = "var(--accent)";
+            newMsg.classList.remove("hidden");
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Refresh License";
+          if (msgEl) {
+            msgEl.textContent = err.message || "Could not refresh license online.";
+            msgEl.style.color = "var(--danger)";
+            msgEl.classList.remove("hidden");
+          }
+        }
+      });
+
+      document.getElementById("btn-info-switch")?.addEventListener("click", () => {
+        document.getElementById("info-modal")?.classList.remove("open");
+        if (typeof openUnlockModal === "function") openUnlockModal();
+      });
+
+      document.getElementById("btn-info-lock")?.addEventListener("click", () => {
+        if (!confirm("Lock Starlight GIS and return to Preview Mode on this device?")) return;
+        try {
+          localStorage.removeItem("sl_license_code");
+          localStorage.removeItem("sl_license_token");
+        } catch (_) {}
+        window.location.reload();
+      });
+    } else {
+      box.innerHTML = `
+        <div class="info-status-badge locked">🔒 Preview Mode</div>
+        <div class="info-license-meta">
+          Preview features are active. Enter a license code to unlock Print Layout, Spatial Analysis, Export, and all Basemaps.
+        </div>
+        <div class="info-license-actions">
+          <button type="button" id="btn-info-unlock" class="btn-sm primary">Enter License Code</button>
+          <a href="${subscribeUrl}" class="btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;">Get a License ↗</a>
+        </div>
+      `;
+
+      document.getElementById("btn-info-unlock")?.addEventListener("click", () => {
+        document.getElementById("info-modal")?.classList.remove("open");
+        if (typeof openUnlockModal === "function") openUnlockModal();
+      });
+    }
+  }
+
+  function setupInfoModal(openUnlockModal) {
+    const infoModal = document.getElementById("info-modal");
+    const openInfo = () => {
+      renderInfoModal(openUnlockModal);
+      infoModal?.classList.add("open");
+    };
+    const closeInfo = () => infoModal?.classList.remove("open");
+
+    document.getElementById("btn-app-info")?.addEventListener("click", openInfo);
+    document.getElementById("btn-close-info-modal")?.addEventListener("click", closeInfo);
+    document.getElementById("btn-done-info-modal")?.addEventListener("click", closeInfo);
+    infoModal?.addEventListener("click", (e) => {
+      if (e.target === infoModal) closeInfo();
+    });
+  }
+
+  async function bootCoreIfUnlocked() {
+    const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    const banner = document.getElementById("preview-banner");
+
+    if (!unlocked) {
+      document.body.classList.add("is-locked");
+      banner.classList.remove("hidden");
+      if (window.StarlightGISFree && typeof window.StarlightGISFree.onLockStateChange === "function") {
+        window.StarlightGISFree.onLockStateChange(false);
+      }
+      return;
+    }
+
+    document.body.classList.remove("is-locked");
+    banner.classList.add("hidden");
+    if (window.StarlightGISFree && typeof window.StarlightGISFree.onLockStateChange === "function") {
+      window.StarlightGISFree.onLockStateChange(true);
+    }
+
+    if (proBooted) return;
+    proBooted = true;
+
+    try {
+      document.getElementById("status-msg").textContent = "Decrypting unlocked engine…";
+      await window.StarlightLicense.loadEncryptedBundle("./gis-core.enc.json");
+      if (window.StarlightGISPro && typeof window.StarlightGISPro.init === "function") {
+        window.StarlightGISPro.init(window.__StarlightCore);
+        if (window.__StarlightCore?.setStatus) window.__StarlightCore.setStatus("Ready", { persist: true });
+        else document.getElementById("status-msg").textContent = "Ready";
+      } else {
+        throw new Error("StarlightGISPro entry point missing");
+      }
+    } catch (err) {
+      proBooted = false;
+      console.error("Failed to boot Unlocked GIS core:", err);
+      document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initPreviewMap();
+    setupSidebarTabs();
+    const unlockApi = setupUnlockModal();
+    setupInfoModal(unlockApi?.openModal);
+
+    if (window.StarlightGISFree && typeof window.StarlightGISFree.init === "function") {
+      window.StarlightGISFree.init(map);
+    }
+
+    if (window.StarlightLicense) {
+      window.StarlightLicense.onStatusChange(() => {
+        bootCoreIfUnlocked();
+        if (document.getElementById("info-modal")?.classList.contains("open")) {
+          renderInfoModal(unlockApi?.openModal);
+        }
+      });
+      bootCoreIfUnlocked();
+    }
+  });
+})();

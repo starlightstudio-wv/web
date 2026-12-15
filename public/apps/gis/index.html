@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starlight GIS</title>
+  <!-- Starlight GIS, a Starlight Studio app by Jeff Groff. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc All rights reserved. The Preview tier is free to use; the Unlocked tier is licensed to subscribers under the Terms of Use. -->
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Starlight GIS" />
+  <meta name="application-name" content="Starlight GIS" />
+  <meta name="msapplication-TileColor" content="#2563eb" />
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./vendor/fonts/manrope.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="is-locked no-project">
+  <div class="app-root">
+    <!-- Preview Mode Banner (hidden once unlocked) -->
+    <div id="preview-banner" class="preview-banner">
+      <div>
+        <strong>Preview Mode:</strong> Draw, import vector data, style layers, and edit attributes. Unlock for Print Layout, Spatial Analysis, Export, and all Basemaps.
+      </div>
+      <div class="preview-banner-actions">
+        <button id="btn-open-unlock-modal" class="tb-btn success">Enter License Code</button>
+        <a id="link-get-license" href="/unlock.html" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
+      </div>
+    </div>
+
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="#ffffff" stroke-width="1.25"/><line x1="12" y1="5" x2="12" y2="19" stroke="#ffffff" stroke-width="1.25"/><line x1="5" y1="12" x2="19" y2="12" stroke="#ffffff" stroke-width="1.25"/><path d="M5.9 8.5 Q12 10.1 18.1 8.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><path d="M5.9 15.5 Q12 13.9 18.1 15.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/></svg></div>
+        <span><strong class="brand-starlight">starlight</strong> <span class="brand-gis">GIS</span></span>
+      </div>
+
+      <div class="tool-group">
+        <button id="btn-new-project" class="tb-btn" title="Start a new empty project">New</button>
+        <div class="tb-btn-wrap">
+          <button id="btn-open-project" class="tb-btn">Open</button>
+          <div class="tb-hover-pop">
+            <strong>Valid Project Files</strong>
+            <ul>
+              <li><code>.slgis</code> — Starlight GIS Project</li>
+            </ul>
+            <div class="tb-hover-pop-note">Use <b>Import</b> to load GeoJSON, KML, GPX, CSV, Shapefile, or GeoTIFF data.</div>
+          </div>
+        </div>
+        <button id="btn-save-project" class="tb-btn requires-project" title="Save project (.slgis)">Save</button>
+        <div class="tb-btn-wrap">
+          <button id="btn-import-data" class="tb-btn requires-project">Import</button>
+          <div class="tb-hover-pop">
+            <strong>Valid Data Files</strong>
+            <ul>
+              <li><code>.geojson</code> / <code>.json</code> — GeoJSON</li>
+              <li><code>.kml</code> / <code>.gpx</code> — Google Earth / GPS</li>
+              <li><code>.csv</code> — Coordinate Table</li>
+              <li><code>.zip</code> — Shapefile Archive</li>
+              <li><code>.tif</code> / <code>.tiff</code> — GeoTIFF Raster</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool-group">
+        <button id="tool-pan" class="tb-btn requires-project active" data-tool="pan" title="Pan &amp; navigate map"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.3 16.5a2 2 0 0 1 2.8-2.8L8 15.5"/></svg> Pan</button>
+        <button id="tool-select" class="tb-btn requires-project" data-tool="select" title="Click or drag box to select features">Select</button>
+        <button id="tool-create" class="tb-btn requires-project" title="Create new feature in active layer">+ Create</button>
+        <button id="tool-edit" class="tb-btn requires-project" data-tool="edit" title="Edit vertices, edges, or delete">✎ Edit</button>
+      </div>
+
+      <div class="tool-group">
+        <button id="btn-undo" class="tb-btn requires-project" title="Undo" disabled>↶ Undo</button>
+        <button id="btn-redo" class="tb-btn requires-project" title="Redo" disabled>↷ Redo</button>
+      </div>
+
+      <div class="spacer"></div>
+      <button id="btn-toggle-info-bar" class="tb-btn tb-icon-btn requires-project" title="Hide Project info bar" aria-label="Toggle Project info bar" aria-expanded="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <button id="btn-app-info" class="tb-btn tb-icon-btn" title="App Info, License &amp; Support" aria-label="App Info, License &amp; Support">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </button>
+    </header>
+
+    <!-- Collapsible Project Info Strip -->
+    <div id="project-info-bar" class="project-info-bar">
+      <div class="project-summary-items">
+        <strong id="disp-project-name">Untitled Project</strong>
+        <span class="project-sep">·</span>
+        <span id="disp-project-status" class="project-meta-muted">Unsaved</span>
+        <span class="project-sep">·</span>
+        <span id="disp-project-crs" class="project-meta-muted">WGS 84 (EPSG:4326)</span>
+        <span class="project-sep">·</span>
+        <span id="disp-project-basemap" class="project-meta-muted">Street Map (OSM)</span>
+        <button id="btn-project-settings" class="btn-sm" title="Edit Project Details, CRS, Basemap or Load Sample Data">⚙️ Project Details</button>
+      </div>
+      <div id="project-stats" class="project-stats">0 layers · 0 features</div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-tabs">
+          <button class="sidebar-tab active" data-tab="layers">Layers</button>
+          <button class="sidebar-tab" data-tab="style">Style</button>
+          <button class="sidebar-tab" data-tab="basemap">Basemap</button>
+          <button class="sidebar-tab pro-lockable" data-tab="analysis" title="Spatial &amp; Raster Analysis (Unlocked)">Analysis <span class="pro-lock-badge">🔒</span></button>
+          <button id="btn-collapse-sidebar" class="sidebar-collapse-btn" title="Collapse panel" aria-label="Collapse panel">‹</button>
+        </div>
+
+        <!-- Layers Tab -->
+        <div id="tab-layers" class="sidebar-body">
+          <div class="panel-section-head">
+            <span class="panel-title">Map Layers</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-export-data" class="btn-sm primary pro-lockable" title="Export selected layer (Unlocked)" disabled>Export <span class="pro-lock-badge">🔒</span></button>
+              <button id="btn-add-layer" class="btn-sm primary">+ New Layer</button>
+            </div>
+          </div>
+          <div id="layer-list" class="layer-list">
+            <div class="layer-card active">
+              <div class="layer-row">
+                <span class="layer-swatch" style="background:#2563eb;"></span>
+                <span class="layer-name">My Places (Preview)</span>
+              </div>
+              <div class="layer-meta"><span>0 features</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Style & Labels Tab -->
+        <div id="tab-style" class="sidebar-body hidden">
+          <div class="panel-section-head">
+            <span class="panel-title">Layer Symbology</span>
+          </div>
+          <div id="style-controls">
+            <div class="form-row">
+              <label for="style-mode">Style By</label>
+              <select id="style-mode" class="form-control">
+                <option value="single">Single Color</option>
+                <option value="category">Category (Unique Values)</option>
+                <option value="graduated">Graduated (Numeric Range)</option>
+                <option value="proportional">Proportional Symbols (Points)</option>
+              </select>
+            </div>
+
+            <div id="style-point-shape-row" class="form-row">
+              <label>Point Symbol</label>
+              <div id="symbol-grid" class="symbol-grid">
+                <button type="button" class="symbol-btn active" data-shape="circle" title="Circle">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="square" title="Square">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="triangle" title="Triangle">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12,4 21,20 3,20" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="diamond" title="Diamond">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12,3 21,12 12,21 3,12" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="star" title="Star">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12,3 14.9,8.8 21.2,9.7 16.6,14.1 17.7,20.5 12,17.4 6.3,20.5 7.4,14.1 2.8,9.7 9.1,8.8" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="pin" title="Map Pin">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="teardrop" title="Teardrop Pin">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="tree" title="Tree">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3L5 12h4l-3 6h5v3h2v-3h5l-3-6h4z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="flag" title="Flag">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 21V4m0 0l13 4-13 5" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="symbol-btn" data-shape="home" title="Building">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 11L12 3l9 8h-3v9H6v-9H3z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="style-single-opts">
+              <div class="form-grid-2">
+                <div class="form-row" id="style-fill-wrap">
+                  <label for="style-fill">Fill Color</label>
+                  <div class="color-picker-row">
+                    <input id="style-fill" type="color" class="form-control" value="#2563eb" style="height:34px;padding:2px;" />
+                    <button type="button" id="btn-no-fill" class="no-color-btn" title="No Fill"></button>
+                  </div>
+                </div>
+                <div class="form-row" id="style-stroke-wrap">
+                  <label for="style-stroke">Stroke Color</label>
+                  <div class="color-picker-row">
+                    <input id="style-stroke" type="color" class="form-control" value="#1e3a8a" style="height:34px;padding:2px;" />
+                    <button type="button" id="btn-no-stroke" class="no-color-btn" title="No Stroke"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="style-field-opts" class="hidden">
+              <div class="form-row">
+                <label for="style-field">Attribute Field</label>
+                <select id="style-field" class="form-control"></select>
+              </div>
+              <div id="style-grad-opts" class="hidden">
+                <div class="form-row">
+                  <label>Color Ramp</label>
+                  <div id="ramp-picker" class="ramp-picker">
+                    <button type="button" id="ramp-trigger" class="ramp-trigger">
+                      <span id="ramp-trigger-label">Blues</span>
+                      <span id="ramp-trigger-bar" class="ramp-bar"></span>
+                    </button>
+                    <div id="ramp-menu" class="ramp-menu hidden"></div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label for="grad-mode">Graduated Type</label>
+                  <select id="grad-mode" class="form-control">
+                    <option value="classes">Classes (Discrete)</option>
+                    <option value="continuous">Continuous (Smooth)</option>
+                  </select>
+                </div>
+                <div id="grad-classes-opts" class="form-grid-2">
+                  <div class="form-row">
+                    <label for="grad-classes">Classes</label>
+                    <select id="grad-classes" class="form-control">
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5" selected>5</option>
+                      <option value="6">6</option>
+                      <option value="7">7</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label for="grad-method">Method</label>
+                    <select id="grad-method" class="form-control">
+                      <option value="jenks">Natural Breaks</option>
+                      <option value="equal">Equal Interval</option>
+                      <option value="quantile">Quantile</option>
+                      <option value="stddev">Std. Deviation</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="grad-continuous-opts" class="form-row hidden">
+                  <label for="grad-curve">Ramp Scale</label>
+                  <select id="grad-curve" class="form-control">
+                    <option value="linear">Linear</option>
+                    <option value="geometric">Geometric (Power)</option>
+                    <option value="log">Logarithmic</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-row" id="style-size-wrap">
+                <label for="style-size">Symbol Size</label>
+                <input id="style-size" type="range" min="3" max="24" step="1" value="7" class="form-control" />
+              </div>
+              <div class="form-row" id="style-stroke-width-wrap">
+                <label for="style-stroke-width">Stroke Width</label>
+                <input id="style-stroke-width" type="range" min="0.5" max="10" step="0.5" value="2" class="form-control" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-row" id="style-fill-opacity-wrap">
+                <label for="style-fill-opacity">Fill Opacity</label>
+                <input id="style-fill-opacity" type="range" min="0" max="1" step="0.05" value="0.75" class="form-control" />
+              </div>
+              <div class="form-row" id="style-stroke-opacity-wrap">
+                <label for="style-stroke-opacity">Stroke Opacity</label>
+                <input id="style-stroke-opacity" type="range" min="0" max="1" step="0.05" value="0.95" class="form-control" />
+              </div>
+            </div>
+
+            <div id="style-legend" class="legend-list hidden"></div>
+
+            <div class="panel-section-head" style="margin-top:14px;">
+              <span class="panel-title">Labels</span>
+            </div>
+            <div class="form-row">
+              <label for="label-field">Label Field</label>
+              <select id="label-field" class="form-control">
+                <option value="">(None)</option>
+              </select>
+            </div>
+            <div id="label-style-opts" class="hidden">
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="label-font">Font</label>
+                  <select id="label-font" class="form-control">
+                    <option value="Noto Sans Regular">Noto Sans</option>
+                    <option value="Noto Sans Bold">Noto Sans Bold</option>
+                    <option value="Noto Sans Italic">Noto Sans Italic</option>
+                    <option value="Open Sans Semibold">Open Sans Semibold</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="label-size">Font Size</label>
+                  <input id="label-size" type="number" min="8" max="28" step="1" value="12" class="form-control" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="label-color">Text Fill</label>
+                  <input id="label-color" type="color" class="form-control" value="#0f172a" style="height:34px;padding:2px;" />
+                </div>
+                <div class="form-row">
+                  <label for="label-halo-color">Text Stroke</label>
+                  <input id="label-halo-color" type="color" class="form-control" value="#ffffff" style="height:34px;padding:2px;" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="label-halo-width">Stroke Width</label>
+                  <input id="label-halo-width" type="range" min="0" max="4" step="0.5" value="1.5" class="form-control" />
+                </div>
+                <div class="form-row">
+                  <label for="label-anchor">Position</label>
+                  <select id="label-anchor" class="form-control">
+                    <option value="top">Below</option>
+                    <option value="bottom">Above</option>
+                    <option value="left">Right</option>
+                    <option value="right">Left</option>
+                    <option value="center">Center</option>
+                    <option value="top-left">Bottom-Right</option>
+                    <option value="top-right">Bottom-Left</option>
+                    <option value="bottom-left">Top-Right</option>
+                    <option value="bottom-right">Top-Left</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <label for="label-offset">Label Offset Distance</label>
+                <input id="label-offset" type="range" min="0" max="3" step="0.2" value="1" class="form-control" />
+              </div>
+              <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+                <input id="label-no-overlap" type="checkbox" checked />
+                <label for="label-no-overlap" style="margin:0;cursor:pointer;">Prevent overlapping labels</label>
+              </div>
+            </div>
+
+            <div class="panel-section-head" style="margin-top:14px;">
+              <span class="panel-title">Visible Scale Range</span>
+              <span id="current-zoom-readout" style="font-size:11px;color:var(--text-muted);">Zoom: --</span>
+            </div>
+            <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+              <input id="scale-all-checkbox" type="checkbox" checked />
+              <label for="scale-all-checkbox" style="margin:0;cursor:pointer;">Show at all scales</label>
+            </div>
+            <div id="scale-range-opts" class="form-grid-2 hidden">
+              <div class="form-row">
+                <label for="scale-min-zoom">Min Zoom (0–24)</label>
+                <input id="scale-min-zoom" type="number" min="0" max="24" step="1" value="0" class="form-control" />
+              </div>
+              <div class="form-row">
+                <label for="scale-max-zoom">Max Zoom (0–24)</label>
+                <input id="scale-max-zoom" type="number" min="0" max="24" step="1" value="24" class="form-control" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Basemap Tab -->
+        <div id="tab-basemap" class="sidebar-body hidden">
+          <div class="panel-section-head">
+            <span class="panel-title">Choose Basemap</span>
+          </div>
+          <div id="basemap-list" class="basemap-list">
+            <div class="basemap-card active" data-basemap="osm">
+              <img class="basemap-thumb" src="https://tile.openstreetmap.org/4/4/6.png" alt="Street Map" />
+              <div><div class="basemap-label">Street Map (OSM)</div><div class="basemap-sub">Roads, cities &amp; borders</div></div>
+            </div>
+            <div class="basemap-card pro-lockable" data-basemap="usgs-topo">
+              <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/4/6/4" alt="USGS Topo" />
+              <div><div class="basemap-label">USGS Topo <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Contours, elevation &amp; terrain</div></div>
+            </div>
+            <div class="basemap-card" data-basemap="usgs-imagery">
+              <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/4/6/4" alt="USGS Satellite" />
+              <div><div class="basemap-label">USGS Satellite</div><div class="basemap-sub">Aerial &amp; satellite imagery</div></div>
+            </div>
+            <div class="basemap-card pro-lockable" data-basemap="usgs-hillshade">
+              <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/4/6/4" alt="USGS Hillshade" />
+              <div><div class="basemap-label">USGS Hillshade <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Shaded relief landforms</div></div>
+            </div>
+            <div class="basemap-card pro-lockable" data-basemap="blank">
+              <div class="basemap-thumb" style="background:repeating-linear-gradient(0deg,#f8fafc,#f8fafc 9px,#e2e8f0 10px),repeating-linear-gradient(90deg,#f8fafc,#f8fafc 9px,#e2e8f0 10px);"></div>
+              <div><div class="basemap-label">Blank Canvas <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Clean grid for custom maps</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analysis Tab (Version 2) -->
+        <div id="tab-analysis" class="sidebar-body hidden">
+          <div class="panel-section-head">
+            <span class="panel-title">Spatial &amp; Raster Analysis</span>
+          </div>
+          <div class="form-row">
+            <label for="analysis-tool">Tool</label>
+            <select id="analysis-tool" class="form-control">
+              <optgroup label="Selection">
+                <option value="select-attr">Select by Attribute</option>
+                <option value="select-loc">Select by Location</option>
+              </optgroup>
+              <optgroup label="Vector Geoprocessing">
+                <option value="buffer">Buffer</option>
+                <option value="clip">Clip</option>
+                <option value="intersect">Intersect</option>
+                <option value="merge">Merge Layers</option>
+                <option value="dissolve">Dissolve</option>
+              </optgroup>
+              <optgroup label="Joins">
+                <option value="csv-join">Table Join</option>
+                <option value="spatial-join">Spatial Join</option>
+              </optgroup>
+              <optgroup label="Raster">
+                <option value="raster-load">Import GeoTIFF</option>
+                <option value="raster-class">Raster Classification</option>
+                <option value="raster-math">Raster Math (Calculator)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div id="analysis-params"></div>
+          <button id="btn-run-analysis" class="btn-sm primary" style="width:100%;padding:8px;margin-top:4px;">Run Tool</button>
+          <button id="btn-selection-to-layer" class="btn-sm hidden" style="width:100%;margin-top:6px;">+ Create Layer from Selection</button>
+          <div id="analysis-result" class="analysis-result hidden"></div>
+          <input id="file-csv-join" type="file" accept=".csv" class="hidden" />
+          <input id="file-raster-import" type="file" accept=".tif,.tiff" class="hidden" />
+        </div>
+      </aside>
+
+      <!-- Map + Attribute Table -->
+      <main class="main-area">
+        <div class="map-wrap">
+          <div id="map"></div>
+          <div id="select-box" class="select-box hidden"></div>
+          <button id="btn-expand-sidebar" class="sidebar-expand-btn" title="Expand Layers, Style, Basemap &amp; Analysis panel" aria-label="Expand panel">›</button>
+
+          <!-- Active Drawing / Editing Helper Bar -->
+          <div id="draw-helper" class="draw-helper hidden">
+            <span id="draw-helper-text">Click or tap map to add points</span>
+            <button id="btn-finish-draw" class="btn-sm primary hidden">Finish Shape</button>
+            <button id="btn-add-vertex" class="btn-sm primary hidden">Add Vertex</button>
+            <button id="btn-edit-move" class="btn-sm hidden">Move</button>
+            <button id="btn-edit-delete" class="btn-sm danger hidden">Delete</button>
+            <button id="btn-cancel-draw" class="btn-sm">Done</button>
+          </div>
+
+          <!-- Feature Inspector Card -->
+          <div id="inspector-card" class="inspector-card hidden">
+            <div class="panel-section-head">
+              <span class="panel-title">Feature Inspector</span>
+              <button id="btn-close-inspector" class="icon-btn">✕</button>
+            </div>
+            <div id="multi-select-nav" class="multi-nav hidden">
+              <button id="btn-multi-prev" class="btn-sm" title="Previous feature">◀</button>
+              <span id="multi-select-count">1 / 1</span>
+              <button id="btn-multi-next" class="btn-sm" title="Next feature">▶</button>
+              <button id="btn-multi-select-all" class="btn-sm" title="Select all features in this group">Select All</button>
+            </div>
+            <div id="inspector-body"></div>
+          </div>
+        </div>
+
+        <!-- Attribute Table Drawer -->
+        <section id="attr-drawer" class="attr-drawer collapsed">
+          <div class="attr-header">
+            <strong id="attr-layer-title" style="font-size:13px;">Attribute Table</strong>
+            <span id="attr-count" style="font-size:12px;color:var(--text-muted);"></span>
+            <div class="spacer"></div>
+            <button id="btn-table-delete" class="btn-sm danger" title="Delete selected feature" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+            <button id="btn-add-field" class="btn-sm">+ Add Field</button>
+            <button id="btn-close-table" class="btn-sm">Hide</button>
+          </div>
+          <div class="attr-table-wrap">
+            <table id="attr-table" class="attr-table"></table>
+          </div>
+        </section>
+
+        <!-- Bottom Status Bar -->
+        <footer class="statusbar">
+          <span id="status-coords">Lon: --, Lat: --</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="crs-select">Display CRS:</label>
+            <select id="crs-select" class="btn-sm" style="padding:2px 6px;font-size:11.5px;">
+              <option value="EPSG:4326">WGS 84 (Lat/Lon — EPSG:4326)</option>
+              <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
+              <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
+              <option value="ESRI:102008">North America Albers Equal Area</option>
+              <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
+              <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+              <option value="CUSTOM">Custom EPSG / PROJ4…</option>
+            </select>
+            <span id="status-msg">Ready</span>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Blank Canvas (when no project is loaded) -->
+    <div id="blank-canvas" class="blank-canvas">
+      <div class="blank-canvas-inner">Use <strong>New</strong> or <strong>Open</strong> in the toolbar above to begin a GIS project.</div>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="file-open-project" type="file" accept=".slgis,.json" class="hidden" />
+  <input id="file-import-data" type="file" accept=".geojson,.json,.kml,.gpx,.csv,.zip,.tif,.tiff" class="hidden" />
+
+  <!-- New Layer Modal -->
+  <div id="new-layer-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>New Map Layer</h3>
+      <p>Each layer stores one geometry type (just like ArcGIS Pro).</p>
+      <div class="form-row">
+        <label for="new-layer-name">Layer Name</label>
+        <input id="new-layer-name" type="text" class="form-control" placeholder="e.g., School Buildings" />
+      </div>
+      <div class="form-row">
+        <label for="new-layer-type">Geometry Type</label>
+        <select id="new-layer-type" class="form-control">
+          <option value="point">Point (Locations, Markers)</option>
+          <option value="line">Line (Trails, Roads, Rivers)</option>
+          <option value="polygon">Polygon (Parks, Lakes, Parcels)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-new-layer" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-new-layer" class="btn-sm primary">Create Layer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock Modal -->
+  <div id="unlock-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Unlock Starlight GIS</h3>
+      <p>Enter your 8-character Starlight Studio license code.</p>
+      <div class="form-row">
+        <label for="unlock-code-input">License Code</label>
+        <input id="unlock-code-input" type="text" class="form-control" placeholder="XXXX-XXXX" maxlength="12" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
+      </div>
+      <div id="unlock-error" style="color:var(--danger);font-size:12.5px;margin-top:6px;"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-unlock" class="btn-sm">Cancel</button>
+        <button id="btn-submit-unlock" class="btn-sm primary">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Field Modal -->
+  <div id="field-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Attribute Field</h3>
+      <p>Add a new column to the active layer's attribute table.</p>
+      <div class="form-row">
+        <label for="new-field-name">Field Name</label>
+        <input id="new-field-name" type="text" class="form-control" placeholder="e.g., elevation_m or category" />
+      </div>
+      <div class="form-row">
+        <label for="new-field-type">Data Type</label>
+        <select id="new-field-type" class="form-control">
+          <option value="string">Text</option>
+          <option value="number">Number</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="new-field-default">Default Value</label>
+        <input id="new-field-default" type="text" class="form-control" placeholder="Optional" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-field" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-field" class="btn-sm primary">Add Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV / Custom CRS Modal -->
+  <div id="csv-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Import CSV Coordinates</h3>
+      <p>Choose which columns contain the X (Longitude / Easting) and Y (Latitude / Northing) coordinates.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="csv-lon-col">X / Longitude</label>
+          <select id="csv-lon-col" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="csv-lat-col">Y / Latitude</label>
+          <select id="csv-lat-col" class="form-control"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="csv-crs">Source Coordinate System</label>
+        <select id="csv-crs" class="form-control">
+          <option value="EPSG:4326">WGS 84 Lat/Lon (EPSG:4326)</option>
+          <option value="EPSG:3857">Web Mercator (EPSG:3857)</option>
+          <option value="EPSG:32617">UTM Zone 17N (EPSG:32617)</option>
+          <option value="EPSG:32618">UTM Zone 18N (EPSG:32618)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-csv" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-csv" class="btn-sm primary">Import Points</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raster Info Modal -->
+  <div id="raster-info-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="raster-info-title">Raster Info</h3>
+      <div id="raster-info-body"></div>
+      <div class="modal-actions">
+        <button id="btn-close-raster-info" class="btn-sm primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Info & License Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="info-modal-head">
+        <div>
+          <h3 style="margin:0;">Starlight GIS</h3>
+          <div class="info-version-row">
+            <span class="info-version-badge">Version 1.0.0-beta</span>
+            <span class="info-beta-badge">BETA</span>
+          </div>
+        </div>
+        <button id="btn-close-info-modal" class="icon-btn" title="Close" aria-label="Close">✕</button>
+      </div>
+      <div id="info-license-section" class="info-license-box"></div>
+      <div class="info-support-row" hidden>
+        <span>Need help or documentation?</span>
+        <a id="link-support-page" href="./support.html" target="_blank" rel="noopener noreferrer">Support Page ↗</a>
+      </div>
+      <p class="info-license-credit" style="font-size:12px;color:var(--text-muted);margin:10px 0 0;line-height:1.45;">Created by Jeff Groff. © 2026 Starlight Studio · starlightstudio.cc. All rights reserved. Your maps and data belong to you.</p>
+      <div class="modal-actions">
+        <button id="btn-done-info-modal" class="btn-sm primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Start Project Modal -->
+  <div id="welcome-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="welcome-modal-head">
+        <div class="brand" style="color:var(--text);margin:0;">
+          <div class="brand-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="#ffffff" stroke-width="1.25"/><line x1="12" y1="5" x2="12" y2="19" stroke="#ffffff" stroke-width="1.25"/><line x1="5" y1="12" x2="19" y2="12" stroke="#ffffff" stroke-width="1.25"/><path d="M5.9 8.5 Q12 10.1 18.1 8.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><path d="M5.9 15.5 Q12 13.9 18.1 15.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/></svg></div>
+          <span><strong class="brand-starlight">starlight</strong> <span class="brand-gis">GIS</span></span>
+        </div>
+        <button id="btn-close-welcome" class="icon-btn" title="Close" aria-label="Close">✕</button>
+      </div>
+      <p style="margin-top:8px;">Draw and edit vector layers, import GeoJSON, KML, GPX, Shapefiles, or CSVs, style maps, and build print layouts.</p>
+      <div class="welcome-actions">
+        <button id="btn-welcome-new" class="btn-sm primary" style="padding:10px 14px;font-size:13.5px;">+ New Project</button>
+        <button id="btn-welcome-open" class="btn-sm" style="padding:10px 14px;font-size:13.5px;">Open Existing (.slgis)…</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Returning Session / Resume Modal -->
+  <div id="autosave-recovery-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="welcome-modal-head">
+        <div class="brand" style="color:var(--text);margin:0;">
+          <div class="brand-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="#ffffff" stroke-width="1.25"/><line x1="12" y1="5" x2="12" y2="19" stroke="#ffffff" stroke-width="1.25"/><line x1="5" y1="12" x2="19" y2="12" stroke="#ffffff" stroke-width="1.25"/><path d="M5.9 8.5 Q12 10.1 18.1 8.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><path d="M5.9 15.5 Q12 13.9 18.1 15.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/></svg></div>
+          <span><strong class="brand-starlight">starlight</strong> <span class="brand-gis">GIS</span></span>
+        </div>
+        <button id="btn-autosave-close" class="icon-btn" title="Close to blank canvas" aria-label="Close">✕</button>
+      </div>
+      <h3 id="autosave-modal-title" style="margin-top:10px;">Welcome Back</h3>
+      <p id="autosave-modal-sub">Pick up where you left off, open a saved file, or start a new GIS project.</p>
+      <div id="autosave-recovery-meta" style="font-size:12px;color:var(--text-muted);background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.45;"></div>
+      <div class="resume-actions-stack">
+        <button id="btn-autosave-resume" class="btn-sm primary hidden">Resume Unsaved Work</button>
+        <button id="btn-autosave-resume-saved" class="btn-sm hidden">Resume Saved Project</button>
+        <button id="btn-autosave-save" class="btn-sm hidden">Save Unsaved Copy (.slgis)…</button>
+        <div class="form-grid-2">
+          <button id="btn-autosave-open-file" class="btn-sm">Open Another File…</button>
+          <button id="btn-autosave-new" class="btn-sm">+ New Project</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsaved Changes Prompt Modal -->
+  <div id="unsaved-prompt-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Unsaved Changes</h3>
+      <p>You have unsaved changes in your current project. Would you like to save your <code>.slgis</code> file before continuing?</p>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <button id="btn-unsaved-cancel" class="btn-sm">Cancel</button>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-unsaved-discard" class="btn-sm danger">Discard &amp; Continue</button>
+          <button id="btn-unsaved-save" class="btn-sm primary">Save &amp; Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Project Modal -->
+  <div id="new-project-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>New Project</h3>
+      <p>Configure your new GIS project name, starting display coordinate system, and basemap.</p>
+      <div class="form-row">
+        <label for="np-name">Project Name</label>
+        <input id="np-name" type="text" class="form-control" placeholder="e.g., Watershed Survey" />
+      </div>
+      <div class="form-row">
+        <label for="np-crs">Starting Display CRS</label>
+        <select id="np-crs" class="form-control">
+          <option value="EPSG:4326">WGS 84 (Lat/Lon — EPSG:4326)</option>
+          <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
+          <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
+          <option value="ESRI:102008">North America Albers Equal Area</option>
+          <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
+          <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="np-basemap">Starting Basemap</label>
+        <select id="np-basemap" class="form-control"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-new-project" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-new-project" class="btn-sm primary">Create Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Details & Settings Modal -->
+  <div id="project-settings-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Project Details</h3>
+      <p>Update your project name, display coordinate system, basemap, or load the sample dataset.</p>
+      <div class="form-row">
+        <label for="ps-name">Project Name</label>
+        <input id="ps-name" type="text" class="form-control" />
+      </div>
+      <div class="form-row">
+        <label for="ps-crs">Display CRS</label>
+        <select id="ps-crs" class="form-control">
+          <option value="EPSG:4326">WGS 84 (Lat/Lon — EPSG:4326)</option>
+          <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
+          <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
+          <option value="ESRI:102008">North America Albers Equal Area</option>
+          <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
+          <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="ps-basemap">Basemap</label>
+        <select id="ps-basemap" class="form-control"></select>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border-light);padding-top:12px;gap:8px;">
+        <button type="button" id="btn-load-sample" class="btn-sm" title="Load sample parks &amp; trails dataset">📦 Load Sample Data…</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-cancel-project-settings" class="btn-sm">Cancel</button>
+          <button id="btn-save-project-settings" class="btn-sm primary">Save Details</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Sample Data Confirmation Modal -->
+  <div id="sample-confirm-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Load Sample Data?</h3>
+      <p>Are you sure you want to load sample data into the current project? This will add the sample US National Parks &amp; Trails layers to your map.</p>
+      <div class="modal-actions">
+        <button id="btn-sample-cancel" class="btn-sm">Cancel</button>
+        <button id="btn-sample-confirm" class="btn-sm danger">Load Sample Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Scripts (License Config + License Client + Unencrypted Shell + GIS Libraries) -->
+  <script>
+    window.STARLIGHT_LICENSE_CONFIG = {
+      apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? "http://localhost:8787"
+        : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
+      unlockUrl: "/unlock.html",
+      subscribeUrl: "/unlock.html#subscribe",
+      supportUrl: "",
+      previewMode: true
+    };
+  </script>
+  <script src="./vendor/maplibre-gl.js"></script>
+  <script src="./vendor/turf.min.js"></script>
+  <script src="./vendor/proj4.js"></script>
+  <script src="./vendor/shp.min.js"></script>
+  <script src="./vendor/togeojson.umd.js"></script>
+  <script src="./vendor/geotiff.js"></script>
+  <script src="/shared/license-client.js"></script>
+  <script src="./src/gis-free.js"></script>
+  <script src="./gis-shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starlight FMS</title>
+  <!-- Starlight FMS, a Starlight Studio app by Jeff Groff. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc All rights reserved. The Preview tier is free to use; the Unlocked tier is licensed to subscribers under the Terms of Use. -->
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#15803d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Starlight FMS" />
+  <meta name="application-name" content="Starlight FMS" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="is-locked no-project">
+  <div class="app-root">
+    <!-- Preview Banner -->
+    <div id="preview-banner" class="preview-banner">
+      <div>
+        <strong>Preview Mode:</strong> Lay out fields &amp; beds in <strong>Plan &amp; Plant</strong>, manage seeds in <strong>Stockroom</strong>, and save <code>.slfms</code> files. Unlock for GeoJSON Spatial Maps &amp; Weather, <strong>Grow &amp; Harvest</strong>, <strong>Pack &amp; Sell</strong>, <strong>Log</strong>, and Stockroom Supplies.
+      </div>
+      <div class="preview-banner-actions">
+        <button id="btn-open-unlock-modal" class="tb-btn success">Enter License Code</button>
+        <a id="link-get-license" href="/unlock.html" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
+      </div>
+    </div>
+
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/>
+            <path d="M 6.0 19.8 Q 12.0 18.0 18.0 19.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M 12.0 18.9 L 12.0 10.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M 12.0 12.1 C 8.7 12.1 6.8 9.7 7.2 7.1 C 9.8 6.8 12.0 9.0 12.0 12.1 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+            <path d="M 12.0 13.8 C 15.3 13.8 17.2 11.4 16.8 8.8 C 14.2 8.5 12.0 10.7 12.0 13.8 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span><strong class="brand-starlight">starlight</strong> <span class="brand-fms">FMS</span></span>
+      </div>
+
+      <div class="tool-group">
+        <button id="btn-new-farm" class="tb-btn" title="Create a new farm">New</button>
+        <button id="btn-open-project" class="tb-btn" title="Open .slfms project">Open</button>
+        <button id="btn-save-project" class="tb-btn requires-project" title="Save .slfms project">Save</button>
+      </div>
+
+      <div class="tool-group" style="border-right:none;">
+        <button class="tb-btn view-tab requires-project active" data-view="plan">Plan &amp; Plant</button>
+        <button class="tb-btn view-tab requires-project pro-lockable" data-view="grow">Grow &amp; Harvest <span class="pro-lock-badge">🔒</span></button>
+        <button class="tb-btn view-tab requires-project pro-lockable" data-view="pack-sell">Pack &amp; Sell <span class="pro-lock-badge">🔒</span></button>
+        <button class="tb-btn view-tab requires-project" data-view="stockroom">Stockroom</button>
+        <button class="tb-btn view-tab requires-project pro-lockable" data-view="log">Log <span class="pro-lock-badge">🔒</span></button>
+      </div>
+
+      <div class="spacer"></div>
+      <button id="btn-toggle-season-bar" class="tb-btn tb-icon-btn requires-project" title="Hide Farm &amp; Season info bar" aria-label="Toggle Farm &amp; Season info bar" aria-expanded="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <button id="btn-app-info" class="tb-btn tb-icon-btn" title="App Info, License &amp; Support" aria-label="App Info, License &amp; Support">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </button>
+    </header>
+
+    <!-- Collapsible Farm & Season Strip -->
+    <div id="season-bar" class="season-bar">
+      <div class="season-summary-items">
+        <strong id="disp-farm-name">My Homestead</strong>
+        <span class="season-sep">·</span>
+        <span id="disp-season-year">2027 Season</span>
+        <span class="season-sep">·</span>
+        <span id="disp-farm-location" class="season-meta-muted">Location not set</span>
+        <span class="season-sep">·</span>
+        <span id="disp-frost-dates" class="season-meta-muted">Frost: Apr 20 – Oct 15</span>
+        <button id="btn-farm-settings" class="btn-sm" title="Edit Farm, Location, Frost Dates or Start New Season">⚙️ Farm &amp; Season</button>
+      </div>
+      <div id="season-stats" class="season-stats">0 beds · 0 sq ft · 0 plantings</div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="fms-workspace">
+      <!-- 1. Plan View (Fields & Beds, Planting Plan) -->
+      <section id="view-plan" class="view-panel">
+        <div id="plan-summary-strip" class="tab-summary-strip"></div>
+        <div class="subtab-bar">
+          <button class="subtab-btn plan-subtab active" data-plan-tab="layout">Fields &amp; Beds</button>
+          <button class="subtab-btn plan-subtab" data-plan-tab="plan">Planting Plan</button>
+        </div>
+
+        <div id="subview-plan-layout" class="plan-subpanel">
+          <div class="panel-header">
+            <div>
+              <h2 id="plots-panel-title">Fields</h2>
+              <p id="plots-panel-sub">Click any field card to view or edit its beds and plots, or create a new field.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button id="btn-back-to-fields" class="btn-sm hidden" title="Return to Fields overview">← Fields</button>
+              <button id="btn-plan-toggle-spatial-map" class="btn-sm pro-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="pro-lock-badge">🔒</span></button>
+              <button id="btn-import-geojson" class="btn-sm pro-lockable" title="Import GeoJSON from Starlight GIS (Locked in Preview)">Import GeoJSON <span class="pro-lock-badge">🔒</span></button>
+              <button id="btn-add-field-zone" class="btn-sm primary" title="Create a new field">+ New Field</button>
+              <button id="btn-add-bed" class="btn-sm primary hidden">+ Add Bed / Plot</button>
+            </div>
+          </div>
+          <div id="field-nav-bar" class="field-nav-bar">
+            <label for="field-bed-jump" id="field-bed-jump-label" class="field-nav-label">Jump to Field:</label>
+            <select id="field-bed-jump" class="season-input" style="min-width:220px;"></select>
+          </div>
+          <div id="plan-geojson-map-slot"></div>
+          <div id="bed-grid" class="bed-grid"></div>
+        </div>
+
+        <div id="subview-plan-schedule" class="plan-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>Planting &amp; Succession Plan</h2>
+              <p>Assign seeds to beds. Start, transplant, and harvest dates auto-calculate from your frost dates and DTM.</p>
+            </div>
+            <button id="btn-add-planting" class="btn-sm primary">+ Add Planting</button>
+          </div>
+          <div class="filter-bar">
+            <div class="lens-bar">
+              <button id="plan-view-crop" class="lens-btn active" data-plan-mode="crop">By Crop &amp; Variety</button>
+              <button id="plan-view-bed" class="lens-btn" data-plan-mode="bed">By Bed</button>
+            </div>
+            <div class="season-field">
+              <label for="plan-field-filter">Field:</label>
+              <select id="plan-field-filter" class="season-input" style="min-width:170px;"></select>
+            </div>
+          </div>
+          <div id="gantt-container" class="gantt-wrap"></div>
+          <div class="data-table-wrap">
+            <table id="plan-table" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Grow & Harvest View (Field Map, Weather & Operational Care) (Unlocked) -->
+      <section id="view-grow" class="view-panel hidden">
+        <div id="grow-summary-strip" class="tab-summary-strip"></div>
+        <div class="panel-header">
+          <div>
+            <h2 id="grow-panel-title">Field Map &amp; Care</h2>
+            <p id="grow-panel-sub">Monitor field weather, inspect bed status, and log watering, amendments, IPM, or harvests.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="btn-grow-back-to-fields" class="btn-sm hidden" title="Return to Fields overview">← Fields</button>
+            <button id="btn-toggle-spatial-map" class="btn-sm pro-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="pro-lock-badge">🔒</span></button>
+            <button id="btn-jump-to-plan-layout" class="btn-sm" title="Edit fields &amp; beds in Plan &amp; Plant">Edit layout in Plan &amp; Plant ↗</button>
+          </div>
+        </div>
+        <div id="grow-field-nav-bar" class="field-nav-bar">
+          <label for="grow-field-bed-jump" id="grow-field-bed-jump-label" class="field-nav-label">Jump to Field:</label>
+          <select id="grow-field-bed-jump" class="season-input" style="min-width:220px;"></select>
+        </div>
+        <div id="weather-strip" class="weather-strip hidden"></div>
+        <div id="grow-geojson-map-slot">
+          <div id="geojson-map-container" class="geojson-map-box hidden"></div>
+        </div>
+        <div id="grow-bed-grid" class="bed-grid"></div>
+      </section>
+
+      <!-- 3. Pack & Sell View (Harvest & Pack, Farm Stand & Orders) (Unlocked) -->
+      <section id="view-pack-sell" class="view-panel hidden">
+        <div id="pack-sell-summary-strip" class="tab-summary-strip"></div>
+        <div class="subtab-bar">
+          <button class="subtab-btn pack-sell-subtab active" data-pack-sell-tab="harvest-pack">Harvest &amp; Pack</button>
+          <button class="subtab-btn pack-sell-subtab" data-pack-sell-tab="stand-orders">Farm Stand &amp; Orders</button>
+        </div>
+
+        <div id="subview-pack-sell-harvest" class="pack-sell-subpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Harvest &amp; Post-Harvest Handling</h2>
+              <p>Log harvests by bed, pack into storage locations, and record expirations or shrink.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-add-harvest" class="btn-sm primary">+ Log Harvest</button>
+              <button id="btn-add-pack" class="btn-sm primary">+ Log Packing</button>
+              <button id="btn-add-expire" class="btn-sm danger">+ Log Expiration</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div class="card">
+              <h3 style="margin:0 0 10px;font-size:15px;">Harvest Inventory (Bulk / Raw)</h3>
+              <div class="data-table-wrap" style="border:none;">
+                <table id="harvest-table" class="data-table"></table>
+              </div>
+            </div>
+            <div class="card">
+              <h3 style="margin:0 0 10px;font-size:15px;">Pack &amp; Storage Inventory</h3>
+              <div class="data-table-wrap" style="border:none;">
+                <table id="packs-table" class="data-table"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="subview-pack-sell-orders" class="pack-sell-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>Farm Stand &amp; Orders</h2>
+              <p>Ring up walk-up sales with the Farm Stand Register, manage products, and track orders.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-open-register" class="btn-sm primary">🛒 Farm Stand Register</button>
+              <button id="btn-add-product" class="btn-sm">+ Product</button>
+              <button id="btn-add-order" class="btn-sm">+ Record Order</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div class="card">
+              <h3 style="margin:0 0 10px;font-size:15px;">Products</h3>
+              <div id="products-list"></div>
+            </div>
+            <div class="card">
+              <h3 style="margin:0 0 10px;font-size:15px;">Orders</h3>
+              <div class="data-table-wrap" style="border:none;">
+                <table id="orders-table" class="data-table"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Stockroom View (Seeds, Soil Amendments, Pesticides / IPM, Supplies) -->
+      <section id="view-stockroom" class="view-panel hidden">
+        <div id="stockroom-summary-strip" class="tab-summary-strip"></div>
+        <div class="subtab-bar">
+          <button class="subtab-btn stockroom-subtab active" data-stockroom-tab="seeds">Seeds</button>
+          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="amendments">Soil Amendments <span class="pro-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="pesticides">Pesticides / IPM <span class="pro-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="supplies">Supplies <span class="pro-lock-badge">🔒</span></button>
+        </div>
+
+        <div id="subview-stockroom-seeds" class="stockroom-subpanel">
+          <div class="panel-header">
+            <div>
+              <h2>Seed Inventory</h2>
+              <p>Track varieties, botanical families, days to maturity (DTM), packet counts, and organic lot numbers.</p>
+            </div>
+            <button id="btn-add-seed" class="btn-sm primary">+ Add Seed Lot</button>
+          </div>
+          <div class="data-table-wrap">
+            <table id="seeds-table" class="data-table"></table>
+          </div>
+        </div>
+
+        <div id="subview-stockroom-amendments" class="stockroom-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>Soil Amendments</h2>
+              <p>Track compost, lime, fertilizers, OMRI status, and stock on hand. Deducts automatically when logged.</p>
+            </div>
+            <button id="btn-add-amendment" class="btn-sm primary">+ Add Amendment</button>
+          </div>
+          <div class="data-table-wrap">
+            <table id="amendments-table" class="data-table"></table>
+          </div>
+        </div>
+
+        <div id="subview-stockroom-pesticides" class="stockroom-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>Pesticides &amp; Crop Protection</h2>
+              <p>Track organic sprays, active ingredients, PHI/REI intervals, and stock on hand.</p>
+            </div>
+            <button id="btn-add-pesticide" class="btn-sm primary">+ Add Pesticide</button>
+          </div>
+          <div class="data-table-wrap">
+            <table id="pesticides-table" class="data-table"></table>
+          </div>
+        </div>
+
+        <div id="subview-stockroom-supplies" class="stockroom-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>Supplies</h2>
+              <p>Track drip line, transplant pots, seed trays, packaging, row cover, and tools on hand.</p>
+            </div>
+            <button id="btn-add-supply" class="btn-sm primary">+ Add Supply</button>
+          </div>
+          <div class="data-table-wrap">
+            <table id="supplies-table" class="data-table"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Log View (Unified Farm Activity Ledger) (Unlocked) -->
+      <section id="view-log" class="view-panel hidden">
+        <div id="log-summary-strip" class="tab-summary-strip"></div>
+        <div class="panel-header">
+          <div>
+            <h2>Farm Activity Log</h2>
+            <p>Unified farm event ledger across planning, growing, packing, and sales. Click any row to edit or delete.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="btn-export-csv" class="btn-sm" title="Export currently filtered log rows to CSV">Export Filtered CSV</button>
+            <button id="btn-add-log" class="btn-sm primary">+ Log Activity</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="season-field">
+            <label for="log-filter-type">Event Type:</label>
+            <select id="log-filter-type" class="season-input">
+              <option value="all">All Events</option>
+              <option value="planting">Planting</option>
+              <option value="watering">Watering</option>
+              <option value="omri_input">OMRI Input / Amendment</option>
+              <option value="weeding">Weeding</option>
+              <option value="pest_disease">Pest / IPM</option>
+              <option value="soil_test">Soil Test</option>
+              <option value="harvest">Harvest</option>
+              <option value="pack">Packing</option>
+              <option value="expiration">Expiration / Shrink</option>
+              <option value="order">Order / Sale</option>
+            </select>
+          </div>
+          <div class="season-field">
+            <label for="log-filter-field">Field:</label>
+            <select id="log-filter-field" class="season-input"></select>
+          </div>
+          <div class="season-field">
+            <label for="log-filter-bed">Bed:</label>
+            <select id="log-filter-bed" class="season-input"></select>
+          </div>
+          <input id="log-filter-search" type="text" class="season-input" style="min-width:180px;flex:1;max-width:260px;" placeholder="Search crop, item, or notes…" />
+        </div>
+        <div class="data-table-wrap">
+          <table id="logs-table" class="data-table"></table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bed Inspector Drawer -->
+    <aside id="bed-drawer" class="bed-drawer hidden" aria-label="Bed Inspector">
+      <div class="bed-drawer-head">
+        <div>
+          <h3 id="drawer-bed-title" style="margin:0;font-size:16px;">Bed Inspector</h3>
+          <span id="drawer-bed-sub" style="font-size:12px;color:var(--text-muted);"></span>
+        </div>
+        <button id="btn-close-drawer" class="icon-btn" title="Close Inspector">✕</button>
+      </div>
+      <div id="drawer-body" class="bed-drawer-body"></div>
+    </aside>
+
+    <!-- Blank Canvas (when no project is loaded) -->
+    <div id="blank-canvas" class="blank-canvas">
+      <div class="blank-canvas-inner">Use <strong>New</strong> or <strong>Open</strong> in the toolbar above to begin a farm project.</div>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar">
+      <span id="status-msg">Ready — Preview Mode (beginning-of-season planning)</span>
+      <span id="autosave-status">Autosaved locally</span>
+    </footer>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="file-open-project" type="file" accept=".slfms,.json" class="hidden" />
+  <input id="file-import-geojson" type="file" accept=".geojson,.json" class="hidden" />
+  <input id="file-import-prev-season" type="file" accept=".slfms,.json" class="hidden" />
+
+  <!-- Unsaved Changes Prompt Modal -->
+  <div id="unsaved-prompt-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Unsaved Changes</h3>
+      <p>You have unsaved changes in your current farm plan. Would you like to save your <code>.slfms</code> file before starting a new farm?</p>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+        <button id="btn-unsaved-cancel" class="btn-sm">Cancel</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-unsaved-discard" class="btn-sm danger">Discard &amp; Continue</button>
+          <button id="btn-unsaved-save" class="btn-sm primary">Save &amp; Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Farm Modal -->
+  <div id="new-farm-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>New Farm</h3>
+      <p>Set up your farm profile. Enter a US ZIP code to estimate frost dates and weather coordinates, or enter them manually.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="nf-name">Farm Name</label>
+          <input id="nf-name" type="text" class="form-control" placeholder="e.g., Meadowbrook Homestead" />
+        </div>
+        <div class="form-row">
+          <label for="nf-year">Season Year</label>
+          <input id="nf-year" type="number" class="form-control" value="2027" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="nf-zip">ZIP Code (Optional, US)</label>
+        <div style="display:flex;gap:8px;">
+          <input id="nf-zip" type="text" class="form-control" placeholder="e.g., 26505" maxlength="10" />
+          <button type="button" id="btn-nf-estimate" class="btn-sm" style="white-space:nowrap;">Estimate from ZIP</button>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="nf-last-frost">Last Spring Frost</label>
+          <input id="nf-last-frost" type="date" class="form-control" value="2027-04-20" />
+        </div>
+        <div class="form-row">
+          <label for="nf-first-frost">First Fall Frost</label>
+          <input id="nf-first-frost" type="date" class="form-control" value="2027-10-15" />
+        </div>
+      </div>
+      <div id="nf-frost-hint" class="form-hint">Enter a US ZIP code to estimate frost dates, or set them manually.</div>
+      <div class="form-grid-2" style="margin-top:8px;">
+        <div class="form-row" style="margin-bottom:0;">
+          <label for="nf-lat">Weather Latitude (opt.)</label>
+          <input id="nf-lat" type="number" step="0.0001" class="form-control" placeholder="e.g., 39.6300" />
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label for="nf-lon">Weather Longitude (opt.)</label>
+          <input id="nf-lon" type="number" step="0.0001" class="form-control" placeholder="e.g., -79.9500" />
+        </div>
+      </div>
+      <div id="nf-loc-hint" class="form-hint"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-new-farm" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-new-farm" class="btn-sm primary">Create Farm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Farm & Season Settings Modal -->
+  <div id="farm-settings-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Farm &amp; Season Settings</h3>
+      <p>Update farm details, location coordinates for weather, or start a new growing season.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="fs-name">Farm Name</label>
+          <input id="fs-name" type="text" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="fs-year">Season Year</label>
+          <input id="fs-year" type="number" class="form-control" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="fs-zip">ZIP Code (Optional, US)</label>
+        <div style="display:flex;gap:8px;">
+          <input id="fs-zip" type="text" class="form-control" placeholder="e.g., 26505" maxlength="10" />
+          <button type="button" id="btn-fs-estimate" class="btn-sm" style="white-space:nowrap;">Estimate from ZIP</button>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="fs-last-frost">Last Spring Frost</label>
+          <input id="fs-last-frost" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="fs-first-frost">First Fall Frost</label>
+          <input id="fs-first-frost" type="date" class="form-control" />
+        </div>
+      </div>
+      <div id="fs-frost-hint" class="form-hint"></div>
+      <div class="form-grid-2" style="margin-top:8px;">
+        <div class="form-row" style="margin-bottom:0;">
+          <label for="fs-lat">Weather Latitude (opt.)</label>
+          <input id="fs-lat" type="number" step="0.0001" class="form-control" placeholder="e.g., 39.6300" />
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <label for="fs-lon">Weather Longitude (opt.)</label>
+          <input id="fs-lon" type="number" step="0.0001" class="form-control" placeholder="e.g., -79.9500" />
+        </div>
+      </div>
+      <div id="fs-loc-hint" class="form-hint"></div>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border-light);padding-top:12px;gap:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btn-open-new-season" class="btn-sm">🌱 Start New Season…</button>
+          <button type="button" id="btn-load-sample" class="btn-sm" title="Load Meadowbrook Homestead sample data">📦 Load Sample Data…</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-cancel-farm-settings" class="btn-sm">Cancel</button>
+          <button id="btn-save-farm-settings" class="btn-sm primary">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Sample Data Confirmation Modal -->
+  <div id="sample-confirm-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Load Sample Data?</h3>
+      <p>Are you sure you want to load sample data into the current project? This will replace your current fields, beds, seeds, plantings, and logs with the <strong>Meadowbrook Homestead</strong> sample farm.</p>
+      <div class="modal-actions">
+        <button id="btn-sample-cancel" class="btn-sm">Cancel</button>
+        <button id="btn-sample-confirm" class="btn-sm danger">Load Sample Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start New Season Modal -->
+  <div id="new-season-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Start New Season</h3>
+      <p>Roll over your farm into a new season. Choose what to carry forward from the current season or from a saved <code>.slfms</code> file.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="ns-year">New Season Year</label>
+          <input id="ns-year" type="number" class="form-control" value="2028" />
+        </div>
+        <div class="form-row">
+          <label>Data Source</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span id="ns-source-label" style="font-size:12px;color:var(--text-muted);flex:1;">Current Farm</span>
+            <button type="button" id="btn-ns-choose-file" class="btn-sm" title="Import from a previous .slfms file">Import .slfms…</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="ns-last-frost">Last Spring Frost</label>
+          <input id="ns-last-frost" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="ns-first-frost">First Fall Frost</label>
+          <input id="ns-first-frost" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="drawer-section" style="padding:10px 12px;background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:8px;margin-bottom:8px;">
+        <div class="drawer-section-title">Carry Forward</div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
+          <input id="ns-carry-fields" type="checkbox" checked /> Fields &amp; Beds (including GeoJSON layouts &amp; soil specs)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
+          <input id="ns-carry-stockroom" type="checkbox" checked /> Stockroom Catalog (Seeds, Amendments, Pesticides, Supplies, Products)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+          <input id="ns-carry-plantings" type="checkbox" /> Planting Plan (keep scheduled plantings)
+        </label>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Activity Logs, Harvests, Packs, and Orders always start fresh for the new season.</div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-new-season" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-new-season" class="btn-sm primary">Start New Season</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Bed Modal -->
+  <div id="bed-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Bed / Plot</h3>
+      <p>Define a rectangular bed or growing plot attached to the active field.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="bed-name">Bed / Plot Name</label>
+          <input id="bed-name" type="text" class="form-control" placeholder="e.g., Bed A1" />
+        </div>
+        <div class="form-row">
+          <label for="bed-zone">Plot / Block</label>
+          <input id="bed-zone" type="text" class="form-control" placeholder="e.g., North Plot" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="bed-length">Length (ft)</label>
+          <input id="bed-length" type="number" min="1" step="0.5" class="form-control" value="25" />
+        </div>
+        <div class="form-row">
+          <label for="bed-width">Width (ft)</label>
+          <input id="bed-width" type="number" min="1" step="0.5" class="form-control" value="4" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="bed-rows">Number of Rows</label>
+        <input id="bed-rows" type="number" min="1" step="1" class="form-control" value="3" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-bed" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-bed" class="btn-sm primary">Add Bed / Plot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Seed Modal -->
+  <div id="seed-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Seed Lot</h3>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="seed-crop">Crop</label>
+          <input id="seed-crop" type="text" class="form-control" placeholder="e.g., Tomato" />
+        </div>
+        <div class="form-row">
+          <label for="seed-variety">Variety</label>
+          <input id="seed-variety" type="text" class="form-control" placeholder="e.g., Sungold" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="seed-family">Plant Family</label>
+          <select id="seed-family" class="form-control">
+            <option value="Solanaceae">Solanaceae (Tomato/Pepper)</option>
+            <option value="Brassicaceae">Brassicaceae (Kale/Cabbage)</option>
+            <option value="Cucurbitaceae">Cucurbitaceae (Squash/Cuke)</option>
+            <option value="Fabaceae">Fabaceae (Beans/Peas)</option>
+            <option value="Apiaceae">Apiaceae (Carrot/Dill)</option>
+            <option value="Amaryllidaceae">Amaryllidaceae (Onion/Garlic)</option>
+            <option value="Asteraceae">Asteraceae (Lettuce)</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="seed-dtm">Days to Maturity</label>
+          <input id="seed-dtm" type="number" min="10" max="300" class="form-control" value="65" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="seed-packets">Packets / Qty</label>
+          <input id="seed-packets" type="number" min="0" step="1" class="form-control" value="1" />
+        </div>
+        <div class="form-row">
+          <label for="seed-lot">Lot # (Optional)</label>
+          <input id="seed-lot" type="text" class="form-control" placeholder="e.g., ORG-27A" />
+        </div>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+        <input id="seed-organic" type="checkbox" checked />
+        <label for="seed-organic" style="margin:0;cursor:pointer;">Certified Organic / OMRI Seed</label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-seed" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-seed" class="btn-sm primary">Add Seed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Planting Modal -->
+  <div id="planting-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Schedule Planting</h3>
+      <div class="form-row">
+        <label for="plan-bed">Bed / Zone</label>
+        <select id="plan-bed" class="form-control"></select>
+      </div>
+      <div class="form-row">
+        <label for="plan-seed">Seed Lot</label>
+        <select id="plan-seed" class="form-control"></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="plan-method">Method</label>
+          <select id="plan-method" class="form-control">
+            <option value="transplant">Transplant (Start Indoors)</option>
+            <option value="direct">Direct Sow</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="plan-frost-offset">Days After Last Frost</label>
+          <input id="plan-frost-offset" type="number" min="-60" max="180" class="form-control" value="14" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="plan-indoor-weeks">Indoor Lead Time (weeks, if transplant)</label>
+        <input id="plan-indoor-weeks" type="number" min="0" max="16" class="form-control" value="6" />
+      </div>
+      <div id="plan-rotation-warning" class="hidden" style="padding:8px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:12px;margin-top:6px;"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-planting" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-planting" class="btn-sm primary">Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlocked Modals (Log, Edit Log, Harvest, Product, Order) -->
+  <div id="log-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Log Field Activity</h3>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="log-bed">Bed / Plot</label>
+          <select id="log-bed" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="log-date">Date</label>
+          <input id="log-date" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="log-type">Activity Type</label>
+          <select id="log-type" class="form-control">
+            <option value="omri_input">OMRI Input / Amendment</option>
+            <option value="watering">Watering / Irrigation</option>
+            <option value="weeding">Weeding / Cultivation</option>
+            <option value="pest_disease">Pest / Disease Check</option>
+            <option value="soil_test">Soil Test</option>
+          </select>
+        </div>
+        <div id="log-phi-wrap" class="form-row">
+          <label for="log-phi">PHI Days (if input)</label>
+          <input id="log-phi" type="number" min="0" max="90" class="form-control" value="0" />
+        </div>
+      </div>
+      <div id="log-inv-wrap" class="form-grid-2" style="display:none;">
+        <div class="form-row">
+          <label for="log-inv-item">Inventory Item (opt.)</label>
+          <select id="log-inv-item" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="log-inv-qty">Qty Used (opt.)</label>
+          <input id="log-inv-qty" type="number" min="0" step="0.1" class="form-control" placeholder="0" />
+        </div>
+      </div>
+      <div id="log-water-fields" class="hidden" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="form-row">
+          <label for="log-water-amount">Amount (opt.)</label>
+          <input id="log-water-amount" type="text" class="form-control" placeholder="e.g., 0.5 in / 20 gal" />
+        </div>
+        <div class="form-row">
+          <label for="log-water-hours">Hours (opt.)</label>
+          <input id="log-water-hours" type="number" min="0" step="0.25" class="form-control" placeholder="e.g., 1.5" />
+        </div>
+        <div class="form-row">
+          <label for="log-water-time">Time of Day (opt.)</label>
+          <input id="log-water-time" type="text" class="form-control" placeholder="e.g., 06:30 AM" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="log-notes">Product / Notes</label>
+        <input id="log-notes" type="text" class="form-control" placeholder="e.g., Neem oil 1 oz/gal, compost top-dress" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-log" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-log" class="btn-sm primary">Save Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Amendment Modal (Unlocked) -->
+  <div id="amendment-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Soil Amendment</h3>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="amend-name">Name</label><input id="amend-name" type="text" class="form-control" placeholder="e.g., Worm Castings" /></div>
+        <div class="form-row"><label for="amend-npk">NPK / Analysis</label><input id="amend-npk" type="text" class="form-control" placeholder="e.g., 1-0-0 or CaCO3" /></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="amend-qty">Qty on Hand</label><input id="amend-qty" type="number" min="0" step="0.5" class="form-control" value="50" /></div>
+        <div class="form-row"><label for="amend-unit">Unit</label><select id="amend-unit" class="form-control"><option value="lbs">lbs</option><option value="bags">bags</option><option value="cu ft">cu ft</option><option value="gal">gal</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="amend-min">Min Qty (Reorder At)</label><input id="amend-min" type="number" min="0" step="1" class="form-control" value="10" /></div>
+        <div class="form-row"><label for="amend-lot">Lot # (Optional)</label><input id="amend-lot" type="text" class="form-control" placeholder="e.g., OMRI-27B" /></div>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+        <input id="amend-omri" type="checkbox" checked />
+        <label for="amend-omri" style="margin:0;cursor:pointer;">OMRI Listed / Organic</label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-amendment" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-amendment" class="btn-sm primary">Save Amendment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Pesticide Modal (Unlocked) -->
+  <div id="pesticide-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Pesticide / Crop Protection</h3>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="pest-name">Product Name</label><input id="pest-name" type="text" class="form-control" placeholder="e.g., Neem Oil" /></div>
+        <div class="form-row"><label for="pest-active">Active Ingredient</label><input id="pest-active" type="text" class="form-control" placeholder="e.g., Azadirachtin" /></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="pest-phi">PHI (Days)</label><input id="pest-phi" type="number" min="0" step="1" class="form-control" value="0" /></div>
+        <div class="form-row"><label for="pest-rei">REI (Hours)</label><input id="pest-rei" type="number" min="0" step="1" class="form-control" value="4" /></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="pest-qty">Qty on Hand</label><input id="pest-qty" type="number" min="0" step="0.5" class="form-control" value="32" /></div>
+        <div class="form-row"><label for="pest-unit">Unit</label><select id="pest-unit" class="form-control"><option value="fl oz">fl oz</option><option value="oz">oz</option><option value="gal">gal</option><option value="lbs">lbs</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="pest-min">Min Qty (Reorder At)</label><input id="pest-min" type="number" min="0" step="1" class="form-control" value="8" /></div>
+        <div class="form-row"><label for="pest-lot">Lot # (Optional)</label><input id="pest-lot" type="text" class="form-control" placeholder="e.g., EPA-123" /></div>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+        <input id="pest-omri" type="checkbox" checked />
+        <label for="pest-omri" style="margin:0;cursor:pointer;">OMRI Listed / Organic</label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-pesticide" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-pesticide" class="btn-sm primary">Save Pesticide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Supply Modal (Unlocked) -->
+  <div id="supply-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Supply</h3>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="sup-name">Item Name</label><input id="sup-name" type="text" class="form-control" placeholder="e.g., 1/2&quot; Drip Line" /></div>
+        <div class="form-row"><label for="sup-category">Category</label><select id="sup-category" class="form-control"><option value="Irrigation">Irrigation</option><option value="Containers / Pots">Containers / Pots</option><option value="Trays / Propagation">Trays / Propagation</option><option value="Row Cover / Mulch">Row Cover / Mulch</option><option value="Tools / Hardware">Tools / Hardware</option><option value="Other">Other</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="sup-qty">Qty on Hand</label><input id="sup-qty" type="number" min="0" step="1" class="form-control" value="100" /></div>
+        <div class="form-row"><label for="sup-unit">Unit</label><select id="sup-unit" class="form-control"><option value="pcs">pcs</option><option value="ft">ft</option><option value="rolls">rolls</option><option value="boxes">boxes</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="sup-min">Min Qty (Reorder At)</label><input id="sup-min" type="number" min="0" step="1" class="form-control" value="20" /></div>
+        <div class="form-row"><label for="sup-notes">Notes (Optional)</label><input id="sup-notes" type="text" class="form-control" placeholder="e.g., 12-inch emitter spacing" /></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-supply" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-supply" class="btn-sm primary">Save Supply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Log Entry Modal -->
+  <div id="log-edit-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="log-edit-title">Edit Log Entry</h3>
+      <div id="log-edit-body"></div>
+      <div id="log-edit-del-wrap" style="margin-top:12px;"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-log-edit" class="btn-sm">Cancel</button>
+        <button id="btn-save-log-edit" class="btn-sm primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="harvest-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Log Harvest</h3>
+      <div class="form-row">
+        <label for="harv-planting">Planting</label>
+        <select id="harv-planting" class="form-control"></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="harv-date">Date</label>
+          <input id="harv-date" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="harv-qty">Quantity</label>
+          <input id="harv-qty" type="number" min="0.1" step="0.1" class="form-control" value="10" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="harv-unit">Unit</label>
+        <select id="harv-unit" class="form-control">
+          <option value="lbs">lbs</option>
+          <option value="bunches">bunches</option>
+          <option value="heads">heads</option>
+          <option value="pints">pints</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-harvest" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-harvest" class="btn-sm primary">Save Harvest</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Packing Modal (Unlocked) -->
+  <div id="pack-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Log Packing Event</h3>
+      <p>Pack harvested produce into containers and assign a storage location. Deducts from bulk harvest stock.</p>
+      <div class="form-row">
+        <label for="pack-harvest">Source Harvest Lot</label>
+        <select id="pack-harvest" class="form-control"></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="pack-date">Pack Date</label>
+          <input id="pack-date" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="pack-qty">Quantity Packed</label>
+          <input id="pack-qty" type="number" min="0.1" step="0.1" class="form-control" value="10" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="pack-unit">Pack Unit</label>
+          <select id="pack-unit" class="form-control">
+            <option value="pints">pints</option>
+            <option value="lbs">lbs</option>
+            <option value="bunches">bunches</option>
+            <option value="heads">heads</option>
+            <option value="clamshells">clamshells</option>
+            <option value="crates">crates</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="pack-storage">Storage Location</label>
+          <input id="pack-storage" type="text" list="pack-storage-presets" class="form-control" placeholder="e.g., Walk-in Cooler A" />
+          <datalist id="pack-storage-presets">
+            <option value="Walk-in Cooler"></option>
+            <option value="Cold Room"></option>
+            <option value="Pack Shed"></option>
+            <option value="Dry Storage"></option>
+            <option value="Root Cellar"></option>
+            <option value="Freezer"></option>
+          </datalist>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="pack-bulk-used" id="pack-bulk-used-label">Bulk Harvest Used (opt.)</label>
+          <input id="pack-bulk-used" type="number" min="0.1" step="0.1" class="form-control" placeholder="Same as Qty Packed" />
+        </div>
+        <div class="form-row">
+          <label for="pack-lot">Lot Code (auto if blank)</label>
+          <input id="pack-lot" type="text" class="form-control" placeholder="e.g., 20270628-HT1-TOM" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="pack-expiry">Best By / Expiry (opt.)</label>
+          <input id="pack-expiry" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="pack-notes">Handling Notes (opt.)</label>
+          <input id="pack-notes" type="text" class="form-control" placeholder="e.g., Triple-washed, hydrocooled" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-pack" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-pack" class="btn-sm primary">Save Packing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Expiration / Shrink Modal (Unlocked) -->
+  <div id="expire-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Log Inventory Expiration / Shrink</h3>
+      <p>Deduct spoiled, damaged, or expired produce from Harvest or Pack inventory.</p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="exp-target-type">Inventory Source</label>
+          <select id="exp-target-type" class="form-control">
+            <option value="pack">Pack &amp; Storage Inventory</option>
+            <option value="harvest">Harvest Inventory (Bulk)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="exp-date">Date</label>
+          <input id="exp-date" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="exp-target-item">Item / Lot</label>
+        <select id="exp-target-item" class="form-control"></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="exp-qty">Quantity Expired / Lost</label>
+          <input id="exp-qty" type="number" min="0.1" step="0.1" class="form-control" value="1" />
+        </div>
+        <div class="form-row">
+          <label for="exp-reason">Reason</label>
+          <select id="exp-reason" class="form-control">
+            <option value="Expired / Past Best-By">Expired / Past Best-By</option>
+            <option value="Spoilage / Mold">Spoilage / Mold</option>
+            <option value="Pest / Wildlife Damage">Pest / Wildlife Damage</option>
+            <option value="Cull / Quality Grade-Out">Cull / Quality Grade-Out</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-expire" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-expire" class="btn-sm danger">Deduct Inventory</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="product-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Add Product</h3>
+      <div class="form-row">
+        <label for="prod-name">Product Name</label>
+        <input id="prod-name" type="text" class="form-control" placeholder="e.g., Sungold Tomatoes (1 pt)" />
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="prod-price">Price ($)</label>
+          <input id="prod-price" type="number" min="0.5" step="0.5" class="form-control" value="5.00" />
+        </div>
+        <div class="form-row">
+          <label for="prod-stock">Available Stock</label>
+          <input id="prod-stock" type="number" min="0" step="1" class="form-control" value="20" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="prod-stripe-url">Stripe Payment Link URL (Optional)</label>
+        <input id="prod-stripe-url" type="url" class="form-control" placeholder="https://buy.stripe.com/..." />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-product" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-product" class="btn-sm primary">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Farm Stand Market Register Modal (Unlocked) -->
+  <div id="register-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:760px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">Farm Stand Register</h3>
+          <p style="margin:2px 0 0;font-size:12.5px;">Tap products to build a basket, optionally link a pack lot, and complete the sale.</p>
+        </div>
+        <button id="btn-clear-register" class="btn-sm">Clear Basket</button>
+      </div>
+      <div class="reg-layout">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Quick-Pick Products</div>
+          <div id="reg-product-grid" class="reg-product-grid"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Current Basket</div>
+          <div id="reg-cart-list" class="reg-cart-list"></div>
+          <div id="reg-total-bar" class="reg-total-bar">
+            <span id="reg-item-count">0 items</span>
+            <span id="reg-total-display">$0.00</span>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="reg-channel">Channel</label>
+              <select id="reg-channel" class="form-control">
+                <option value="Farm Stand">Farm Stand</option>
+                <option value="Farmers Market">Farmers Market</option>
+                <option value="CSA">CSA</option>
+                <option value="Stripe">Stripe</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="reg-payment">Payment Method</label>
+              <select id="reg-payment" class="form-control">
+                <option value="Cash">Cash</option>
+                <option value="Card / Tap-to-Pay">Card / Tap-to-Pay</option>
+                <option value="Stripe QR / Link">Stripe QR / Link</option>
+                <option value="Venmo / Other">Venmo / Other</option>
+              </select>
+            </div>
+          </div>
+          <div id="reg-cash-row" class="form-grid-2">
+            <div class="form-row">
+              <label for="reg-cash-tendered">Cash Received ($)</label>
+              <input id="reg-cash-tendered" type="number" min="0" step="0.5" class="form-control" placeholder="e.g., 20.00" />
+            </div>
+            <div class="form-row">
+              <label>Change Due</label>
+              <div id="reg-change-due" class="form-control" style="background:var(--bg-subtle);font-weight:700;">$0.00</div>
+            </div>
+          </div>
+          <div id="reg-stripe-links" class="hidden" style="margin-bottom:10px;padding:8px;border:1px solid var(--border-light);border-radius:6px;background:#f8fafc;font-size:12px;"></div>
+          <div class="form-row">
+            <label for="reg-customer">Customer (Optional)</label>
+            <input id="reg-customer" type="text" class="form-control" placeholder="Walk-in" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-register" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-register" class="btn-sm primary">Complete Sale — $0.00</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="order-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Record Order</h3>
+      <div class="form-row">
+        <label for="ord-product">Product</label>
+        <select id="ord-product" class="form-control"></select>
+      </div>
+      <div class="form-row">
+        <label for="ord-pack-lot">Fulfill from Pack Lot (opt.)</label>
+        <select id="ord-pack-lot" class="form-control"></select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="ord-qty">Quantity</label>
+          <input id="ord-qty" type="number" min="1" step="1" class="form-control" value="1" />
+        </div>
+        <div class="form-row">
+          <label for="ord-channel">Payment Channel</label>
+          <select id="ord-channel" class="form-control">
+            <option value="Stripe">Stripe Payment Link</option>
+            <option value="Farm Stand">Farm Stand</option>
+            <option value="Farmers Market">Farmers Market</option>
+            <option value="CSA">CSA Share</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="ord-customer">Customer Name</label>
+        <input id="ord-customer" type="text" class="form-control" placeholder="e.g., Walk-in or Sarah M." />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-order" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-order" class="btn-sm primary">Record Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock Modal -->
+  <div id="unlock-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Unlock Starlight FMS</h3>
+      <p>Enter your 8-character Starlight Studio license code.</p>
+      <div class="form-row">
+        <label for="unlock-code-input">License Code</label>
+        <input id="unlock-code-input" type="text" class="form-control" placeholder="XXXX-XXXX" maxlength="12" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
+      </div>
+      <div id="unlock-error" style="color:var(--danger);font-size:12.5px;margin-top:6px;"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-unlock" class="btn-sm">Cancel</button>
+        <button id="btn-submit-unlock" class="btn-sm primary">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Info & License Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="info-modal-head">
+        <div>
+          <h3 style="margin:0;">Starlight FMS</h3>
+          <div class="info-version-row">
+            <span class="info-version-badge">Version 0.1.0-beta</span>
+            <span class="info-beta-badge">BETA</span>
+          </div>
+        </div>
+        <button id="btn-close-info-modal" class="icon-btn" title="Close" aria-label="Close">✕</button>
+      </div>
+      <div id="info-license-section" class="info-license-box"></div>
+      <p class="info-license-credit" style="font-size:12px;color:var(--text-muted);margin:10px 0 0;line-height:1.45;">Created by Jeff Groff. © 2026 Starlight Studio · starlightstudio.cc. All rights reserved. Your farm records and data belong to you.</p>
+      <div class="modal-actions">
+        <button id="btn-done-info-modal" class="btn-sm primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Start Project Modal -->
+  <div id="welcome-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="welcome-modal-head">
+        <div class="brand" style="color:var(--text);margin:0;">
+          <div class="brand-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/>
+              <path d="M 6.0 19.8 Q 12.0 18.0 18.0 19.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M 12.0 18.9 L 12.0 10.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M 12.0 12.1 C 8.7 12.1 6.8 9.7 7.2 7.1 C 9.8 6.8 12.0 9.0 12.0 12.1 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+              <path d="M 12.0 13.8 C 15.3 13.8 17.2 11.4 16.8 8.8 C 14.2 8.5 12.0 10.7 12.0 13.8 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span><strong class="brand-starlight">starlight</strong> <span class="brand-fms">FMS</span></span>
+        </div>
+        <button id="btn-close-welcome" class="icon-btn" title="Close" aria-label="Close">✕</button>
+      </div>
+      <p style="margin-top:8px;">Plan fields and beds, schedule seasonal plantings, track soil &amp; field care, and manage post-harvest inventory.</p>
+      <div class="welcome-actions">
+        <button id="btn-welcome-new" class="btn-sm primary" style="padding:10px 14px;font-size:13.5px;">+ New Farm Project</button>
+        <button id="btn-welcome-open" class="btn-sm" style="padding:10px 14px;font-size:13.5px;">Open Existing (.slfms)…</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Returning Session / Resume Modal -->
+  <div id="autosave-recovery-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="welcome-modal-head">
+        <div class="brand" style="color:var(--text);margin:0;">
+          <div class="brand-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/>
+              <path d="M 6.0 19.8 Q 12.0 18.0 18.0 19.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M 12.0 18.9 L 12.0 10.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M 12.0 12.1 C 8.7 12.1 6.8 9.7 7.2 7.1 C 9.8 6.8 12.0 9.0 12.0 12.1 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+              <path d="M 12.0 13.8 C 15.3 13.8 17.2 11.4 16.8 8.8 C 14.2 8.5 12.0 10.7 12.0 13.8 Z" fill="none" stroke="#ffffff" stroke-width="1.45" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span><strong class="brand-starlight">starlight</strong> <span class="brand-fms">FMS</span></span>
+        </div>
+        <button id="btn-autosave-close" class="icon-btn" title="Close to blank canvas" aria-label="Close">✕</button>
+      </div>
+      <h3 id="autosave-modal-title" style="margin-top:10px;">Welcome Back</h3>
+      <p id="autosave-modal-sub">Pick up where you left off, open a saved file, or start a new farm project.</p>
+      <div id="autosave-recovery-meta" style="font-size:12px;color:var(--text-muted);background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.45;"></div>
+      <div class="resume-actions-stack">
+        <button id="btn-autosave-resume" class="btn-sm primary hidden">Resume Unsaved Work</button>
+        <button id="btn-autosave-resume-saved" class="btn-sm hidden">Resume Saved Project</button>
+        <div class="form-grid-2">
+          <button id="btn-autosave-open-file" class="btn-sm">Open Another File…</button>
+          <button id="btn-autosave-new" class="btn-sm">+ New Farm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Field Modal (Unlocked) -->
+  <div id="field-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>New Field</h3>
+      <p>Organize beds and GeoJSON polygons by field. Coordinates power local weather and rainfall totals.</p>
+      <div class="form-row">
+        <label for="field-name">Field Name</label>
+        <input id="field-name" type="text" class="form-control" placeholder="e.g., South Terrace" />
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="field-lat">Latitude (optional)</label>
+          <input id="field-lat" type="number" step="0.0001" class="form-control" placeholder="39.6300" />
+        </div>
+        <div class="form-row">
+          <label for="field-lon">Longitude (optional)</label>
+          <input id="field-lon" type="number" step="0.0001" class="form-control" placeholder="-79.9500" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-field" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-field" class="btn-sm primary">Create Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GeoJSON Polygon Assignment Modal (Unlocked) -->
+  <div id="geojson-assign-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:560px;">
+      <h3>Assign Imported GeoJSON Polygons</h3>
+      <p>Link each polygon from Starlight GIS to an existing bed card, or create a new bed card.</p>
+      <div id="geojson-assign-list" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-geojson-assign" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-geojson-assign" class="btn-sm primary">Apply Polygons</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.STARLIGHT_LICENSE_CONFIG = {
+      apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? "http://localhost:8787"
+        : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
+      unlockUrl: "/unlock.html",
+      subscribeUrl: "/unlock.html#subscribe",
+      previewMode: true
+    };
+  </script>
+  <script src="/shared/license-client.js"></script>
+  <script src="./src/fms-free.js"></script>
+  <script src="./fms-shell.js"></script>
+</body>
+</html>
