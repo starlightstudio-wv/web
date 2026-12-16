@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v1";
+const CACHE_NAME = "starlight-fms-v3";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_ASSETS = [
   "./fms-shell.js",
   "./fms-core.enc.json",
   "./src/fms-free.js",
+  "./zcta-centroids.json",
   "./manifest.json",
   "./favicon.ico",
   "./icons/icon.svg",
@@ -38,7 +39,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
   if (event.request.method !== "GET") return;
-  if (url.includes("/verify") || url.includes("/exchange-session") || url.includes("/recover")) {
+  if (url.includes("/verify") || url.includes("/exchange-session") || url.includes("/recover") || url.includes("/release") || url.includes("/reset-request") || url.includes("/reset-confirm") || url.includes("/portal")) {
     return;
   }
 

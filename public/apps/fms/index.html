@@ -240,6 +240,7 @@
           <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="amendments">Soil Amendments <span class="pro-lock-badge">🔒</span></button>
           <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="pesticides">Pesticides / IPM <span class="pro-lock-badge">🔒</span></button>
           <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="supplies">Supplies <span class="pro-lock-badge">🔒</span></button>
+          <button id="btn-stockroom-in-stock-only" class="btn-sm" style="margin-left:auto;" title="Show only items with quantity > 0">In Stock Only</button>
         </div>
 
         <div id="subview-stockroom-seeds" class="stockroom-subpanel">
@@ -646,7 +647,7 @@
   <!-- Add Planting Modal -->
   <div id="planting-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Schedule Planting</h3>
+      <h3 id="plan-modal-title">Schedule Planting</h3>
       <div class="form-row">
         <label for="plan-bed">Bed / Zone</label>
         <select id="plan-bed" class="form-control"></select>
@@ -668,12 +669,24 @@
           <input id="plan-frost-offset" type="number" min="-60" max="180" class="form-control" value="14" />
         </div>
       </div>
-      <div class="form-row">
-        <label for="plan-indoor-weeks">Indoor Lead Time (weeks, if transplant)</label>
-        <input id="plan-indoor-weeks" type="number" min="0" max="16" class="form-control" value="6" />
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="plan-indoor-weeks">Indoor Lead Time (weeks, if transplant)</label>
+          <input id="plan-indoor-weeks" type="number" min="0" max="16" class="form-control" value="6" />
+        </div>
+        <div class="form-row">
+          <label for="plan-packets">Seed Packets Needed</label>
+          <input id="plan-packets" type="number" min="0" step="0.5" class="form-control" value="1" />
+        </div>
       </div>
+      <div id="plan-stock-hint" style="font-size:12px;color:var(--text-muted);margin-bottom:6px;"></div>
+      <label id="plan-verified-row" style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:6px 0;cursor:pointer;">
+        <input id="plan-verified" type="checkbox" />
+        <span>Verify planting occurred (deducts packets from seed stockroom)</span>
+      </label>
       <div id="plan-rotation-warning" class="hidden" style="padding:8px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:12px;margin-top:6px;"></div>
       <div class="modal-actions">
+        <button id="btn-delete-planting" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-planting" class="btn-sm">Cancel</button>
         <button id="btn-confirm-planting" class="btn-sm primary">Schedule</button>
       </div>

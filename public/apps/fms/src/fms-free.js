@@ -85,23 +85,51 @@
     });
   }
 
+  let lastFileSavedAt = 0;
+  let unsavedSinceAt = 0;
+  let lastSaveReminderAt = 0;
+
+  function requestPersistentStorageSafe() {
+    try { window.StarlightLicense?.requestPersistentStorage?.(); } catch (_) {}
+  }
+
+  function checkSaveReminder() {
+    if (!projectLoaded || !isDirty) return;
+    const now = Date.now();
+    if (lastSaveReminderAt && (now - lastSaveReminderAt) < 30 * 60 * 1000) return;
+    const unsavedTooLong = unsavedSinceAt && (now - unsavedSinceAt) >= 30 * 60 * 1000;
+    const fileTooOld = lastFileSavedAt && (now - lastFileSavedAt) >= 7 * 86400000;
+    if (unsavedTooLong || fileTooOld) {
+      lastSaveReminderAt = now;
+      setStatus("Reminder: save a .slfms backup file to keep your farm changes safe.");
+    }
+  }
+
   function saveLastSavedSnapshot(filename) {
+    lastFileSavedAt = Date.now();
+    unsavedSinceAt = 0;
+    lastSaveReminderAt = 0;
+    requestPersistentStorageSafe();
     try {
       localStorage.setItem(LAST_SAVED_KEY, JSON.stringify({
         filename: filename || "farm-project.slfms",
-        savedAt: Date.now(),
+        savedAt: lastFileSavedAt,
         state
       }));
     } catch (_) {}
   }
 
   function saveAutosave(markDirty = true) {
-    if (markDirty) isDirty = true;
+    if (markDirty) {
+      if (!isDirty) unsavedSinceAt = Date.now();
+      isDirty = true;
+    }
     try {
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), isDirty, state }));
       const el = document.getElementById("autosave-status");
       if (el) el.textContent = `Autosaved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     } catch (_) {}
+    checkSaveReminder();
   }
 
   function hasMeaningfulData(s) {
@@ -156,11 +184,15 @@
         state = Object.assign(createEmptyState(), autosave.state);
         activeFieldId = "all";
         isDirty = true;
+        unsavedSinceAt = autosave.savedAt || Date.now();
+        lastFileSavedAt = lastSaved?.savedAt || 0;
+        requestPersistentStorageSafe();
         setProjectLoaded(true);
         syncSeasonInputs();
         renderAll();
         recoveryModal?.classList.remove("open");
         setStatus("Resumed unsaved farm session");
+        checkSaveReminder();
       };
     }
 
@@ -177,6 +209,9 @@
           state = Object.assign(createEmptyState(), targetState);
           activeFieldId = "all";
           isDirty = false;
+          unsavedSinceAt = 0;
+          lastFileSavedAt = lastSaved?.savedAt || Date.now();
+          requestPersistentStorageSafe();
           setProjectLoaded(true);
           syncSeasonInputs();
           saveAutosave(false);
@@ -249,6 +284,20 @@
     [995, 999, "05-25", "09-10", 61.22, -149.90]
   ];
 
+  let zctaCentroidsCache = null;
+
+  async function loadZctaCentroids() {
+    if (zctaCentroidsCache) return zctaCentroidsCache;
+    try {
+      const res = await fetch("./zcta-centroids.json");
+      if (res.ok) {
+        zctaCentroidsCache = await res.json();
+        return zctaCentroidsCache;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   async function estimateClimateFromZip(zipRaw, year) {
     const clean = String(zipRaw || "").replace(/\D/g, "").slice(0, 5);
     if (clean.length < 3) return null;
@@ -258,21 +307,13 @@
     if (!hit) return null;
     let lat = hit[4];
     let lon = hit[5];
-    if (clean.length === 5 && navigator.onLine) {
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 2200);
-        const res = await fetch(`https://api.zippopotam.us/us/${clean}`, { signal: ctrl.signal });
-        clearTimeout(t);
-        if (res.ok) {
-          const data = await res.json();
-          const place = data?.places?.[0];
-          if (place?.latitude && place?.longitude) {
-            lat = Number(Number(place.latitude).toFixed(4));
-            lon = Number(Number(place.longitude).toFixed(4));
-          }
-        }
-      } catch (_) {}
+    if (clean.length === 5) {
+      const zctas = await loadZctaCentroids();
+      const coords = zctas && zctas[clean];
+      if (Array.isArray(coords) && coords.length === 2) {
+        lat = Number(coords[0]);
+        lon = Number(coords[1]);
+      }
     }
     return {
       zip: clean,
@@ -567,6 +608,14 @@
     let maxDryDays = 0;
     let pestBed = null;
     let phIssueBed = null;
+    let seedStockIssue = null;
+
+    const plannedDemandBySeed = {};
+    state.plantings.forEach((p) => {
+      if (p.verified) return;
+      const qty = p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1;
+      if (qty > 0) plannedDemandBySeed[p.seedId] = (plannedDemandBySeed[p.seedId] || 0) + qty;
+    });
 
     beds.forEach((b) => {
       const bedLogs = state.logs.filter((l) => l.bedId === b.id);
@@ -578,10 +627,27 @@
       }
       const ph = Number(b.soilPH);
       if (ph && (ph < 6.0 || ph > 7.2) && !phIssueBed) phIssueBed = b.name;
+      if (!seedStockIssue) {
+        const badPlan = state.plantings.find((p) => {
+          if (p.bedId !== b.id || p.verified) return false;
+          const qty = p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1;
+          if (qty <= 0) return false;
+          const seed = state.seeds.find((s) => s.id === p.seedId);
+          const onHand = Number(seed?.packets || 0);
+          return (plannedDemandBySeed[p.seedId] || 0) > onHand;
+        });
+        if (badPlan) {
+          const seed = state.seeds.find((s) => s.id === badPlan.seedId);
+          seedStockIssue = seed ? `${seed.crop} (${seed.variety})` : "seed lot";
+        }
+      }
     });
 
     if (pestBed) {
       return { level: "red", label: "Needs Attention", reason: `Active IPM/pest log${beds.length > 1 ? " on " + pestBed : ""}`, bedCount: beds.length, totalSqFt };
+    }
+    if (seedStockIssue) {
+      return { level: "red", label: "Needs Attention", reason: `Insufficient seed stock for ${seedStockIssue}`, bedCount: beds.length, totalSqFt };
     }
     if (maxDryDays >= thresh.redDays) {
       return { level: "red", label: "Needs Attention", reason: `${maxDryDays}d since last watering`, bedCount: beds.length, totalSqFt };
@@ -841,26 +907,34 @@
   function renderSeeds() {
     const tbl = document.getElementById("seeds-table");
     if (!tbl) return;
-    if (!state.seeds.length) {
-      tbl.innerHTML = `<tr><td class="empty-state">No seed lots added yet. Click <strong>+ Add Seed Lot</strong> to build your catalog.</td></tr>`;
+    let stockroomOnly = Boolean(window.__StarlightFMSInStockOnly);
+    const seedsToShow = stockroomOnly
+      ? state.seeds.filter((s) => Number(s.packets || 0) > 0)
+      : state.seeds;
+    if (!seedsToShow.length) {
+      tbl.innerHTML = `<tr><td class="empty-state">${state.seeds.length && stockroomOnly ? "No seeds currently in stock. Turn off <strong>In Stock Only</strong> to view out-of-stock items." : "No seed lots added yet. Click <strong>+ Add Seed Lot</strong> to build your catalog."}</td></tr>`;
       return;
     }
 
     tbl.innerHTML = `
       <thead><tr><th>Crop</th><th>Variety</th><th>Family</th><th>DTM</th><th>Packets</th><th>Status</th><th>Lot #</th><th></th></tr></thead>
       <tbody>
-        ${state.seeds.map((s) => `
+        ${seedsToShow.map((s) => {
+          const pkts = Number(s.packets || 0);
+          const outBadge = pkts <= 0 ? ` <span class="badge badge-amber">Out of Stock</span>` : "";
+          return `
           <tr>
             <td><strong>${escapeHtml(s.crop)}</strong></td>
             <td>${escapeHtml(s.variety)}</td>
             <td>${escapeHtml(s.family)}</td>
             <td>${s.dtm} d</td>
-            <td>${s.packets}</td>
+            <td>${pkts}${outBadge}</td>
             <td>${s.organic ? `<span class="badge badge-green">Organic</span>` : `<span class="badge badge-slate">Conventional</span>`}</td>
             <td><code>${escapeHtml(s.lotNumber || "—")}</code></td>
             <td><button class="btn-sm danger btn-del-seed" data-id="${s.id}">Delete</button></td>
           </tr>
-        `).join("")}
+        `;
+        }).join("")}
       </tbody>
     `;
 
@@ -930,12 +1004,12 @@
           const endPct = Math.max(outPct + 4, dayOfYearPct(harvestEnd, year));
           const inPct = indoorStart ? dayOfYearPct(indoorStart, year) : outPct;
           const cropLabel = seed ? seed.crop : "Crop";
-          const tip = `${seed ? seed.crop + " (" + seed.variety + ")" : "Crop"}: ${plantOut} → ${harvestEnd}`;
+          const tip = `${seed ? seed.crop + " (" + seed.variety + ")" : "Crop"}: ${plantOut} → ${harvestEnd} (click to edit)`;
           const barTop = idx * 22 + 2;
           const inTop = idx * 22 + 5;
           return `
-            ${indoorStart ? `<div class="gantt-bar-indoor" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart}"></div>` : ""}
-            <div class="gantt-bar" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml(tip)}">${escapeHtml(cropLabel)}</div>
+            ${indoorStart ? `<div class="gantt-bar-indoor" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} (click to edit)"></div>` : ""}
+            <div class="gantt-bar" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml(tip)}">${escapeHtml(cropLabel)}${p.verified ? " ✓" : ""}</div>
           `;
         }).join("");
         return `
@@ -966,8 +1040,8 @@
           const barTop = idx * 22 + 2;
           const inTop = idx * 22 + 5;
           return `
-            ${indoorStart ? `<div class="gantt-bar-indoor" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart}"></div>` : ""}
-            <div class="gantt-bar" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml((bed?.name || "Bed") + ": " + plantOut + " → " + harvestEnd)}">${escapeHtml(bed?.name || "Bed")}</div>
+            ${indoorStart ? `<div class="gantt-bar-indoor" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} (click to edit)"></div>` : ""}
+            <div class="gantt-bar" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml((bed?.name || "Bed") + ": " + plantOut + " → " + harvestEnd + " (click to edit)")}">${escapeHtml(bed?.name || "Bed")}${p.verified ? " ✓" : ""}</div>
           `;
         }).join("");
         return `
@@ -988,32 +1062,36 @@
     `;
 
     tbl.innerHTML = `
-      <thead><tr><th>Bed</th><th>Crop &amp; Variety</th><th>Method</th><th>Start Indoors</th><th>Plant Out</th><th>Est. Harvest</th><th></th></tr></thead>
+      <thead><tr><th>Bed</th><th>Crop &amp; Variety</th><th>Method</th><th>Packets</th><th>Start Indoors</th><th>Plant Out</th><th>Est. Harvest</th><th>Status</th></tr></thead>
       <tbody>
         ${visiblePlantings.map((p) => {
           const bed = state.beds.find((b) => b.id === p.bedId);
           const { plantOut, indoorStart, harvestStart, seed } = computePlantingDates(p);
+          const packets = p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1;
+          const statusBadge = p.verified
+            ? `<span class="badge badge-green">✓ Planted</span>`
+            : `<span class="badge badge-slate">Planned</span>`;
           return `
-            <tr>
+            <tr data-plan-id="${p.id}" title="Click to edit planting">
               <td><strong>${escapeHtml(bed?.name || "—")}</strong></td>
               <td>${escapeHtml(seed ? `${seed.crop} — ${seed.variety}` : "—")}</td>
               <td>${p.method === "transplant" ? "Transplant" : "Direct Sow"}</td>
+              <td>${packets}</td>
               <td>${indoorStart || "—"}</td>
               <td>${plantOut}</td>
               <td>${harvestStart}</td>
-              <td><button class="btn-sm danger btn-del-plan" data-id="${p.id}">Delete</button></td>
+              <td>${statusBadge}</td>
             </tr>
           `;
         }).join("")}
       </tbody>
     `;
 
-    tbl.querySelectorAll(".btn-del-plan").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.plantings = state.plantings.filter((p) => p.id !== btn.dataset.id);
-        saveAutosave();
-        renderAll();
-      });
+    gantt.querySelectorAll(".gantt-bar[data-plan-id], .gantt-bar-indoor[data-plan-id]").forEach((bar) => {
+      bar.addEventListener("click", () => window.openPlantingModal?.(bar.dataset.planId));
+    });
+    tbl.querySelectorAll("tbody tr[data-plan-id]").forEach((row) => {
+      row.addEventListener("click", () => window.openPlantingModal?.(row.dataset.planId));
     });
   }
 
@@ -1404,6 +1482,9 @@
       activeFieldId = "all";
       closeBedDrawer();
       newFarmModal?.classList.remove("open");
+      lastFileSavedAt = Date.now();
+      unsavedSinceAt = 0;
+      requestPersistentStorageSafe();
       setProjectLoaded(true);
       syncSeasonInputs();
       saveAutosave(false);
@@ -1679,18 +1760,28 @@
     });
 
     const seedModal = document.getElementById("seed-modal");
+    document.getElementById("btn-stockroom-in-stock-only")?.addEventListener("click", (e) => {
+      window.__StarlightFMSInStockOnly = !window.__StarlightFMSInStockOnly;
+      const on = Boolean(window.__StarlightFMSInStockOnly);
+      e.currentTarget.classList.toggle("primary", on);
+      e.currentTarget.textContent = on ? "✓ In Stock Only" : "In Stock Only";
+      renderAll();
+    });
+
     document.getElementById("btn-add-seed")?.addEventListener("click", () => seedModal.classList.add("open"));
     document.getElementById("btn-cancel-seed")?.addEventListener("click", () => seedModal.classList.remove("open"));
     document.getElementById("btn-confirm-seed")?.addEventListener("click", () => {
       const crop = document.getElementById("seed-crop").value.trim();
       if (!crop) return alert("Enter a crop name.");
+      const rawPackets = document.getElementById("seed-packets").value;
+      const packets = rawPackets === "" ? 0 : Math.max(0, Number(rawPackets) || 0);
       state.seeds.push({
         id: uid("seed"),
         crop,
         variety: document.getElementById("seed-variety").value.trim() || "Standard",
         family: document.getElementById("seed-family").value,
         dtm: Number(document.getElementById("seed-dtm").value) || 60,
-        packets: Number(document.getElementById("seed-packets").value) || 1,
+        packets,
         lotNumber: document.getElementById("seed-lot").value.trim(),
         organic: document.getElementById("seed-organic").checked
       });
@@ -1702,25 +1793,134 @@
     });
 
     const planModal = document.getElementById("planting-modal");
-    document.getElementById("plan-bed")?.addEventListener("change", () => proHooks.onPlantingModalChange?.());
-    document.getElementById("plan-seed")?.addEventListener("change", () => proHooks.onPlantingModalChange?.());
-    document.getElementById("btn-add-planting")?.addEventListener("click", () => {
+    let editingPlanId = null;
+
+    function updatePlantingStockHint() {
+      const hintEl = document.getElementById("plan-stock-hint");
+      if (!hintEl) return;
+      const sid = document.getElementById("plan-seed")?.value;
+      const seed = state.seeds.find((s) => s.id === sid);
+      const qty = Math.max(0, Number(document.getElementById("plan-packets")?.value) || 0);
+      const verified = !!document.getElementById("plan-verified")?.checked;
+      if (!seed) { hintEl.textContent = ""; return; }
+      const onHand = Number(seed.packets || 0);
+      const existing = editingPlanId ? state.plantings.find((x) => x.id === editingPlanId) : null;
+      const otherPlanned = state.plantings.reduce((sum, p) => {
+        if (p.id === editingPlanId || p.verified || p.seedId !== sid) return sum;
+        return sum + (p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1);
+      }, 0);
+      const effectiveOnHand = (existing && existing.verified && existing.seedId === sid)
+        ? onHand + (existing.packetsNeeded !== undefined ? Number(existing.packetsNeeded) : 1)
+        : onHand;
+      const totalNeeded = otherPlanned + qty;
+      if (!verified && totalNeeded > effectiveOnHand) {
+        hintEl.style.color = "#b91c1c";
+        hintEl.textContent = `Insufficient seed stock: ${onHand} pkt(s) in stockroom, ${totalNeeded} pkt(s) needed across unverified plantings.`;
+      } else {
+        hintEl.style.color = "var(--text-muted)";
+        hintEl.textContent = `Stockroom: ${onHand} packet(s) available (${seed.crop} — ${seed.variety}).`;
+      }
+    }
+
+    window.openPlantingModal = function openPlantingModal(planId = null) {
       if (!state.beds.length || !state.seeds.length) return alert("Add at least one bed and one seed lot first (or load Sample Data).");
       document.getElementById("plan-bed").innerHTML = state.beds.map((b) => `<option value="${b.id}">${escapeHtml(b.name)} (${escapeHtml(b.zone)})</option>`).join("");
-      document.getElementById("plan-seed").innerHTML = state.seeds.map((s) => `<option value="${s.id}">${escapeHtml(s.crop)} — ${escapeHtml(s.variety)} (${s.dtm}d)</option>`).join("");
+      document.getElementById("plan-seed").innerHTML = state.seeds.map((s) => `<option value="${s.id}">${escapeHtml(s.crop)} — ${escapeHtml(s.variety)} (${s.dtm}d, ${Number(s.packets || 0)} pkt)</option>`).join("");
+      const titleEl = document.getElementById("plan-modal-title");
+      const confirmBtn = document.getElementById("btn-confirm-planting");
+      const delBtn = document.getElementById("btn-delete-planting");
+      const existing = planId ? state.plantings.find((p) => p.id === planId) : null;
+      if (existing) {
+        editingPlanId = existing.id;
+        if (titleEl) titleEl.textContent = "Edit Planting";
+        if (confirmBtn) confirmBtn.textContent = "Save Changes";
+        delBtn?.classList.remove("hidden");
+        document.getElementById("plan-bed").value = existing.bedId;
+        document.getElementById("plan-seed").value = existing.seedId;
+        document.getElementById("plan-method").value = existing.method || "transplant";
+        document.getElementById("plan-frost-offset").value = existing.frostOffsetDays ?? 14;
+        document.getElementById("plan-indoor-weeks").value = existing.indoorWeeks ?? 6;
+        document.getElementById("plan-packets").value = existing.packetsNeeded !== undefined ? existing.packetsNeeded : 1;
+        document.getElementById("plan-verified").checked = !!existing.verified;
+      } else {
+        editingPlanId = null;
+        if (titleEl) titleEl.textContent = "Schedule Planting";
+        if (confirmBtn) confirmBtn.textContent = "Schedule";
+        delBtn?.classList.add("hidden");
+        document.getElementById("plan-method").value = "transplant";
+        document.getElementById("plan-frost-offset").value = 14;
+        document.getElementById("plan-indoor-weeks").value = 6;
+        document.getElementById("plan-packets").value = 1;
+        document.getElementById("plan-verified").checked = false;
+      }
       proHooks.onPlantingModalChange?.();
+      updatePlantingStockHint();
       planModal.classList.add("open");
+    };
+
+    document.getElementById("plan-bed")?.addEventListener("change", () => proHooks.onPlantingModalChange?.());
+    document.getElementById("plan-seed")?.addEventListener("change", () => { proHooks.onPlantingModalChange?.(); updatePlantingStockHint(); });
+    document.getElementById("plan-packets")?.addEventListener("input", updatePlantingStockHint);
+    document.getElementById("plan-verified")?.addEventListener("change", updatePlantingStockHint);
+    document.getElementById("btn-add-planting")?.addEventListener("click", () => window.openPlantingModal(null));
+    document.getElementById("btn-cancel-planting")?.addEventListener("click", () => { editingPlanId = null; planModal.classList.remove("open"); });
+    document.getElementById("btn-delete-planting")?.addEventListener("click", () => {
+      if (!editingPlanId) return;
+      state.plantings = state.plantings.filter((p) => p.id !== editingPlanId);
+      editingPlanId = null;
+      planModal.classList.remove("open");
+      saveAutosave();
+      renderAll();
+      setStatus("Deleted planting");
     });
-    document.getElementById("btn-cancel-planting")?.addEventListener("click", () => planModal.classList.remove("open"));
     document.getElementById("btn-confirm-planting")?.addEventListener("click", () => {
-      state.plantings.push({
-        id: uid("plan"),
-        bedId: document.getElementById("plan-bed").value,
-        seedId: document.getElementById("plan-seed").value,
-        method: document.getElementById("plan-method").value,
-        frostOffsetDays: Number(document.getElementById("plan-frost-offset").value) || 0,
-        indoorWeeks: Number(document.getElementById("plan-indoor-weeks").value) || 0
-      });
+      const bedId = document.getElementById("plan-bed").value;
+      const seedId = document.getElementById("plan-seed").value;
+      const method = document.getElementById("plan-method").value;
+      const frostOffsetDays = Number(document.getElementById("plan-frost-offset").value) || 0;
+      const indoorWeeks = Number(document.getElementById("plan-indoor-weeks").value) || 0;
+      const packetsNeeded = Math.max(0, Number(document.getElementById("plan-packets").value) || 0);
+      const verified = !!document.getElementById("plan-verified").checked;
+
+      const existing = editingPlanId ? state.plantings.find((p) => p.id === editingPlanId) : null;
+      if (existing) {
+        const wasVerified = !!existing.verified;
+        const oldSeed = state.seeds.find((s) => s.id === existing.seedId);
+        const oldQty = existing.packetsNeeded !== undefined ? Number(existing.packetsNeeded) : 1;
+        const newSeed = state.seeds.find((s) => s.id === seedId);
+        if (wasVerified && oldSeed) {
+          oldSeed.packets = Math.max(0, Number(oldSeed.packets || 0) + oldQty);
+        }
+        if (verified && newSeed) {
+          newSeed.packets = Math.max(0, Number(newSeed.packets || 0) - packetsNeeded);
+        }
+        existing.bedId = bedId;
+        existing.seedId = seedId;
+        existing.method = method;
+        existing.frostOffsetDays = frostOffsetDays;
+        existing.indoorWeeks = indoorWeeks;
+        existing.packetsNeeded = packetsNeeded;
+        existing.verified = verified;
+        if (verified && !existing.verifiedAt) existing.verifiedAt = new Date().toISOString().slice(0, 10);
+        if (!verified) delete existing.verifiedAt;
+      } else {
+        if (verified) {
+          const seed = state.seeds.find((s) => s.id === seedId);
+          if (seed) seed.packets = Math.max(0, Number(seed.packets || 0) - packetsNeeded);
+        }
+        state.plantings.push({
+          id: uid("plan"),
+          bedId,
+          seedId,
+          method,
+          frostOffsetDays,
+          indoorWeeks,
+          packetsNeeded,
+          verified,
+          ...(verified ? { verifiedAt: new Date().toISOString().slice(0, 10) } : {})
+        });
+      }
+      editingPlanId = null;
       planModal.classList.remove("open");
       saveAutosave();
       renderAll();
@@ -1760,6 +1960,7 @@
     uid,
     escapeHtml,
     computePlantingDates,
+    isStockroomInStockOnly: () => Boolean(window.__StarlightFMSInStockOnly),
     registerRenderHook: (fn) => proHooks.onRender.push(fn),
     registerDrawerHook: (fn) => proHooks.onDrawerRender.push(fn),
     setPlantingWarningHook: (fn) => { proHooks.onPlantingModalChange = fn; }
@@ -1771,6 +1972,7 @@
       syncSeasonInputs();
       renderAll();
       checkStartupState();
+      setInterval(checkSaveReminder, 60000);
     }
   };
 })();

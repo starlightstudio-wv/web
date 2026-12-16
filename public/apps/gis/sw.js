@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-gis-v4";
+const CACHE_NAME = "starlight-gis-v6";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -46,7 +46,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
   if (event.request.method !== "GET") return;
-  if (url.includes("/verify") || url.includes("/exchange-session") || url.includes("/recover")) {
+  if (url.includes("/verify") || url.includes("/exchange-session") || url.includes("/recover") || url.includes("/release") || url.includes("/reset-request") || url.includes("/reset-confirm") || url.includes("/portal")) {
     return;
   }
 

@@ -118,12 +118,32 @@
 
     <div class="card" id="subscribe" hidden>
       <h2>Subscribe</h2>
-      <p>Get instant access across up to 3 devices with a 14-day offline grace period.</p>
-      <!-- Replace href with your Stripe Payment Link or Checkout URL -->
-      <a id="checkout-link" class="btn" href="#">Start Subscription</a>
+      <p>A seat is one browser, counted per day. Each browser on each device uses its own seat, so Chrome and Safari on the same laptop use two. Choose about one seat for each browser that will use the apps in a day.</p>
+      <p id="tier-explain" style="margin-bottom:12px;font-size:14px;">Each additional seat costs less as you add more.</p>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <button id="seat-minus" type="button" class="btn-outline" aria-label="Remove seat" style="padding:8px 14px;font-size:16px;">&minus;</button>
+        <div id="seat-display" style="min-width:96px;text-align:center;font-weight:700;font-size:16px;">1 seat</div>
+        <button id="seat-plus" type="button" class="btn-outline" aria-label="Add seat" style="padding:8px 14px;font-size:16px;">+</button>
+      </div>
+      <div id="seat-quick-picks" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        <button type="button" class="btn-outline seat-quick" data-seats="1" style="padding:6px 11px;font-size:13.5px;">1</button>
+        <button type="button" class="btn-outline seat-quick" data-seats="5" style="padding:6px 11px;font-size:13.5px;">5</button>
+        <button type="button" class="btn-outline seat-quick" data-seats="10" style="padding:6px 11px;font-size:13.5px;">10</button>
+        <button type="button" class="btn-outline seat-quick" data-seats="30" style="padding:6px 11px;font-size:13.5px;">30</button>
+        <button type="button" class="btn-outline seat-quick" data-seats="100" style="padding:6px 11px;font-size:13.5px;">100</button>
+      </div>
+      <div id="interval-wrap" style="display:none;margin-bottom:12px;gap:8px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;cursor:pointer;font-size:14.5px;"><input type="radio" name="sub-interval" value="month" checked style="flex:0;" /> Monthly</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14.5px;"><input type="radio" name="sub-interval" value="year" style="flex:0;" /> Yearly</label>
+      </div>
+      <div id="price-total" style="font-weight:700;font-size:16px;margin-bottom:10px;color:var(--text);"></div>
+      <p id="trial-note" style="display:none;color:var(--accent);font-weight:600;margin-bottom:10px;"></p>
+      <button id="checkout-btn" type="button">Start Subscription</button>
+      <div id="checkout-msg" class="msg"></div>
+      <p style="margin:10px 0 0;font-size:13px;">Prices don't include sales tax or VAT. Stripe adds it at checkout where required.</p>
     </div>
 
-    <div class="card" id="recover" hidden>
+    <div class="card" id="recover">
       <h2>Forgot Code? / Manage Billing</h2>
       <p>Enter the email you used at checkout to retrieve your license code.</p>
       <form id="recover-form" class="row">
@@ -132,8 +152,19 @@
       </form>
       <div id="recover-msg" class="msg"></div>
       <div id="portal-wrap" style="margin-top:14px;display:none;">
-        <button id="portal-btn" class="btn-outline" type="button">Manage Subscription in Stripe</button>
+        <button id="portal-btn" class="btn-outline" type="button">Email Billing Portal Link</button>
+        <div id="portal-msg" class="msg"></div>
       </div>
+    </div>
+
+    <div class="card" id="reset-devices">
+      <h2>Reset Devices by Email</h2>
+      <p>Reached your device limit? Enter your license code to email a one-time link that signs out all devices.</p>
+      <form id="reset-form" class="row">
+        <input id="reset-code-in" class="code" type="text" placeholder="7K9P-M4X2" required />
+        <button type="submit" class="btn-outline">Send Reset Link</button>
+      </form>
+      <div id="reset-msg" class="msg"></div>
     </div>
   </div>
 
@@ -169,8 +200,30 @@
 
       window.StarlightLicense.onStatusChange(renderStatus);
 
-      // Instant Post-Checkout Unlock: ?session_id={CHECKOUT_SESSION_ID}
+      // One-time device reset confirmation: ?reset=...&code=...
       const params = new URLSearchParams(window.location.search);
+      const resetToken = params.get("reset");
+      const resetCode = params.get("code");
+      if (resetToken && resetCode) {
+        statusBox.innerHTML = "<p>Resetting devices for your license…</p>";
+        fetch(apiBase + "/reset-confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: resetCode, token: resetToken })
+        })
+          .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+          .then(({ ok, d }) => {
+            if (!ok) throw new Error(d.error || "Could not reset devices");
+            window.history.replaceState({}, "", window.location.pathname);
+            statusBox.innerHTML = '<p class="msg ok">' + d.message + "</p>";
+          })
+          .catch((err) => {
+            window.history.replaceState({}, "", window.location.pathname);
+            statusBox.innerHTML = '<p class="msg err">' + err.message + "</p>";
+          });
+      }
+
+      // Instant Post-Checkout Unlock: ?session_id={CHECKOUT_SESSION_ID}
       const sessionId = params.get("session_id");
       if (sessionId) {
         statusBox.innerHTML = "<p>Activating your new subscription…</p>";
@@ -186,7 +239,13 @@
             if (!ok) throw new Error(d.error || "Could not activate checkout session");
             localStorage.setItem("sl_license_code", d.code);
             localStorage.setItem("sl_license_token", d.token);
+            if (d.keys) {
+              localStorage.setItem("sl_content_keys", JSON.stringify(d.keys));
+            }
             localStorage.setItem("sl_max_seen_clock", String(Date.now()));
+            if (window.StarlightLicense && window.StarlightLicense.requestPersistentStorage) {
+              window.StarlightLicense.requestPersistentStorage();
+            }
             window.history.replaceState({}, "", window.location.pathname);
             window.location.reload();
           })
@@ -209,6 +268,13 @@
         } catch (err) {
           msg.textContent = err.message || "Invalid code";
           msg.className = "msg err";
+          if (err && err.code === "DEVICE_LIMIT_REACHED") {
+            const a = document.createElement("a");
+            a.href = "#reset-devices";
+            a.textContent = " Reset devices by email";
+            a.style.cssText = "color:var(--accent);font-weight:600;margin-left:4px;";
+            msg.appendChild(a);
+          }
         }
       });
 
@@ -234,19 +300,202 @@
         }
       });
 
-      // Stripe Customer Portal
+      // Stripe Customer Portal (emailed to subscriber's address on file)
       document.getElementById("portal-btn").addEventListener("click", async function () {
         const st = window.StarlightLicense.getStatus();
+        const msg = document.getElementById("portal-msg");
         if (!st.code) return;
-        const res = await fetch(apiBase + "/portal", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: st.code, returnUrl: window.location.href })
-        });
-        const data = await res.json();
-        if (data.url) window.location.href = data.url;
-        else alert(data.error || "Portal unavailable for this license type.");
+        msg.textContent = "";
+        msg.className = "msg";
+        try {
+          const res = await fetch(apiBase + "/portal", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: st.code, returnUrl: window.location.href })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Could not send billing link");
+          msg.textContent = data.message || "If a subscription matches, a billing link is on its way.";
+          msg.className = "msg ok";
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "msg err";
+        }
       });
+
+      // Reset devices by email
+      document.getElementById("reset-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const msg = document.getElementById("reset-msg");
+        msg.textContent = "";
+        msg.className = "msg";
+        try {
+          const res = await fetch(apiBase + "/reset-request", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: document.getElementById("reset-code-in").value })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Reset request failed");
+          msg.textContent = data.message;
+          msg.className = "msg ok";
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.className = "msg err";
+        }
+      });
+      // Subscribe checkout flow (Stripe Managed Payments + graduated per-seat pricing + optional free trial)
+      (function initSubscribe() {
+        const minusBtn = document.getElementById("seat-minus");
+        const plusBtn = document.getElementById("seat-plus");
+        const seatDisplay = document.getElementById("seat-display");
+        const quickBtns = Array.from(document.querySelectorAll(".seat-quick"));
+        const intervalWrap = document.getElementById("interval-wrap");
+        const tierExplainEl = document.getElementById("tier-explain");
+        const priceTotalEl = document.getElementById("price-total");
+        const trialNote = document.getElementById("trial-note");
+        const checkoutBtn = document.getElementById("checkout-btn");
+        const checkoutMsg = document.getElementById("checkout-msg");
+
+        let selectedSeats = 1;
+        let prices = {};
+
+        function computeGraduatedCents(seats, priceCfg) {
+          if (!priceCfg || !Array.isArray(priceCfg.tiers) || priceCfg.tiers.length === 0) return null;
+          let remaining = seats;
+          let prevUpTo = 0;
+          let totalCents = 0;
+          for (const tier of priceCfg.tiers) {
+            if (remaining <= 0) break;
+            const cap = tier.upTo === null || tier.upTo === undefined ? Infinity : Number(tier.upTo);
+            const bracketSize = Math.max(0, cap - prevUpTo);
+            const inBracket = Math.min(remaining, bracketSize);
+            if (inBracket > 0) {
+              totalCents += (Number(tier.flatAmount) || 0) + inBracket * (Number(tier.unitAmount) || 0);
+              remaining -= inBracket;
+            }
+            prevUpTo = cap;
+          }
+          return totalCents;
+        }
+
+        function formatMoney(cents, currency) {
+          const code = String(currency || "usd").toUpperCase();
+          try {
+            return new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: code,
+              minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+              maximumFractionDigits: 2,
+            }).format(cents / 100);
+          } catch (_) {
+            return "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
+          }
+        }
+
+        function getSelectedInterval() {
+          const intEl = intervalWrap.querySelector("input[name='sub-interval']:checked");
+          return intEl ? intEl.value : "month";
+        }
+
+        function renderPicker() {
+          seatDisplay.textContent = selectedSeats + (selectedSeats === 1 ? " seat" : " seats");
+          minusBtn.disabled = selectedSeats <= 1;
+          plusBtn.disabled = selectedSeats >= 1000;
+          quickBtns.forEach((btn) => {
+            const active = Number(btn.getAttribute("data-seats")) === selectedSeats;
+            btn.style.borderColor = active ? "var(--accent)" : "var(--border)";
+            btn.style.color = active ? "var(--accent)" : "var(--text)";
+          });
+          const interval = getSelectedInterval();
+          const priceCfg = prices[interval] || null;
+          const firstSeatCents = computeGraduatedCents(1, priceCfg);
+          if (tierExplainEl) {
+            if (firstSeatCents !== null) {
+              const firstFormatted = formatMoney(firstSeatCents, priceCfg.currency);
+              tierExplainEl.textContent = priceCfg.tiers.length > 1
+                ? "The first seat is " + firstFormatted + ". Each additional seat costs less as you add more."
+                : "Each seat is " + firstFormatted + ".";
+            } else {
+              tierExplainEl.textContent = "Each additional seat costs less as you add more.";
+            }
+          }
+          const cents = computeGraduatedCents(selectedSeats, priceCfg);
+          if (cents !== null) {
+            const periodWord = interval === "year" ? "a year" : "a month";
+            priceTotalEl.textContent =
+              selectedSeats +
+              (selectedSeats === 1 ? " seat: " : " seats: ") +
+              formatMoney(cents, priceCfg.currency) +
+              " " +
+              periodWord;
+          } else {
+            priceTotalEl.textContent = "";
+          }
+        }
+
+        function setSeats(next) {
+          selectedSeats = Math.max(1, Math.min(1000, Math.floor(Number(next) || 1)));
+          renderPicker();
+        }
+
+        minusBtn.addEventListener("click", () => setSeats(selectedSeats - 1));
+        plusBtn.addEventListener("click", () => setSeats(selectedSeats + 1));
+        quickBtns.forEach((btn) => {
+          btn.addEventListener("click", () => setSeats(Number(btn.getAttribute("data-seats"))));
+        });
+        intervalWrap.addEventListener("change", renderPicker);
+
+        renderPicker();
+
+        fetch(apiBase + "/checkout-config")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((cfgData) => {
+            if (!cfgData) return;
+            if (cfgData.trialDays > 0) {
+              trialNote.textContent = "Includes a " + cfgData.trialDays + "-day free trial";
+              trialNote.style.display = "block";
+            } else {
+              trialNote.style.display = "none";
+            }
+            prices = cfgData.prices && typeof cfgData.prices === "object" ? cfgData.prices : {};
+            const hasMonth = Boolean(prices.month);
+            const hasYear = Boolean(prices.year);
+            if (hasMonth && hasYear) {
+              intervalWrap.style.display = "flex";
+            } else {
+              intervalWrap.style.display = "none";
+              const onlyInterval = hasYear && !hasMonth ? "year" : "month";
+              const radio = intervalWrap.querySelector("input[value='" + onlyInterval + "']");
+              if (radio) radio.checked = true;
+            }
+            renderPicker();
+          })
+          .catch(() => {});
+
+        checkoutBtn.addEventListener("click", async function () {
+          checkoutMsg.textContent = "";
+          checkoutMsg.className = "msg";
+          const interval = getSelectedInterval();
+          checkoutBtn.disabled = true;
+          checkoutBtn.textContent = "Opening Checkout…";
+          try {
+            const res = await fetch(apiBase + "/create-checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ seats: selectedSeats, interval })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
+            window.location.href = data.url;
+          } catch (err) {
+            checkoutMsg.textContent = err.message || "Could not start checkout.";
+            checkoutMsg.className = "msg err";
+            checkoutBtn.disabled = false;
+            checkoutBtn.textContent = "Start Subscription";
+          }
+        });
+      })();
     })();
   </script>
 </body>

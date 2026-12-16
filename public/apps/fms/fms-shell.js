@@ -124,6 +124,18 @@
         closeModal();
       } catch (e) {
         errEl.textContent = e.message || "Could not verify license code.";
+        if (e && e.code === "DEVICE_LIMIT_REACHED") {
+          const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
+          const resetUrl = (cfg.unlockUrl || "/unlock.html") + "#reset-devices";
+          const link = document.createElement("a");
+          link.href = resetUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Reset my devices by email ↗";
+          link.style.cssText = "display:inline-block;margin-top:6px;color:#15803d;font-weight:600;text-decoration:underline;";
+          errEl.appendChild(document.createElement("br"));
+          errEl.appendChild(link);
+        }
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Unlock";
@@ -145,23 +157,60 @@
     const info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
     const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
     const subscribeUrl = cfg.subscribeUrl || "/unlock.html#subscribe";
+    const fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
+    const shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
+    const deviceHtml = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This device: <code>dev_…${shortDeviceId}</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>`;
+
+    const wireCopyDeviceBtn = () => {
+      document.getElementById("btn-copy-device-id")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        if (!fullDeviceId) return;
+        try {
+          await navigator.clipboard.writeText(fullDeviceId);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+        } catch (_) {
+          prompt("Device ID:", fullDeviceId);
+        }
+      });
+    };
 
     if (unlocked) {
       const daysLeft = info.expiresAt
         ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000))
         : "?";
+      const classLinkHtml = (info.code)
+        ? `<button type="button" id="btn-copy-class-link" class="btn-sm">Copy class link</button>`
+        : "";
       box.innerHTML = `
         <div class="info-status-badge unlocked">✓ Unlocked</div>
         <div class="info-license-meta">
           <div>License Code: <code>${info.code || "Active"}</code></div>
           <div>Offline grace remaining: <strong>~${daysLeft} days</strong></div>
+          ${deviceHtml}
         </div>
         <div class="info-license-actions">
           <button type="button" id="btn-info-refresh" class="btn-sm">Refresh License</button>
           <button type="button" id="btn-info-switch" class="btn-sm">Switch Code</button>
+          ${classLinkHtml}
           <button type="button" id="btn-info-lock" class="btn-sm danger">Lock / Deactivate</button>
         </div>
+        <div id="info-license-msg" class="info-license-msg hidden"></div>
       `;
+      wireCopyDeviceBtn();
+
+      document.getElementById("btn-copy-class-link")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        if (!info.code) return;
+        const shareUrl = `${window.location.origin}${window.location.pathname}#${info.code}`;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy class link"; }, 1400);
+        } catch (_) {
+          prompt("Class unlock link:", shareUrl);
+        }
+      });
 
       document.getElementById("btn-info-refresh")?.addEventListener("click", async () => {
         if (!info.code || !window.StarlightLicense) return;
@@ -172,25 +221,40 @@
         document.getElementById("info-modal")?.classList.remove("open");
         if (typeof openUnlockModal === "function") openUnlockModal();
       });
-      document.getElementById("btn-info-lock")?.addEventListener("click", () => {
-        if (!confirm("Lock Starlight FMS and return to Preview Mode on this device?")) return;
+      document.getElementById("btn-info-lock")?.addEventListener("click", async (e) => {
+        if (!confirm("Lock Starlight FMS and free this device's license slot?")) return;
+        const btn = e.currentTarget;
+        const msgEl = document.getElementById("info-license-msg");
+        btn.disabled = true;
+        btn.textContent = "Signing out…";
         try {
-          localStorage.removeItem("sl_license_code");
-          localStorage.removeItem("sl_license_token");
+          if (window.StarlightLicense?.release) {
+            await window.StarlightLicense.release();
+          } else {
+            localStorage.removeItem("sl_license_code");
+            localStorage.removeItem("sl_license_token");
+          }
         } catch (_) {}
-        window.location.reload();
+        if (msgEl) {
+          msgEl.textContent = "This device is signed out, and its slot is free.";
+          msgEl.style.color = "var(--accent)";
+          msgEl.classList.remove("hidden");
+        }
+        setTimeout(() => window.location.reload(), 650);
       });
     } else {
       box.innerHTML = `
         <div class="info-status-badge locked">🔒 Preview Mode</div>
         <div class="info-license-meta">
           Preview Plan &amp; Plant tools, Seed Stockroom, and <code>.slfms</code> Save/Open are active. Unlock for GeoJSON Spatial Maps &amp; Weather, Grow &amp; Harvest, Pack &amp; Sell, Farm Stand Register, Log, Stockroom Supplies, and Exports.
+          ${deviceHtml}
         </div>
         <div class="info-license-actions">
           <button type="button" id="btn-info-unlock" class="btn-sm primary">Enter License Code</button>
           <a href="${subscribeUrl}" class="btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;">Get a License ↗</a>
         </div>
       `;
+      wireCopyDeviceBtn();
       document.getElementById("btn-info-unlock")?.addEventListener("click", () => {
         document.getElementById("info-modal")?.classList.remove("open");
         if (typeof openUnlockModal === "function") openUnlockModal();

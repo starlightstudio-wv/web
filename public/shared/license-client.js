@@ -4,18 +4,23 @@
  * Works across all standalone HTML lessons and PWAs on starlightstudio.cc.
  *
  * Features:
- *   - Shared localStorage persistence for JWT, license code, deviceId, and clock guard
+ *   - Shared localStorage persistence for JWT, license code, key ring, deviceId, and clock guard
  *   - Web Crypto API (AES-256-GCM) in-memory decryption of:
  *       * Whole-body encrypted HTML lessons (#sl-protected-page)
  *       * Partial-block encrypted HTML previews (#sl-protected-block)
  *       * Encrypted JS bundles for PWAs via StarlightLicense.loadEncryptedBundle(url)
  *   - Offline grace-period verification + backward-clock tampering check
- *   - Silent online heartbeat ping to refresh JWT & update device lastSeen
- *   - keyVersion mismatch detection for clean key-rotation upgrades
+ *   - Silent online heartbeat ping on open and every 60 minutes while open
+ *   - Non-blocking session notice when a background check is refused (never locks mid-session)
+ *   - Classroom #XXXX-XXXX hash link prompt + history.replaceState cleanup
+ *   - Safari / iOS storage persistence & one-time Home Screen tip
  *   - Public API:
  *       StarlightLicense.isUnlocked()
  *       StarlightLicense.onStatusChange(callback)
  *       StarlightLicense.activate(code)
+ *       StarlightLicense.release()
+ *       StarlightLicense.getDeviceId()
+ *       StarlightLicense.requestPersistentStorage()
  *       StarlightLicense.openUnlockModal()
  *       StarlightLicense.loadEncryptedBundle(url)
  *       StarlightLicense.getStatus()
@@ -27,8 +32,13 @@
     DEVICE_ID: "sl_device_id",
     LICENSE_CODE: "sl_license_code",
     TOKEN: "sl_license_token",
+    CONTENT_KEYS: "sl_content_keys",
     MAX_CLOCK: "sl_max_seen_clock",
+    PENDING_RELEASE: "sl_pending_release",
+    IOS_TIP_DISMISSED: "sl_ios_install_tip_dismissed",
   };
+
+  const HEARTBEAT_INTERVAL_MS = 60 * 60 * 1000; // 60 minutes
 
   const cfg = Object.assign(
     {
@@ -36,6 +46,7 @@
       unlockUrl: "/unlock.html",
       subscribeUrl: "/unlock.html#subscribe",
       previewMode: false,
+      keyIds: [],
     },
     global.STARLIGHT_LICENSE_CONFIG || {}
   );
@@ -43,6 +54,7 @@
   const listeners = new Set();
   let currentTokenPayload = null;
   let initialized = false;
+  let heartbeatTimer = null;
 
   // ---------------------------------------------------------------------------
   // Helpers: Storage, Device ID, JWT Decode, Clock Guard
@@ -65,6 +77,36 @@
     try {
       global.localStorage.removeItem(key);
     } catch (_) {}
+  }
+
+  function getStoredKeys() {
+    try {
+      const raw = getStorage(STORAGE_KEYS.CONTENT_KEYS);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function mergeStoredKeys(newKeys) {
+    if (!newKeys || typeof newKeys !== "object") return;
+    const merged = Object.assign({}, getStoredKeys(), newKeys);
+    setStorage(STORAGE_KEYS.CONTENT_KEYS, JSON.stringify(merged));
+  }
+
+  function requestPersistentStorage() {
+    try {
+      if (
+        global.navigator &&
+        global.navigator.storage &&
+        typeof global.navigator.storage.persist === "function"
+      ) {
+        return global.navigator.storage.persist().catch(() => false);
+      }
+    } catch (_) {}
+    return Promise.resolve(false);
   }
 
   function getOrCreateDeviceId() {
@@ -111,7 +153,15 @@
   }
 
   function isPayloadValidOffline(payload) {
-    if (!payload || !payload.contentKey || !payload.exp) {
+    if (!payload || !payload.exp) {
+      return { valid: false, reason: "missing_token" };
+    }
+    const storedKeys = getStoredKeys();
+    const hasKey =
+      !!payload.contentKey ||
+      (payload.keys && Object.keys(payload.keys).length > 0) ||
+      Object.keys(storedKeys).length > 0;
+    if (!hasKey) {
       return { valid: false, reason: "missing_token" };
     }
     const clock = checkAndAdvanceClock();
@@ -141,6 +191,78 @@
     return bytes;
   }
 
+  function collectPageKeyIds(extraIds) {
+    const set = new Set();
+    if (Array.isArray(cfg.keyIds)) {
+      for (const k of cfg.keyIds) {
+        if (typeof k === "string" && k.trim()) set.add(k.trim());
+      }
+    }
+    if (Array.isArray(extraIds)) {
+      for (const k of extraIds) {
+        if (typeof k === "string" && k.trim()) set.add(k.trim());
+      }
+    }
+    if (typeof document !== "undefined") {
+      const els = [
+        document.getElementById("sl-protected-page"),
+        document.getElementById("sl-protected-block"),
+      ];
+      for (const el of els) {
+        if (!el) continue;
+        try {
+          const raw = el.getAttribute("data-sl-payload");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            set.add(parsed && parsed.keyId ? parsed.keyId : "v1");
+          }
+        } catch (_) {}
+      }
+    }
+    for (const k of Object.keys(getStoredKeys())) {
+      set.add(k);
+    }
+    if (set.size === 0) set.add("v1");
+    return Array.from(set);
+  }
+
+  async function resolveKeyForPayload(encObj) {
+    const keyId = encObj && encObj.keyId ? encObj.keyId : "v1";
+    const fromPayload =
+      currentTokenPayload &&
+      currentTokenPayload.keys &&
+      currentTokenPayload.keys[keyId];
+    if (fromPayload) return fromPayload;
+
+    const stored = getStoredKeys();
+    if (stored[keyId]) return stored[keyId];
+
+    if (keyId === "v1" && currentTokenPayload && currentTokenPayload.contentKey) {
+      return currentTokenPayload.contentKey;
+    }
+
+    // Attempt on-demand fetch if online with a saved license code
+    const savedCode = getStorage(STORAGE_KEYS.LICENSE_CODE);
+    if (savedCode && global.navigator && global.navigator.onLine && cfg.apiBase) {
+      try {
+        await verifyWithServer(savedCode, { keyIds: [keyId] });
+        const refreshed = getStoredKeys();
+        if (refreshed[keyId]) return refreshed[keyId];
+        if (
+          currentTokenPayload &&
+          currentTokenPayload.keys &&
+          currentTokenPayload.keys[keyId]
+        ) {
+          return currentTokenPayload.keys[keyId];
+        }
+      } catch (_) {}
+    }
+
+    const err = new Error("KEY_VERSION_MISMATCH");
+    err.code = "KEY_VERSION_MISMATCH";
+    throw err;
+  }
+
   // ---------------------------------------------------------------------------
   // Web Crypto AES-256-GCM Decryption
   // ---------------------------------------------------------------------------
@@ -149,6 +271,7 @@
       throw new Error("Invalid encrypted payload");
     }
     if (
+      !encObj.keyId &&
       currentTokenPayload &&
       typeof encObj.v === "number" &&
       typeof currentTokenPayload.keyVersion === "number" &&
@@ -181,46 +304,281 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Network: Activation & Silent Heartbeat
+  // UI Notices (non-blocking session notice & iOS Home Screen tip)
   // ---------------------------------------------------------------------------
-  async function verifyWithServer(code) {
+  function showCalmNotice(message, opts) {
+    if (typeof document === "undefined" || !document.body) return;
+    const id = (opts && opts.id) || "sl-session-notice";
+    let bar = document.getElementById(id);
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = id;
+      bar.setAttribute("role", "status");
+      bar.style.cssText =
+        "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10000;max-width:480px;width:calc(100% - 32px);background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border:1px solid var(--border,#d9d1bf);border-left:4px solid var(--accent,#2e7046);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.18);font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.45;display:flex;align-items:flex-start;gap:10px;";
+      const span = document.createElement("span");
+      span.style.flex = "1";
+      span.textContent = message;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "×";
+      btn.setAttribute("aria-label", "Dismiss");
+      btn.style.cssText =
+        "border:none;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;opacity:0.7;";
+      btn.addEventListener("click", function () {
+        if (opts && typeof opts.onDismiss === "function") opts.onDismiss();
+        bar.remove();
+      });
+      bar.appendChild(span);
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
+    } else {
+      const span = bar.querySelector("span");
+      if (span) span.textContent = message;
+    }
+  }
+
+  function maybeShowIosHomeScreenTip() {
+    if (typeof document === "undefined" || typeof global.navigator === "undefined") return;
+    if (getStorage(STORAGE_KEYS.IOS_TIP_DISMISSED) === "1") return;
+    const ua = global.navigator.userAgent || "";
+    const isIos =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (global.navigator.platform === "MacIntel" &&
+        global.navigator.maxTouchPoints > 1);
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    const isStandalone =
+      global.navigator.standalone === true ||
+      (typeof global.matchMedia === "function" &&
+        global.matchMedia("(display-mode: standalone)").matches);
+    if (isIos && isSafari && !isStandalone) {
+      showCalmNotice(
+        "Add this app to your Home Screen to keep your license and work safe.",
+        {
+          id: "sl-ios-home-tip",
+          onDismiss: function () {
+            setStorage(STORAGE_KEYS.IOS_TIP_DISMISSED, "1");
+          },
+        }
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Network: Activation, Release & Silent Heartbeat
+  // ---------------------------------------------------------------------------
+  async function verifyWithServer(code, opts) {
     if (!cfg.apiBase) {
       throw new Error("License server URL (apiBase) is not configured.");
     }
     const deviceId = getOrCreateDeviceId();
+    const keyIds = collectPageKeyIds(opts && opts.keyIds);
+    const body = {
+      code: code.trim(),
+      deviceId: deviceId,
+      keyIds: keyIds,
+    };
+    if (opts && opts.heartbeat) {
+      body.heartbeat = true;
+    }
+    if (opts && (opts.auto || opts.heartbeat)) {
+      body.auto = true;
+    }
+    if (opts && typeof opts.tokenIssuedAt === "number") {
+      body.tokenIssuedAt = opts.tokenIssuedAt;
+    }
+
     const res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code.trim(), deviceId: deviceId }),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || "License verification failed");
       err.status = res.status;
+      if (data.code) err.code = data.code;
       throw err;
     }
     setStorage(STORAGE_KEYS.LICENSE_CODE, code.trim().toUpperCase());
     setStorage(STORAGE_KEYS.TOKEN, data.token);
     setStorage(STORAGE_KEYS.MAX_CLOCK, String(Date.now()));
     currentTokenPayload = decodeJwtPayload(data.token);
+    if (data.keys) {
+      mergeStoredKeys(data.keys);
+    } else if (currentTokenPayload && currentTokenPayload.keys) {
+      mergeStoredKeys(currentTokenPayload.keys);
+    }
+    if (currentTokenPayload && currentTokenPayload.contentKey) {
+      mergeStoredKeys({ v1: currentTokenPayload.contentKey });
+    }
+    requestPersistentStorage();
     notifyListeners();
     return data;
+  }
+
+  async function flushPendingRelease() {
+    const raw = getStorage(STORAGE_KEYS.PENDING_RELEASE);
+    if (!raw || !cfg.apiBase || !global.navigator.onLine) return;
+    try {
+      const pending = JSON.parse(raw);
+      if (!pending || !pending.code || !pending.deviceId) {
+        removeStorage(STORAGE_KEYS.PENDING_RELEASE);
+        return;
+      }
+      const res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pending),
+      });
+      if (res.ok || res.status === 400 || res.status === 404) {
+        removeStorage(STORAGE_KEYS.PENDING_RELEASE);
+      }
+    } catch (_) {}
+  }
+
+  async function releaseDevice() {
+    const code = getStorage(STORAGE_KEYS.LICENSE_CODE);
+    const deviceId = getOrCreateDeviceId();
+    removeStorage(STORAGE_KEYS.LICENSE_CODE);
+    removeStorage(STORAGE_KEYS.TOKEN);
+    removeStorage(STORAGE_KEYS.CONTENT_KEYS);
+    currentTokenPayload = null;
+    notifyListeners();
+    if (!code || !cfg.apiBase) return { ok: true, offline: false };
+    const payload = { code: code, deviceId: deviceId };
+    if (!global.navigator.onLine) {
+      setStorage(STORAGE_KEYS.PENDING_RELEASE, JSON.stringify(payload));
+      return { ok: true, offline: true };
+    }
+    try {
+      const res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Release request failed");
+      removeStorage(STORAGE_KEYS.PENDING_RELEASE);
+      return { ok: true, offline: false };
+    } catch (_) {
+      setStorage(STORAGE_KEYS.PENDING_RELEASE, JSON.stringify(payload));
+      return { ok: true, offline: true };
+    }
+  }
+
+  function getStoredTokenIssuedAt() {
+    if (currentTokenPayload && typeof currentTokenPayload.iat === "number") {
+      return currentTokenPayload.iat;
+    }
+    const raw = getStorage(STORAGE_KEYS.TOKEN);
+    const decoded = decodeJwtPayload(raw);
+    return decoded && typeof decoded.iat === "number" ? decoded.iat : undefined;
   }
 
   async function silentHeartbeat() {
     const code = getStorage(STORAGE_KEYS.LICENSE_CODE);
     if (!code || !cfg.apiBase || !global.navigator.onLine) return;
+    const tokenIssuedAt = getStoredTokenIssuedAt();
     try {
-      await verifyWithServer(code);
+      await verifyWithServer(code, { heartbeat: true, auto: true, tokenIssuedAt: tokenIssuedAt });
     } catch (err) {
-      // If server explicitly revoked/rejected (403/404), clear local token
+      // Never lock mid-session: keep currentTokenPayload in memory, clear stored
+      // token so next open starts in Preview, and show a calm non-blocking notice.
       if (err && (err.status === 403 || err.status === 404)) {
         removeStorage(STORAGE_KEYS.TOKEN);
-        currentTokenPayload = null;
-        notifyListeners();
+        if (err.code === "DEVICE_LIMIT_REACHED") {
+          showCalmNotice(
+            "This code is in use on the maximum number of devices. This device will return to Preview the next time you open the app."
+          );
+        } else {
+          removeStorage(STORAGE_KEYS.LICENSE_CODE);
+          if (err.code === "DEVICE_RESET") {
+            showCalmNotice(
+              "The license owner reset this code's devices. This device will return to Preview the next time you open the app."
+            );
+          } else {
+            showCalmNotice(
+              "This license is no longer active. This device will return to Preview the next time you open the app."
+            );
+          }
+        }
       }
       // Network/offline errors leave existing offline grace token intact
     }
+  }
+
+  function startHeartbeatTimer() {
+    if (heartbeatTimer || typeof global.setInterval !== "function") return;
+    heartbeatTimer = global.setInterval(function () {
+      if (global.navigator && global.navigator.onLine) {
+        silentHeartbeat();
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Classroom Hash Link (#XXXX-XXXX)
+  // ---------------------------------------------------------------------------
+  function checkClassroomHashLink() {
+    if (typeof global.location === "undefined" || !global.location.hash) return;
+    const m = global.location.hash.match(/^#([A-Za-z0-9]{4}-[A-Za-z0-9]{4})$/);
+    if (!m) return;
+    const code = m[1].toUpperCase();
+    // Strip the code from the address bar immediately
+    try {
+      if (global.history && typeof global.history.replaceState === "function") {
+        global.history.replaceState(
+          null,
+          "",
+          global.location.pathname + global.location.search
+        );
+      }
+    } catch (_) {}
+
+    if (typeof document === "undefined" || !document.body) return;
+
+    let modal = document.getElementById("sl-hash-prompt-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sl-hash-prompt-modal";
+      modal.style.cssText =
+        "position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+      modal.innerHTML = `
+        <div style="position:relative;max-width:400px;width:100%;background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border-radius:12px;padding:24px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,0.3);text-align:center;">
+          <h3 style="margin:0 0 10px;font-size:18px;">Unlock with code <span id="sl-hash-code-label" style="font-family:monospace;"></span>?</h3>
+          <p style="margin:0 0 16px;font-size:14px;line-height:1.45;color:var(--text-mid,#5a574b);">Tap Unlock to activate Starlight Studio on this browser.</p>
+          <div id="sl-hash-err" style="min-height:18px;font-size:13px;color:#b8402c;margin-bottom:10px;"></div>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button id="sl-hash-cancel" type="button" style="padding:9px 16px;border-radius:7px;border:1px solid var(--border,#d9d1bf);background:transparent;color:inherit;font-weight:600;cursor:pointer;">Cancel</button>
+            <button id="sl-hash-confirm" type="button" style="padding:9px 18px;border:none;border-radius:7px;background:var(--accent,#2e7046);color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    const labelEl = document.getElementById("sl-hash-code-label");
+    if (labelEl) labelEl.textContent = code;
+    const errEl = document.getElementById("sl-hash-err");
+    if (errEl) errEl.textContent = "";
+
+    document.getElementById("sl-hash-cancel").onclick = function () {
+      modal.remove();
+    };
+    document.getElementById("sl-hash-confirm").onclick = async function () {
+      const btn = document.getElementById("sl-hash-confirm");
+      btn.disabled = true;
+      btn.textContent = "Unlocking…";
+      if (errEl) errEl.textContent = "";
+      try {
+        await verifyWithServer(code);
+        modal.remove();
+        await unlockProtectedDom();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Unlock";
+        if (errEl) errEl.textContent = err.message || "Could not unlock.";
+      }
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -247,19 +605,20 @@
 
     if (wholePageEl) {
       const encObj = JSON.parse(wholePageEl.getAttribute("data-sl-payload"));
-      const html = await decryptPayload(encObj, currentTokenPayload.contentKey);
+      const keyHex = await resolveKeyForPayload(encObj);
+      const html = await decryptPayload(encObj, keyHex);
       if (gateRoot) gateRoot.remove();
       wholePageEl.insertAdjacentHTML("afterend", html);
       const parent = wholePageEl.parentElement;
       wholePageEl.remove();
-      // Remove gate scripts before executing restored scripts
       executeScriptsIn(parent);
       return true;
     }
 
     if (blockEl) {
       const encObj = JSON.parse(blockEl.getAttribute("data-sl-payload"));
-      const html = await decryptPayload(encObj, currentTokenPayload.contentKey);
+      const keyHex = await resolveKeyForPayload(encObj);
+      const html = await decryptPayload(encObj, keyHex);
       if (gateRoot) gateRoot.remove();
       blockEl.innerHTML = html;
       blockEl.removeAttribute("data-sl-payload");
@@ -324,6 +683,14 @@
         await unlockProtectedDom();
       } catch (err) {
         errEl.textContent = err.message || "Invalid license code.";
+        if (err && err.code === "DEVICE_LIMIT_REACHED") {
+          const a = document.createElement("a");
+          a.href = cfg.unlockUrl + "#reset-devices";
+          a.textContent = " Reset your devices by email";
+          a.style.cssText =
+            "color:var(--accent,#2e7046);font-weight:600;text-decoration:underline;margin-left:4px;";
+          errEl.appendChild(a);
+        }
       }
     });
   }
@@ -368,6 +735,14 @@
             await unlockProtectedDom();
           } catch (err) {
             errEl.textContent = err.message || "Invalid license code.";
+            if (err && err.code === "DEVICE_LIMIT_REACHED") {
+              const a = document.createElement("a");
+              a.href = cfg.unlockUrl + "#reset-devices";
+              a.textContent = " Reset your devices by email";
+              a.style.cssText =
+                "color:#2e7046;font-weight:600;text-decoration:underline;margin-left:4px;";
+              errEl.appendChild(a);
+            }
           }
         });
     }
@@ -394,8 +769,15 @@
       unlocked: check.valid,
       reason: check.reason || null,
       code: getStorage(STORAGE_KEYS.LICENSE_CODE),
+      deviceId: getOrCreateDeviceId(),
       expiresAt: currentTokenPayload ? currentTokenPayload.exp * 1000 : null,
       keyVersion: currentTokenPayload ? currentTokenPayload.keyVersion : null,
+      maxDevices: currentTokenPayload
+        ? currentTokenPayload.maxDevices || null
+        : null,
+      recycleHours: currentTokenPayload
+        ? currentTokenPayload.recycleHours || null
+        : null,
     };
   }
 
@@ -406,7 +788,8 @@
     const res = await fetch(bundleUrl);
     if (!res.ok) throw new Error("Failed to fetch encrypted bundle.");
     const encObj = await res.json();
-    const jsSource = await decryptPayload(encObj, currentTokenPayload.contentKey);
+    const keyHex = await resolveKeyForPayload(encObj);
+    const jsSource = await decryptPayload(encObj, keyHex);
     const script = document.createElement("script");
     script.textContent = jsSource;
     document.head.appendChild(script);
@@ -421,19 +804,37 @@
     currentTokenPayload = decodeJwtPayload(rawToken);
     let check = isPayloadValidOffline(currentTokenPayload);
 
+    if (global.navigator && global.navigator.onLine && cfg.apiBase) {
+      flushPendingRelease();
+    }
+
     // If offline check fails or we are online with a saved code, try silent refresh
     const savedCode = getStorage(STORAGE_KEYS.LICENSE_CODE);
-    if (savedCode && global.navigator.onLine && cfg.apiBase) {
+    if (savedCode && global.navigator && global.navigator.onLine && cfg.apiBase) {
       if (!check.valid) {
+        const tokenIssuedAt = getStoredTokenIssuedAt();
         try {
-          await verifyWithServer(savedCode);
+          await verifyWithServer(savedCode, { auto: true, tokenIssuedAt: tokenIssuedAt });
           check = isPayloadValidOffline(currentTokenPayload);
-        } catch (_) {}
+        } catch (err) {
+          if (err && (err.status === 403 || err.status === 404)) {
+            removeStorage(STORAGE_KEYS.TOKEN);
+            if (err.code !== "DEVICE_LIMIT_REACHED") {
+              removeStorage(STORAGE_KEYS.LICENSE_CODE);
+            }
+            currentTokenPayload = null;
+            check = isPayloadValidOffline(null);
+          }
+        }
       } else {
-        // Non-blocking background heartbeat
+        // Non-blocking background heartbeat on open
         silentHeartbeat();
       }
     }
+
+    startHeartbeatTimer();
+    maybeShowIosHomeScreenTip();
+    checkClassroomHashLink();
 
     if (check.valid) {
       try {
@@ -462,14 +863,20 @@
       };
     },
     activate: verifyWithServer,
+    release: releaseDevice,
+    getDeviceId: getOrCreateDeviceId,
+    requestPersistentStorage: requestPersistentStorage,
     openUnlockModal: openUnlockModal,
     loadEncryptedBundle: loadEncryptedBundle,
+    silentHeartbeat: silentHeartbeat,
     init: init,
   };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
   }
-})(window);
+})(typeof window !== "undefined" ? window : globalThis);

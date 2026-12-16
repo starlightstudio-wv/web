@@ -100,7 +100,7 @@
         <span class="project-sep">·</span>
         <span id="disp-project-crs" class="project-meta-muted">WGS 84 (EPSG:4326)</span>
         <span class="project-sep">·</span>
-        <span id="disp-project-basemap" class="project-meta-muted">Street Map (OSM)</span>
+        <span id="disp-project-basemap" class="project-meta-muted">Street Map (OpenFreeMap)</span>
         <button id="btn-project-settings" class="btn-sm" title="Edit Project Details, CRS, Basemap or Load Sample Data">⚙️ Project Details</button>
       </div>
       <div id="project-stats" class="project-stats">0 layers · 0 features</div>
@@ -380,8 +380,8 @@
           </div>
           <div id="basemap-list" class="basemap-list">
             <div class="basemap-card active" data-basemap="osm">
-              <img class="basemap-thumb" src="https://tile.openstreetmap.org/4/4/6.png" alt="Street Map" />
-              <div><div class="basemap-label">Street Map (OSM)</div><div class="basemap-sub">Roads, cities &amp; borders</div></div>
+              <div class="basemap-thumb" style="background:#eef2f6;border:1px solid #cbd5e1;"></div>
+              <div><div class="basemap-label">Street Map (OpenFreeMap)</div><div class="basemap-sub">Roads, cities &amp; borders</div></div>
             </div>
             <div class="basemap-card pro-lockable" data-basemap="usgs-topo">
               <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/4/6/4" alt="USGS Topo" />
@@ -643,7 +643,7 @@
         <button id="btn-close-info-modal" class="icon-btn" title="Close" aria-label="Close">✕</button>
       </div>
       <div id="info-license-section" class="info-license-box"></div>
-      <div class="info-support-row" hidden>
+      <div class="info-support-row">
         <span>Need help or documentation?</span>
         <a id="link-support-page" href="./support.html" target="_blank" rel="noopener noreferrer">Support Page ↗</a>
       </div>
@@ -797,7 +797,7 @@
         : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
       unlockUrl: "/unlock.html",
       subscribeUrl: "/unlock.html#subscribe",
-      supportUrl: "",
+      supportUrl: "/help/",
       previewMode: true
     };
   </script>

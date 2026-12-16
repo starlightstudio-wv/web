@@ -10,8 +10,10 @@
 
   const BASEMAPS = {
     osm: {
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      attribution: "© OpenStreetMap contributors"
+      tiles: [],
+      styleUrl: "https://tiles.openfreemap.org/styles/bright",
+      swatch: "#eef2f6",
+      attribution: "© OpenFreeMap © OpenStreetMap contributors"
     },
     "usgs-topo": {
       tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"],
@@ -29,12 +31,6 @@
       tiles: [],
       styleUrl: "https://tiles.openfreemap.org/styles/liberty",
       swatch: "#dfe9d8",
-      attribution: "© OpenFreeMap © OpenStreetMap contributors"
-    },
-    "ofm-bright": {
-      tiles: [],
-      styleUrl: "https://tiles.openfreemap.org/styles/bright",
-      swatch: "#eef2f6",
       attribution: "© OpenFreeMap © OpenStreetMap contributors"
     },
     "ofm-positron": {
@@ -262,12 +258,11 @@
   }
 
   const BASEMAP_LABELS = {
-    osm: "Street Map (OSM)",
+    osm: "Street Map (OpenFreeMap)",
     "usgs-topo": "USGS Topo",
     "usgs-imagery": "USGS Satellite",
     "usgs-hillshade": "USGS Hillshade",
     "ofm-liberty": "OpenFreeMap Liberty",
-    "ofm-bright": "OpenFreeMap Bright",
     "ofm-positron": "OpenFreeMap Positron",
     "esri-imagery": "Esri World Imagery (API key)",
     "esri-topo": "Esri World Topo (API key)",
@@ -280,7 +275,7 @@
   };
 
   function getBasemapDisplayName(key) {
-    return BASEMAP_LABELS[key] || key || "Street Map (OSM)";
+    return BASEMAP_LABELS[key] || key || "Street Map (OpenFreeMap)";
   }
 
   function getCrsDisplayName(crs) {
@@ -296,9 +291,11 @@
     if (!selectEl) return;
     const unlocked = isProUnlocked();
     const hasEsriKey = !!getEsriApiKey();
+    const hasCartoKey = !!getCartoApiKey();
     const keys = Object.keys(BASEMAPS).filter((k) => {
       if (!unlocked && !FREE_BASEMAPS.has(k)) return false;
       if (BASEMAPS[k]?.requiresKey === "esri" && !hasEsriKey) return false;
+      if (BASEMAPS[k]?.requiresKey === "carto" && !hasCartoKey) return false;
       return true;
     });
     selectEl.innerHTML = keys
@@ -384,12 +381,17 @@
       }
     }
     if (data.basemap) {
-      if (isProUnlocked() || FREE_BASEMAPS.has(data.basemap)) {
+      const bmDef = BASEMAPS[data.basemap];
+      const keyOk = bmDef?.requiresKey === "esri"
+        ? !!getEsriApiKey()
+        : (bmDef?.requiresKey === "carto" ? !!getCartoApiKey() : true);
+      if ((isProUnlocked() || FREE_BASEMAPS.has(data.basemap)) && keyOk) {
         setBasemap(data.basemap);
       } else {
         setBasemap("osm");
       }
     }
+    requestPersistentStorageSafe();
     setProjectLoaded(true);
     if (map && data.center && data.zoom) {
       map.jumpTo({ center: data.center, zoom: data.zoom });
@@ -417,9 +419,32 @@
     });
   }
 
+  let lastFileSavedAt = 0;
+  let unsavedSinceAt = 0;
+  let lastSaveReminderAt = 0;
+
+  function requestPersistentStorageSafe() {
+    try { window.StarlightLicense?.requestPersistentStorage?.(); } catch (_) {}
+  }
+
+  function checkSaveReminder() {
+    if (!hasLoadedProject || !hasUnsavedFileChanges) return;
+    const now = Date.now();
+    if (lastSaveReminderAt && (now - lastSaveReminderAt) < 30 * 60 * 1000) return;
+    const unsavedTooLong = unsavedSinceAt && (now - unsavedSinceAt) >= 30 * 60 * 1000;
+    const fileTooOld = lastFileSavedAt && (now - lastFileSavedAt) >= 7 * 86400000;
+    if (unsavedTooLong || fileTooOld) {
+      lastSaveReminderAt = now;
+      setStatus("Reminder: save a .slgis backup file to keep your changes safe.", { persist: true });
+    }
+  }
+
   function markProjectSaved(fileName) {
     isDirty = false;
     hasUnsavedFileChanges = false;
+    unsavedSinceAt = 0;
+    lastFileSavedAt = Date.now();
+    lastSaveReminderAt = 0;
     if (fileName) currentFileName = fileName;
     if (autosaveTimer) {
       clearTimeout(autosaveTimer);
@@ -447,6 +472,8 @@
             await writable.close();
             isDirty = false;
             hasUnsavedFileChanges = false;
+            unsavedSinceAt = 0;
+            lastFileSavedAt = Date.now();
             await idbClearDraft();
             persistLastSavedSnapshot(currentFileName || currentFileHandle.name, payload);
             renderProjectInfoBar();
@@ -470,6 +497,7 @@
         isDirty = false;
         setStatus("Autosaved to browser cache");
       }
+      checkSaveReminder();
     } finally {
       autosaveInFlight = false;
     }
@@ -481,6 +509,7 @@
       hasUserEdited = true;
       if (!hasUnsavedFileChanges) {
         hasUnsavedFileChanges = true;
+        unsavedSinceAt = Date.now();
         renderProjectInfoBar();
       }
     }
@@ -1517,7 +1546,7 @@
     }
   }
 
-  let usingVectorStyle = false;
+  let usingVectorStyle = true;
 
   function getCartoApiKey() {
     try { return (localStorage.getItem("sl_carto_api_key") || "").trim(); } catch (_) { return ""; }
@@ -1589,7 +1618,7 @@
     if (!map || !map.getStyle()) return;
     if (usingVectorStyle) {
       usingVectorStyle = false;
-      const emptyStyle = { version: 8, sources: {}, layers: [] };
+      const emptyStyle = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [] };
       if (key !== "blank") {
         const sourceDef = { type: "raster", tiles, tileSize: 256, attribution: bm.attribution };
         if (bm.maxzoom) sourceDef.maxzoom = bm.maxzoom;
@@ -2911,7 +2940,6 @@
     if (basemapListEl) {
       const extraBasemaps = [
         { key: "ofm-liberty", title: "OpenFreeMap Liberty", sub: "Vector street & terrain (open)" },
-        { key: "ofm-bright", title: "OpenFreeMap Bright", sub: "Clean print street map (open)" },
         { key: "ofm-positron", title: "OpenFreeMap Positron", sub: "Minimalist light print (open)" },
         { key: "esri-imagery", title: "Esri World Imagery", sub: "Global satellite (API key)" },
         { key: "esri-topo", title: "Esri World Topo", sub: "Global topographic (API key)" },
@@ -2936,7 +2964,9 @@
         }
         const card = document.createElement("div");
         card.className = "basemap-card pro-lockable";
-        if (def.requiresKey === "esri" && !getEsriApiKey()) card.classList.add("hidden");
+        const unlocked = isProUnlocked();
+        if (def.requiresKey === "esri" && (!unlocked || !getEsriApiKey())) card.classList.add("hidden");
+        if (def.requiresKey === "carto" && (!unlocked || !getCartoApiKey())) card.classList.add("hidden");
         card.dataset.basemap = bm.key;
         card.innerHTML = `${thumbHtml}<div><div class="basemap-label">${bm.title} <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">${bm.sub}</div></div>`;
         if (blankCard) basemapListEl.insertBefore(card, blankCard);
@@ -2998,10 +3028,18 @@
   }
 
   function syncEsriBasemapVisibility() {
-    const hasEsriKey = !!getEsriApiKey();
+    const unlocked = isProUnlocked();
+    const hasEsriKey = unlocked && !!getEsriApiKey();
+    const hasCartoKey = unlocked && !!getCartoApiKey();
     document.querySelectorAll('#basemap-list .basemap-card[data-basemap^="esri-"]').forEach((c) => {
       c.classList.toggle("hidden", !hasEsriKey);
     });
+    document.querySelectorAll('#basemap-list .basemap-card[data-basemap^="carto-"]').forEach((c) => {
+      c.classList.toggle("hidden", !hasCartoKey);
+    });
+    if ((state.basemap?.startsWith("esri-") && !hasEsriKey) || (state.basemap?.startsWith("carto-") && !hasCartoKey)) {
+      setBasemap("osm");
+    }
     const npBm = document.getElementById("np-basemap");
     const psBm = document.getElementById("ps-basemap");
     if (npBm) populateBasemapSelect(npBm, npBm.value || "osm");
@@ -3036,6 +3074,8 @@
 
     injectTopbarControls();
     injectProBasemapPlaceholders();
+    syncEsriBasemapVisibility();
+    setInterval(checkSaveReminder, 60000);
 
     map.on("mousemove", (e) => {
       const { lng, lat } = e.lngLat;
@@ -3707,6 +3747,9 @@
       hasUserEdited = false;
       isDirty = false;
       hasUnsavedFileChanges = false;
+      unsavedSinceAt = 0;
+      lastFileSavedAt = Date.now();
+      requestPersistentStorageSafe();
       setProjectLoaded(true);
       await idbClearDraft();
       refreshAll();
@@ -4116,9 +4159,12 @@
             hasUserEdited = true;
             isDirty = false;
             hasUnsavedFileChanges = true;
+            unsavedSinceAt = draft.savedAt || Date.now();
+            lastFileSavedAt = lastSaved?.savedAt || 0;
             applyProjectData(draft.payload, draft.fileName || draft.projectName);
             modal.classList.remove("open");
             setStatus("Resumed unsaved work from browser cache");
+            checkSaveReminder();
           } catch (err) {
             alert("Could not resume cached project: " + err.message);
           }
@@ -4133,6 +4179,8 @@
             hasUserEdited = false;
             isDirty = false;
             hasUnsavedFileChanges = false;
+            unsavedSinceAt = 0;
+            lastFileSavedAt = lastSaved.savedAt || Date.now();
             applyProjectData(lastSaved.payload, lastSaved.fileName || lastSaved.projectName);
             await idbClearDraft();
             modal.classList.remove("open");

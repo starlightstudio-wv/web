@@ -512,7 +512,9 @@ table.data-table tr:hover td { background: #f8fafc; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
 }
+.gantt-bar:hover { filter: brightness(1.08); }
 .gantt-bar-indoor {
   position: absolute;
   top: 5px;
@@ -520,7 +522,11 @@ table.data-table tr:hover td { background: #f8fafc; }
   border-radius: 3px;
   background: #86efac;
   border: 1px solid #15803d;
+  cursor: pointer;
 }
+.gantt-bar-indoor:hover { filter: brightness(0.95); }
+#plan-table tbody tr[data-plan-id] { cursor: pointer; }
+#plan-table tbody tr[data-plan-id]:hover { background: #f1f5f9; }
 .gantt-months {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
