@@ -127,13 +127,13 @@ html, body {
 .spacer { flex: 1; }
 
 /* Lock Gating */
-.is-locked .pro-lockable {
+.is-locked .unlocked-lockable {
   opacity: 0.45;
   pointer-events: none;
   filter: grayscale(0.45);
   cursor: not-allowed;
 }
-body:not(.is-locked) .pro-lock-badge { display: none; }
+body:not(.is-locked) .unlocked-lock-badge { display: none; }
 
 /* Season Bar */
 .season-bar {
@@ -770,7 +770,7 @@ table.data-table tr:hover td { background: #f8fafc; }
   color: #fff;
   border-color: var(--primary);
 }
-.subtab-btn.pro-lockable.is-locked-disabled {
+.subtab-btn.unlocked-lockable.is-locked-disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -778,6 +778,19 @@ table.data-table tbody tr.log-row-clickable {
   cursor: pointer;
 }
 table.data-table tbody tr.log-row-clickable:hover td {
+  background: #f0fdf4;
+}
+table.data-table tbody tr.stockroom-row-clickable {
+  cursor: pointer;
+}
+table.data-table tbody tr.stockroom-row-clickable:hover td {
+  background: #f0fdf4;
+}
+table.data-table tbody tr.stockroom-row-clickable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+table.data-table tbody tr.stockroom-row-clickable:focus-visible td {
   background: #f0fdf4;
 }
 .field-nav-label {

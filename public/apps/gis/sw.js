@@ -1,11 +1,11 @@
-const CACHE_NAME = "starlight-gis-v6";
+const CACHE_NAME = "starlight-gis-v7";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./gis-shell.js",
-  "./gis-core.enc.json",
-  "./src/gis-free.js",
+  "./gis-unlocked.enc.json",
+  "./src/gis-preview.js",
   "./manifest.json",
   "./favicon.ico",
   "./icons/icon.svg",

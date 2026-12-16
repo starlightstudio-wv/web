@@ -1,0 +1,350 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="Unlock & Manage Access"
+  description="Activate your Starlight Studio license code, recover a lost code, email a billing portal link, or reset devices by email."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">License &amp; Access</p>
+      <h1>Starlight Studio Access</h1>
+      <p class="lead">One license unlocks all Starlight Studio apps and content on this browser, even offline.</p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="unlock-stack">
+      <div class="card sl-card" id="status-card">
+        <div id="status-box" aria-live="polite">
+          <p class="sl-muted">Checking browser license status…</p>
+        </div>
+      </div>
+
+      <div class="card sl-card" id="activate">
+        <h2>Enter License Code</h2>
+        <p class="sl-muted">Have a subscription, classroom, or workshop code? Enter it once to activate this browser.</p>
+        <form id="code-form" class="sl-row">
+          <label class="sr-only" for="code-in">License code</label>
+          <input id="code-in" class="sl-input sl-code" type="text" placeholder="7K9P-M4X2" autocomplete="off" required />
+          <button type="submit" class="btn btn-ink">Activate</button>
+        </form>
+        <div id="code-msg" class="sl-msg" aria-live="polite"></div>
+        <p class="sl-help-link">Need help using a code? <a href="/help/">See Help</a>.</p>
+      </div>
+
+      <div class="card sl-card" id="recover">
+        <h2>Forgot Code? / Manage Billing</h2>
+        <p class="sl-muted">Enter the email you used at checkout to retrieve your active license codes.</p>
+        <form id="recover-form" class="sl-row">
+          <label class="sr-only" for="email-in">Email address</label>
+          <input id="email-in" class="sl-input" type="email" placeholder="you@example.com" required />
+          <button type="submit" class="btn btn-outline">Send Code</button>
+        </form>
+        <div id="recover-msg" class="sl-msg" aria-live="polite"></div>
+        <div id="portal-wrap" class="sl-portal-wrap" hidden>
+          <button id="portal-btn" class="btn btn-outline" type="button">Email Billing Portal Link</button>
+          <div id="portal-msg" class="sl-msg" aria-live="polite"></div>
+        </div>
+        <p class="sl-help-link">Questions about billing or receipts? <a href="/help/">See Help</a>.</p>
+      </div>
+
+      <div class="card sl-card" id="reset-devices">
+        <h2>Reset Devices by Email</h2>
+        <p class="sl-muted">Reached your device limit? Enter your license code to email a one-time link that signs out all devices.</p>
+        <form id="reset-form" class="sl-row">
+          <label class="sr-only" for="reset-code-in">License code to reset</label>
+          <input id="reset-code-in" class="sl-input sl-code" type="text" placeholder="7K9P-M4X2" autocomplete="off" required />
+          <button type="submit" class="btn btn-outline">Send Reset Link</button>
+        </form>
+        <div id="reset-msg" class="sl-msg" aria-live="polite"></div>
+        <p class="sl-help-link">Seeing a device limit notice? <a href="/help/">See Help</a>.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .unlock-stack {
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .sl-card {
+    padding: 28px;
+  }
+  .sl-card h2 {
+    font-size: var(--h-section);
+    margin-bottom: 8px;
+  }
+  .sl-muted {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .sl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .sl-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: #fff;
+    color: var(--text);
+    font: 500 16px var(--font);
+  }
+  .sl-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sl-portal-wrap {
+    margin-top: 16px;
+  }
+  .sl-msg {
+    margin-top: 12px;
+    font-size: 15px;
+    min-height: 1.3em;
+  }
+  .sl-msg.ok {
+    color: var(--green-text);
+    font-weight: 700;
+  }
+  .sl-msg.err {
+    color: var(--red-text);
+    font-weight: 600;
+  }
+  .sl-help-link {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .sl-status-badge {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1.5px solid var(--line-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    margin: 8px 0 10px;
+  }
+  .sl-status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--green-tint);
+    color: var(--green-text);
+  }
+  @media (max-width: 640px) {
+    .sl-card {
+      padding: 22px;
+    }
+    .sl-row .btn {
+      width: 100%;
+    }
+  }
+</style>
+
+<script is:inline src="/shared/license-client.js"></script>
+<script is:inline>
+  (function () {
+    const API_BASE = "https://us-east4-starlight-license-manager.cloudfunctions.net/api";
+    const apiBase = API_BASE.replace(/\/+$/, "");
+
+    window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+      {
+        apiBase: apiBase,
+        unlockUrl: "/unlock/",
+        subscribeUrl: "/support/#subscribe"
+      },
+      window.STARLIGHT_LICENSE_CONFIG || {}
+    );
+
+    const statusBox = document.getElementById("status-box");
+    const portalWrap = document.getElementById("portal-wrap");
+
+    function renderStatus() {
+      if (!window.StarlightLicense) return;
+      const st = window.StarlightLicense.getStatus();
+      if (st.unlocked) {
+        const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
+        statusBox.innerHTML =
+          '<span class="sl-status-pill">Unlocked on this browser</span><br>' +
+          '<div class="sl-status-badge"></div>' +
+          '<p class="sl-muted" style="margin:0;font-size:14px;">Offline grace valid through ' + expDate + ".</p>";
+        const badge = statusBox.querySelector(".sl-status-badge");
+        if (badge) badge.textContent = st.code || "ACTIVE";
+        portalWrap.hidden = false;
+      } else {
+        statusBox.innerHTML = '<p style="margin:0;font-size:15px;">Status: <strong>Not activated on this browser</strong></p>';
+        portalWrap.hidden = true;
+      }
+    }
+
+    if (window.StarlightLicense) {
+      window.StarlightLicense.onStatusChange(renderStatus);
+      renderStatus();
+    }
+
+    // One-time device reset confirmation: ?reset=...&code=...
+    const params = new URLSearchParams(window.location.search);
+    const resetToken = params.get("reset");
+    const resetCode = params.get("code");
+    if (resetToken && resetCode) {
+      statusBox.innerHTML = '<p class="sl-muted" style="margin:0;">Resetting devices for your license…</p>';
+      fetch(apiBase + "/reset-confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: resetCode, token: resetToken })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.d.error || "Could not reset devices");
+          window.history.replaceState({}, "", window.location.pathname);
+          statusBox.innerHTML = '<p class="sl-msg ok" style="margin:0;"></p>';
+          statusBox.querySelector(".sl-msg").textContent = res.d.message;
+        })
+        .catch(function (err) {
+          window.history.replaceState({}, "", window.location.pathname);
+          statusBox.innerHTML = '<p class="sl-msg err" style="margin:0;"></p>';
+          statusBox.querySelector(".sl-msg").textContent = err.message;
+        });
+    }
+
+    // Instant Post-Checkout Unlock: ?session_id={CHECKOUT_SESSION_ID}
+    const sessionId = params.get("session_id");
+    if (sessionId) {
+      statusBox.innerHTML = '<p class="sl-muted" style="margin:0;">Activating your new subscription…</p>';
+      const deviceId = localStorage.getItem("sl_device_id") || ("dev_" + Math.random().toString(36).slice(2));
+      localStorage.setItem("sl_device_id", deviceId);
+      fetch(apiBase + "/exchange-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: sessionId, deviceId: deviceId })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.d.error || "Could not activate checkout session");
+          localStorage.setItem("sl_license_code", res.d.code);
+          localStorage.setItem("sl_license_token", res.d.token);
+          if (res.d.keys) {
+            localStorage.setItem("sl_content_keys", JSON.stringify(res.d.keys));
+          }
+          localStorage.setItem("sl_max_seen_clock", String(Date.now()));
+          if (window.StarlightLicense && window.StarlightLicense.requestPersistentStorage) {
+            window.StarlightLicense.requestPersistentStorage();
+          }
+          window.history.replaceState({}, "", window.location.pathname);
+          window.location.reload();
+        })
+        .catch(function (err) {
+          statusBox.innerHTML = '<p class="sl-msg err" style="margin:0;"></p>';
+          statusBox.querySelector(".sl-msg").textContent = err.message;
+        });
+    }
+
+    // Manual activation
+    document.getElementById("code-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const msg = document.getElementById("code-msg");
+      msg.textContent = "";
+      msg.className = "sl-msg";
+      try {
+        await window.StarlightLicense.activate(document.getElementById("code-in").value);
+        msg.textContent = "Activated! All apps and content are now unlocked.";
+        msg.className = "sl-msg ok";
+        renderStatus();
+      } catch (err) {
+        msg.textContent = (err && err.message) || "Invalid code";
+        msg.className = "sl-msg err";
+        if (err && err.code === "DEVICE_LIMIT_REACHED") {
+          const a = document.createElement("a");
+          a.href = "#reset-devices";
+          a.textContent = " Reset devices by email";
+          a.style.cssText = "font-weight:700;margin-left:4px;";
+          msg.appendChild(a);
+        }
+      }
+    });
+
+    // Forgot code recovery
+    document.getElementById("recover-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const msg = document.getElementById("recover-msg");
+      msg.textContent = "";
+      msg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/recover", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: document.getElementById("email-in").value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Recovery failed");
+        msg.textContent = data.message;
+        msg.className = "sl-msg ok";
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "sl-msg err";
+      }
+    });
+
+    // Stripe Customer Portal (emailed to subscriber's address on file)
+    document.getElementById("portal-btn").addEventListener("click", async function () {
+      const st = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
+      const msg = document.getElementById("portal-msg");
+      if (!st.code) return;
+      msg.textContent = "";
+      msg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/portal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: st.code, returnUrl: window.location.href })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not send billing link");
+        msg.textContent = data.message || "If a subscription matches, a billing link is on its way.";
+        msg.className = "sl-msg ok";
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "sl-msg err";
+      }
+    });
+
+    // Reset devices by email
+    document.getElementById("reset-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const msg = document.getElementById("reset-msg");
+      msg.textContent = "";
+      msg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/reset-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: document.getElementById("reset-code-in").value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Reset request failed");
+        msg.textContent = data.message;
+        msg.className = "sl-msg ok";
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "sl-msg err";
+      }
+    });
+  })();
+</script>

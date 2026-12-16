@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const FREE_BASEMAPS = new Set(["osm", "usgs-imagery"]);
+  const PREVIEW_BASEMAPS = new Set(["osm", "usgs-imagery"]);
 
   const BASEMAPS = {
     osm: {
@@ -289,11 +289,11 @@
 
   function populateBasemapSelect(selectEl, selectedKey) {
     if (!selectEl) return;
-    const unlocked = isProUnlocked();
+    const unlocked = isUnlocked();
     const hasEsriKey = !!getEsriApiKey();
     const hasCartoKey = !!getCartoApiKey();
     const keys = Object.keys(BASEMAPS).filter((k) => {
-      if (!unlocked && !FREE_BASEMAPS.has(k)) return false;
+      if (!unlocked && !PREVIEW_BASEMAPS.has(k)) return false;
       if (BASEMAPS[k]?.requiresKey === "esri" && !hasEsriKey) return false;
       if (BASEMAPS[k]?.requiresKey === "carto" && !hasCartoKey) return false;
       return true;
@@ -385,7 +385,7 @@
       const keyOk = bmDef?.requiresKey === "esri"
         ? !!getEsriApiKey()
         : (bmDef?.requiresKey === "carto" ? !!getCartoApiKey() : true);
-      if ((isProUnlocked() || FREE_BASEMAPS.has(data.basemap)) && keyOk) {
+      if ((isUnlocked() || PREVIEW_BASEMAPS.has(data.basemap)) && keyOk) {
         setBasemap(data.basemap);
       } else {
         setBasemap("osm");
@@ -538,13 +538,13 @@
     });
   }
 
-  const proHooks = {};
+  const unlockedHooks = {};
 
   function registerProHooks(hooks) {
-    Object.assign(proHooks, hooks || {});
+    Object.assign(unlockedHooks, hooks || {});
   }
 
-  function isProUnlocked() {
+  function isUnlocked() {
     return !document.body.classList.contains("is-locked");
   }
 
@@ -735,14 +735,14 @@
   }
 
   function isLayoutModeActive() {
-    return typeof proHooks.isLayoutModeActive === "function"
-      ? proHooks.isLayoutModeActive()
+    return typeof unlockedHooks.isLayoutModeActive === "function"
+      ? unlockedHooks.isLayoutModeActive()
       : !!document.querySelector(".workspace")?.classList.contains("layout-mode");
   }
 
   function undo() {
     if (isLayoutModeActive()) {
-      if (typeof proHooks.layoutUndo === "function") proHooks.layoutUndo();
+      if (typeof unlockedHooks.layoutUndo === "function") unlockedHooks.layoutUndo();
       return;
     }
     if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length > 0) {
@@ -770,7 +770,7 @@
 
   function redo() {
     if (isLayoutModeActive()) {
-      if (typeof proHooks.layoutRedo === "function") proHooks.layoutRedo();
+      if (typeof unlockedHooks.layoutRedo === "function") unlockedHooks.layoutRedo();
       return;
     }
     if (!state.redoStack.length) return;
@@ -821,12 +821,12 @@
     const redoBtn = document.getElementById("btn-redo");
     if (undoBtn) {
       undoBtn.disabled = inLayout
-        ? !(typeof proHooks.hasLayoutUndo === "function" && proHooks.hasLayoutUndo())
+        ? !(typeof unlockedHooks.hasLayoutUndo === "function" && unlockedHooks.hasLayoutUndo())
         : (state.undoStack.length === 0 && drawCoords.length === 0);
     }
     if (redoBtn) {
       redoBtn.disabled = inLayout
-        ? !(typeof proHooks.hasLayoutRedo === "function" && proHooks.hasLayoutRedo())
+        ? !(typeof unlockedHooks.hasLayoutRedo === "function" && unlockedHooks.hasLayoutRedo())
         : state.redoStack.length === 0;
     }
     updateToolAvailability();
@@ -1267,8 +1267,8 @@
       const maxZ = useAll ? 24 : Math.max(minZ, Math.min(24, Number(l.style.maxZoom ?? 24)));
 
       if (gtype === "raster" && l.raster) {
-        if (typeof proHooks.renderRasterToDataUrl === "function") {
-          const rendered = proHooks.renderRasterToDataUrl(l.raster, l.style);
+        if (typeof unlockedHooks.renderRasterToDataUrl === "function") {
+          const rendered = unlockedHooks.renderRasterToDataUrl(l.raster, l.style);
           const rastId = `lyr_${l.id}_rast`;
           if (!map.getSource(srcId)) {
             map.addSource(srcId, { type: "image", url: rendered.url, coordinates: rendered.coordinates });
@@ -1557,7 +1557,7 @@
   }
 
   function setBasemap(key) {
-    if (!isProUnlocked() && !FREE_BASEMAPS.has(key)) {
+    if (!isUnlocked() && !PREVIEW_BASEMAPS.has(key)) {
       setStatus("Unlock Starlight GIS to use this basemap.");
       return;
     }
@@ -1772,7 +1772,7 @@
 
   function renderLayerList() {
     const expBtn = document.getElementById("btn-export-data");
-    if (expBtn) expBtn.disabled = !isProUnlocked() || !getActiveLayer();
+    if (expBtn) expBtn.disabled = !isUnlocked() || !getActiveLayer();
 
     const container = document.getElementById("layer-list");
     container.innerHTML = "";
@@ -1847,7 +1847,7 @@
         l.visible = e.target.checked;
         syncMapLayers();
         updateToolAvailability();
-        if (typeof proHooks.renderAnalysisParams === "function") proHooks.renderAnalysisParams();
+        if (typeof unlockedHooks.renderAnalysisParams === "function") unlockedHooks.renderAnalysisParams();
       });
 
       card.querySelectorAll(".icon-btn").forEach((btn) => {
@@ -2125,6 +2125,8 @@
               l.style.categoryColors[key].fill = fInp.value;
               sw.style.background = fInp.value;
               syncMapLayers();
+              renderLayerList();
+              scheduleAutosave(true);
             });
           }
           if (sInp) {
@@ -2134,6 +2136,8 @@
               sw.style.borderColor = sInp.value;
               if (isLine) sw.style.background = sInp.value;
               syncMapLayers();
+              renderLayerList();
+              scheduleAutosave(true);
             });
           }
         });
@@ -2337,7 +2341,7 @@
     renderAttributeTable();
     updateUndoButtons();
     renderProjectInfoBar();
-    if (typeof proHooks.renderAnalysisParams === "function") proHooks.renderAnalysisParams();
+    if (typeof unlockedHooks.renderAnalysisParams === "function") unlockedHooks.renderAnalysisParams();
   }
 
   function zoomToLayer(layer) {
@@ -2525,12 +2529,12 @@
   function finishDrawing() {
     if (state.tool === "transect") {
       if (drawCoords.length >= 2) {
-        if (typeof proHooks.setLastTransectCoords === "function") proHooks.setLastTransectCoords([...drawCoords]);
+        if (typeof unlockedHooks.setLastTransectCoords === "function") unlockedHooks.setLastTransectCoords([...drawCoords]);
         drawCoords = [];
         updateDrawPreview();
         setTool("pan");
-        if (document.getElementById("analysis-tool")?.value === "elev-profile" && typeof proHooks.computeAndRenderElevationProfile === "function") {
-          proHooks.computeAndRenderElevationProfile();
+        if (document.getElementById("analysis-tool")?.value === "elev-profile" && typeof unlockedHooks.computeAndRenderElevationProfile === "function") {
+          unlockedHooks.computeAndRenderElevationProfile();
         }
       }
       return;
@@ -2880,9 +2884,9 @@
         }
       ]
     };
-    const hasDem = isProUnlocked() && typeof proHooks.createSampleDemRaster === "function";
+    const hasDem = isUnlocked() && typeof unlockedHooks.createSampleDemRaster === "function";
     if (hasDem) {
-      proHooks.createSampleDemRaster(true);
+      unlockedHooks.createSampleDemRaster(true);
     }
     const lyr1 = createLayer("US National Parks (Sample)", "polygon", parks, "#059669");
     lyr1.style.mode = "graduated";
@@ -2914,7 +2918,7 @@
       switcher.className = "view-switch-group";
       switcher.innerHTML = `
         <button type="button" id="btn-view-map" class="tb-btn requires-project active" title="Switch to Map View">Map</button>
-        <button type="button" id="btn-view-layout" class="tb-btn requires-project pro-lockable" title="Switch to Print &amp; Map Layout View"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="15" y1="9" x2="15" y2="21"/></svg> Layout <span class="pro-lock-badge">🔒</span></button>
+        <button type="button" id="btn-view-layout" class="tb-btn requires-project unlocked-lockable" title="Switch to Print &amp; Map Layout View"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="15" y1="9" x2="15" y2="21"/></svg> Layout <span class="unlocked-lock-badge">🔒</span></button>
       `;
       const brandEl = topbarEl.querySelector(".brand");
       if (brandEl) brandEl.after(switcher);
@@ -2935,7 +2939,7 @@
     }
   }
 
-  function injectProBasemapPlaceholders() {
+  function injectUnlockedBasemapPlaceholders() {
     const basemapListEl = document.getElementById("basemap-list");
     if (basemapListEl) {
       const extraBasemaps = [
@@ -2963,12 +2967,12 @@
           thumbHtml = `<div class="basemap-thumb" style="background:${def.swatch || "#e2e8f0"};border:1px solid #cbd5e1;"></div>`;
         }
         const card = document.createElement("div");
-        card.className = "basemap-card pro-lockable";
-        const unlocked = isProUnlocked();
+        card.className = "basemap-card unlocked-lockable";
+        const unlocked = isUnlocked();
         if (def.requiresKey === "esri" && (!unlocked || !getEsriApiKey())) card.classList.add("hidden");
         if (def.requiresKey === "carto" && (!unlocked || !getCartoApiKey())) card.classList.add("hidden");
         card.dataset.basemap = bm.key;
-        card.innerHTML = `${thumbHtml}<div><div class="basemap-label">${bm.title} <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">${bm.sub}</div></div>`;
+        card.innerHTML = `${thumbHtml}<div><div class="basemap-label">${bm.title} <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">${bm.sub}</div></div>`;
         if (blankCard) basemapListEl.insertBefore(card, blankCard);
         else basemapListEl.appendChild(card);
       });
@@ -2979,11 +2983,11 @@
       const hasSavedKey = !!getCartoApiKey();
       const panel = document.createElement("div");
       panel.id = "carto-key-panel";
-      panel.className = "pro-lockable";
+      panel.className = "unlocked-lockable";
       panel.style.cssText = "margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;";
       panel.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-          <label for="carto-api-key-input" style="font-size:12px;font-weight:600;color:#0f172a;margin:0;">CARTO Basemaps API Key <span class="pro-lock-badge">🔒</span></label>
+          <label for="carto-api-key-input" style="font-size:12px;font-weight:600;color:#0f172a;margin:0;">CARTO Basemaps API Key <span class="unlocked-lock-badge">🔒</span></label>
           <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#2563eb;text-decoration:none;font-weight:500;">Get free key ↗</a>
         </div>
         <div id="carto-key-saved-wrap" class="${hasSavedKey ? "" : "hidden"}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -3004,11 +3008,11 @@
       const hasEsriKey = !!getEsriApiKey();
       const esriPanel = document.createElement("div");
       esriPanel.id = "esri-key-panel";
-      esriPanel.className = "pro-lockable";
+      esriPanel.className = "unlocked-lockable";
       esriPanel.style.cssText = "margin-top:10px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;";
       esriPanel.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-          <label for="esri-api-key-input" style="font-size:12px;font-weight:600;color:#0f172a;margin:0;">ArcGIS Location Platform Key <span class="pro-lock-badge">🔒</span></label>
+          <label for="esri-api-key-input" style="font-size:12px;font-weight:600;color:#0f172a;margin:0;">ArcGIS Location Platform Key <span class="unlocked-lock-badge">🔒</span></label>
           <a href="https://location.arcgis.com/" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#2563eb;text-decoration:none;font-weight:500;">Get free key ↗</a>
         </div>
         <div id="esri-key-saved-wrap" class="${hasEsriKey ? "" : "hidden"}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -3028,7 +3032,7 @@
   }
 
   function syncEsriBasemapVisibility() {
-    const unlocked = isProUnlocked();
+    const unlocked = isUnlocked();
     const hasEsriKey = unlocked && !!getEsriApiKey();
     const hasCartoKey = unlocked && !!getCartoApiKey();
     document.querySelectorAll('#basemap-list .basemap-card[data-basemap^="esri-"]').forEach((c) => {
@@ -3053,7 +3057,7 @@
     syncEsriBasemapVisibility();
 
     if (!unlocked) {
-      if (!FREE_BASEMAPS.has(state.basemap)) {
+      if (!PREVIEW_BASEMAPS.has(state.basemap)) {
         setBasemap("osm");
       }
       const analysisTab = document.querySelector('.sidebar-tab[data-tab="analysis"]');
@@ -3073,7 +3077,7 @@
     map = existingMap;
 
     injectTopbarControls();
-    injectProBasemapPlaceholders();
+    injectUnlockedBasemapPlaceholders();
     syncEsriBasemapVisibility();
     setInterval(checkSaveReminder, 60000);
 
@@ -3739,7 +3743,7 @@
       if (crsSel && Array.from(crsSel.options).some((o) => o.value === targetCrs)) {
         crsSel.value = targetCrs;
       }
-      const targetBasemap = basemap && (isProUnlocked() || FREE_BASEMAPS.has(basemap)) ? basemap : "osm";
+      const targetBasemap = basemap && (isUnlocked() || PREVIEW_BASEMAPS.has(basemap)) ? basemap : "osm";
       setBasemap(targetBasemap);
       createLayer("My Places", "point");
       currentFileHandle = null;
@@ -3839,7 +3843,7 @@
           crsSel.value = psCrs;
         }
       }
-      if (psBm && (isProUnlocked() || FREE_BASEMAPS.has(psBm))) {
+      if (psBm && (isUnlocked() || PREVIEW_BASEMAPS.has(psBm))) {
         setBasemap(psBm);
       }
       projectSettingsModal?.classList.remove("open");
@@ -3922,13 +3926,13 @@
           importInput.value = "";
           return;
         } else if (ext === "tif" || ext === "tiff") {
-          if (!isProUnlocked() || typeof proHooks.importGeoTiffFile !== "function") {
+          if (!isUnlocked() || typeof unlockedHooks.importGeoTiffFile !== "function") {
             setStatus("Ready", { persist: true });
             alert("GeoTIFF raster import requires Unlocked Starlight GIS.");
             importInput.value = "";
             return;
           }
-          await proHooks.importGeoTiffFile(file);
+          await unlockedHooks.importGeoTiffFile(file);
         }
         setStatus(`Imported ${file.name}`);
       } catch (err) {
@@ -4314,7 +4318,7 @@
     registerProHooks
   };
 
-  window.StarlightGISFree = {
+  window.StarlightGISPreview = {
     init,
     onLockStateChange
   };

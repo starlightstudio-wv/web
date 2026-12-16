@@ -712,13 +712,13 @@ table.attr-table td input.cell-input:focus {
 
 /* Preview Lock Mode */
 .is-locked .lockable,
-.is-locked .pro-lockable {
+.is-locked .unlocked-lockable {
   opacity: 0.42;
   pointer-events: none;
   filter: grayscale(0.5);
   cursor: not-allowed;
 }
-body:not(.is-locked) .pro-lock-badge {
+body:not(.is-locked) .unlocked-lock-badge {
   display: none;
 }
 

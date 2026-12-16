@@ -30,7 +30,7 @@
       </div>
       <div class="preview-banner-actions">
         <button id="btn-open-unlock-modal" class="tb-btn success">Enter License Code</button>
-        <a id="link-get-license" href="/unlock.html" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
+        <a id="link-get-license" href="/unlock/" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
       </div>
     </div>
 
@@ -57,10 +57,10 @@
 
       <div class="tool-group" style="border-right:none;">
         <button class="tb-btn view-tab requires-project active" data-view="plan">Plan &amp; Plant</button>
-        <button class="tb-btn view-tab requires-project pro-lockable" data-view="grow">Grow &amp; Harvest <span class="pro-lock-badge">🔒</span></button>
-        <button class="tb-btn view-tab requires-project pro-lockable" data-view="pack-sell">Pack &amp; Sell <span class="pro-lock-badge">🔒</span></button>
+        <button class="tb-btn view-tab requires-project unlocked-lockable" data-view="grow">Grow &amp; Harvest <span class="unlocked-lock-badge">🔒</span></button>
+        <button class="tb-btn view-tab requires-project unlocked-lockable" data-view="pack-sell">Pack &amp; Sell <span class="unlocked-lock-badge">🔒</span></button>
         <button class="tb-btn view-tab requires-project" data-view="stockroom">Stockroom</button>
-        <button class="tb-btn view-tab requires-project pro-lockable" data-view="log">Log <span class="pro-lock-badge">🔒</span></button>
+        <button class="tb-btn view-tab requires-project unlocked-lockable" data-view="log">Log <span class="unlocked-lock-badge">🔒</span></button>
       </div>
 
       <div class="spacer"></div>
@@ -105,8 +105,8 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <button id="btn-back-to-fields" class="btn-sm hidden" title="Return to Fields overview">← Fields</button>
-              <button id="btn-plan-toggle-spatial-map" class="btn-sm pro-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="pro-lock-badge">🔒</span></button>
-              <button id="btn-import-geojson" class="btn-sm pro-lockable" title="Import GeoJSON from Starlight GIS (Locked in Preview)">Import GeoJSON <span class="pro-lock-badge">🔒</span></button>
+              <button id="btn-plan-toggle-spatial-map" class="btn-sm unlocked-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="unlocked-lock-badge">🔒</span></button>
+              <button id="btn-import-geojson" class="btn-sm unlocked-lockable" title="Import GeoJSON from Starlight GIS (Locked in Preview)">Import GeoJSON <span class="unlocked-lock-badge">🔒</span></button>
               <button id="btn-add-field-zone" class="btn-sm primary" title="Create a new field">+ New Field</button>
               <button id="btn-add-bed" class="btn-sm primary hidden">+ Add Bed / Plot</button>
             </div>
@@ -154,7 +154,7 @@
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button id="btn-grow-back-to-fields" class="btn-sm hidden" title="Return to Fields overview">← Fields</button>
-            <button id="btn-toggle-spatial-map" class="btn-sm pro-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="pro-lock-badge">🔒</span></button>
+            <button id="btn-toggle-spatial-map" class="btn-sm unlocked-lockable" title="Show or hide Spatial Field Map (Locked in Preview)">🗺️ Spatial Map <span class="unlocked-lock-badge">🔒</span></button>
             <button id="btn-jump-to-plan-layout" class="btn-sm" title="Edit fields &amp; beds in Plan &amp; Plant">Edit layout in Plan &amp; Plant ↗</button>
           </div>
         </div>
@@ -237,9 +237,9 @@
         <div id="stockroom-summary-strip" class="tab-summary-strip"></div>
         <div class="subtab-bar">
           <button class="subtab-btn stockroom-subtab active" data-stockroom-tab="seeds">Seeds</button>
-          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="amendments">Soil Amendments <span class="pro-lock-badge">🔒</span></button>
-          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="pesticides">Pesticides / IPM <span class="pro-lock-badge">🔒</span></button>
-          <button class="subtab-btn stockroom-subtab pro-lockable" data-stockroom-tab="supplies">Supplies <span class="pro-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="amendments">Soil Amendments <span class="unlocked-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="pesticides">Pesticides / IPM <span class="unlocked-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="supplies">Supplies <span class="unlocked-lock-badge">🔒</span></button>
           <button id="btn-stockroom-in-stock-only" class="btn-sm" style="margin-left:auto;" title="Show only items with quantity > 0">In Stock Only</button>
         </div>
 
@@ -593,7 +593,7 @@
   <!-- Add Seed Modal -->
   <div id="seed-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Add Seed Lot</h3>
+      <h3 id="seed-modal-title">Add Seed Lot</h3>
       <div class="form-grid-2">
         <div class="form-row">
           <label for="seed-crop">Crop</label>
@@ -638,6 +638,7 @@
         <label for="seed-organic" style="margin:0;cursor:pointer;">Certified Organic / OMRI Seed</label>
       </div>
       <div class="modal-actions">
+        <button id="btn-delete-seed" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-seed" class="btn-sm">Cancel</button>
         <button id="btn-confirm-seed" class="btn-sm primary">Add Seed</button>
       </div>
@@ -761,7 +762,7 @@
   <!-- Add Amendment Modal (Unlocked) -->
   <div id="amendment-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Add Soil Amendment</h3>
+      <h3 id="amendment-modal-title">Add Soil Amendment</h3>
       <div class="form-grid-2">
         <div class="form-row"><label for="amend-name">Name</label><input id="amend-name" type="text" class="form-control" placeholder="e.g., Worm Castings" /></div>
         <div class="form-row"><label for="amend-npk">NPK / Analysis</label><input id="amend-npk" type="text" class="form-control" placeholder="e.g., 1-0-0 or CaCO3" /></div>
@@ -779,6 +780,7 @@
         <label for="amend-omri" style="margin:0;cursor:pointer;">OMRI Listed / Organic</label>
       </div>
       <div class="modal-actions">
+        <button id="btn-delete-amendment" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-amendment" class="btn-sm">Cancel</button>
         <button id="btn-confirm-amendment" class="btn-sm primary">Save Amendment</button>
       </div>
@@ -788,7 +790,7 @@
   <!-- Add Pesticide Modal (Unlocked) -->
   <div id="pesticide-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Add Pesticide / Crop Protection</h3>
+      <h3 id="pesticide-modal-title">Add Pesticide / Crop Protection</h3>
       <div class="form-grid-2">
         <div class="form-row"><label for="pest-name">Product Name</label><input id="pest-name" type="text" class="form-control" placeholder="e.g., Neem Oil" /></div>
         <div class="form-row"><label for="pest-active">Active Ingredient</label><input id="pest-active" type="text" class="form-control" placeholder="e.g., Azadirachtin" /></div>
@@ -810,6 +812,7 @@
         <label for="pest-omri" style="margin:0;cursor:pointer;">OMRI Listed / Organic</label>
       </div>
       <div class="modal-actions">
+        <button id="btn-delete-pesticide" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-pesticide" class="btn-sm">Cancel</button>
         <button id="btn-confirm-pesticide" class="btn-sm primary">Save Pesticide</button>
       </div>
@@ -819,7 +822,7 @@
   <!-- Add Supply Modal (Unlocked) -->
   <div id="supply-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Add Supply</h3>
+      <h3 id="supply-modal-title">Add Supply</h3>
       <div class="form-grid-2">
         <div class="form-row"><label for="sup-name">Item Name</label><input id="sup-name" type="text" class="form-control" placeholder="e.g., 1/2&quot; Drip Line" /></div>
         <div class="form-row"><label for="sup-category">Category</label><select id="sup-category" class="form-control"><option value="Irrigation">Irrigation</option><option value="Containers / Pots">Containers / Pots</option><option value="Trays / Propagation">Trays / Propagation</option><option value="Row Cover / Mulch">Row Cover / Mulch</option><option value="Tools / Hardware">Tools / Hardware</option><option value="Other">Other</option></select></div>
@@ -833,6 +836,7 @@
         <div class="form-row"><label for="sup-notes">Notes (Optional)</label><input id="sup-notes" type="text" class="form-control" placeholder="e.g., 12-inch emitter spacing" /></div>
       </div>
       <div class="modal-actions">
+        <button id="btn-delete-supply" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-supply" class="btn-sm">Cancel</button>
         <button id="btn-confirm-supply" class="btn-sm primary">Save Supply</button>
       </div>
@@ -1272,13 +1276,13 @@
       apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8787"
         : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
-      unlockUrl: "/unlock.html",
-      subscribeUrl: "/unlock.html#subscribe",
+      unlockUrl: "/unlock/",
+      subscribeUrl: "/support/#subscribe",
       previewMode: true
     };
   </script>
   <script src="/shared/license-client.js"></script>
-  <script src="./src/fms-free.js"></script>
+  <script src="./src/fms-preview.js"></script>
   <script src="./fms-shell.js"></script>
 </body>
 </html>

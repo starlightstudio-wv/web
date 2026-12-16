@@ -1,6 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
+import Subscribe from '../components/Subscribe.astro';
+
+// Subscriptions open when the apps leave beta. Until then, /support/#subscribe shows "Coming soon."
+const SUBSCRIBE_OPEN = false;
 
 // Stripe Payment Links, set in Pages CMS under Site settings → Donations (Stripe).
 // They're public checkout pages, not secrets. A missing link turns its button off.
@@ -82,14 +86,16 @@ const manageUrl = s.stripeManageUrl ?? '';
     </div>
   </section>
 
+  {SUBSCRIBE_OPEN ? <Subscribe /> : (
   <section class="wrap section" id="subscribe">
     <h2 class="section-title">Subscribe</h2>
     <div class="card sub-card">
       <p>A subscription unlocks every tool in Starlight Studio's apps, and any locked content, in the web browsers that use its code. There's no account to make: you get a license code by email and enter it once in each browser. Subscriptions are monthly or yearly, and you choose the number of seats. A seat is one browser, counted per day.</p>
       <p class="sub-soon"><strong>Coming soon.</strong> Our first apps, for mapping and for farm planning, are in testing now. Subscriptions open when they launch.</p>
-      <p class="sub-foot">Already have a code? <a href="/help/">See Help</a> for how to use it.</p>
+      <p class="sub-foot">Already have a code? <a href="/unlock/">Unlock this browser</a> or <a href="/help/">see Help</a>.</p>
     </div>
   </section>
+  )}
 
   <section class="wrap section" style="padding-top: 0">
     <h2 class="faq-title">Questions</h2>

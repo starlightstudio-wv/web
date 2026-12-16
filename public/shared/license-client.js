@@ -43,8 +43,8 @@
   const cfg = Object.assign(
     {
       apiBase: "",
-      unlockUrl: "/unlock.html",
-      subscribeUrl: "/unlock.html#subscribe",
+      unlockUrl: "/unlock/",
+      subscribeUrl: "/support/#subscribe",
       previewMode: false,
       keyIds: [],
     },
@@ -158,7 +158,6 @@
     }
     const storedKeys = getStoredKeys();
     const hasKey =
-      !!payload.contentKey ||
       (payload.keys && Object.keys(payload.keys).length > 0) ||
       Object.keys(storedKeys).length > 0;
     if (!hasKey) {
@@ -236,10 +235,6 @@
 
     const stored = getStoredKeys();
     if (stored[keyId]) return stored[keyId];
-
-    if (keyId === "v1" && currentTokenPayload && currentTokenPayload.contentKey) {
-      return currentTokenPayload.contentKey;
-    }
 
     // Attempt on-demand fetch if online with a saved license code
     const savedCode = getStorage(STORAGE_KEYS.LICENSE_CODE);
@@ -408,9 +403,6 @@
       mergeStoredKeys(data.keys);
     } else if (currentTokenPayload && currentTokenPayload.keys) {
       mergeStoredKeys(currentTokenPayload.keys);
-    }
-    if (currentTokenPayload && currentTokenPayload.contentKey) {
-      mergeStoredKeys({ v1: currentTokenPayload.contentKey });
     }
     requestPersistentStorage();
     notifyListeners();

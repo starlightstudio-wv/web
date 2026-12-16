@@ -31,7 +31,7 @@
       </div>
       <div class="preview-banner-actions">
         <button id="btn-open-unlock-modal" class="tb-btn success">Enter License Code</button>
-        <a id="link-get-license" href="/unlock.html" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
+        <a id="link-get-license" href="/unlock/" class="tb-btn primary" style="text-decoration:none;">Get a License</a>
       </div>
     </div>
 
@@ -114,7 +114,7 @@
           <button class="sidebar-tab active" data-tab="layers">Layers</button>
           <button class="sidebar-tab" data-tab="style">Style</button>
           <button class="sidebar-tab" data-tab="basemap">Basemap</button>
-          <button class="sidebar-tab pro-lockable" data-tab="analysis" title="Spatial &amp; Raster Analysis (Unlocked)">Analysis <span class="pro-lock-badge">🔒</span></button>
+          <button class="sidebar-tab unlocked-lockable" data-tab="analysis" title="Spatial &amp; Raster Analysis (Unlocked)">Analysis <span class="unlocked-lock-badge">🔒</span></button>
           <button id="btn-collapse-sidebar" class="sidebar-collapse-btn" title="Collapse panel" aria-label="Collapse panel">‹</button>
         </div>
 
@@ -123,7 +123,7 @@
           <div class="panel-section-head">
             <span class="panel-title">Map Layers</span>
             <div style="display:flex;gap:6px;align-items:center;">
-              <button id="btn-export-data" class="btn-sm primary pro-lockable" title="Export selected layer (Unlocked)" disabled>Export <span class="pro-lock-badge">🔒</span></button>
+              <button id="btn-export-data" class="btn-sm primary unlocked-lockable" title="Export selected layer (Unlocked)" disabled>Export <span class="unlocked-lock-badge">🔒</span></button>
               <button id="btn-add-layer" class="btn-sm primary">+ New Layer</button>
             </div>
           </div>
@@ -383,21 +383,21 @@
               <div class="basemap-thumb" style="background:#eef2f6;border:1px solid #cbd5e1;"></div>
               <div><div class="basemap-label">Street Map (OpenFreeMap)</div><div class="basemap-sub">Roads, cities &amp; borders</div></div>
             </div>
-            <div class="basemap-card pro-lockable" data-basemap="usgs-topo">
+            <div class="basemap-card unlocked-lockable" data-basemap="usgs-topo">
               <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/4/6/4" alt="USGS Topo" />
-              <div><div class="basemap-label">USGS Topo <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Contours, elevation &amp; terrain</div></div>
+              <div><div class="basemap-label">USGS Topo <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">Contours, elevation &amp; terrain</div></div>
             </div>
             <div class="basemap-card" data-basemap="usgs-imagery">
               <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/4/6/4" alt="USGS Satellite" />
               <div><div class="basemap-label">USGS Satellite</div><div class="basemap-sub">Aerial &amp; satellite imagery</div></div>
             </div>
-            <div class="basemap-card pro-lockable" data-basemap="usgs-hillshade">
+            <div class="basemap-card unlocked-lockable" data-basemap="usgs-hillshade">
               <img class="basemap-thumb" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/4/6/4" alt="USGS Hillshade" />
-              <div><div class="basemap-label">USGS Hillshade <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Shaded relief landforms</div></div>
+              <div><div class="basemap-label">USGS Hillshade <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">Shaded relief landforms</div></div>
             </div>
-            <div class="basemap-card pro-lockable" data-basemap="blank">
+            <div class="basemap-card unlocked-lockable" data-basemap="blank">
               <div class="basemap-thumb" style="background:repeating-linear-gradient(0deg,#f8fafc,#f8fafc 9px,#e2e8f0 10px),repeating-linear-gradient(90deg,#f8fafc,#f8fafc 9px,#e2e8f0 10px);"></div>
-              <div><div class="basemap-label">Blank Canvas <span class="pro-lock-badge">🔒</span></div><div class="basemap-sub">Clean grid for custom maps</div></div>
+              <div><div class="basemap-label">Blank Canvas <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">Clean grid for custom maps</div></div>
             </div>
           </div>
         </div>
@@ -645,7 +645,7 @@
       <div id="info-license-section" class="info-license-box"></div>
       <div class="info-support-row">
         <span>Need help or documentation?</span>
-        <a id="link-support-page" href="./support.html" target="_blank" rel="noopener noreferrer">Support Page ↗</a>
+        <a id="link-support-page" href="/help/" target="_blank" rel="noopener noreferrer">Help ↗</a>
       </div>
       <p class="info-license-credit" style="font-size:12px;color:var(--text-muted);margin:10px 0 0;line-height:1.45;">Created by Jeff Groff. © 2026 Starlight Studio · starlightstudio.cc. All rights reserved. Your maps and data belong to you.</p>
       <div class="modal-actions">
@@ -795,8 +795,8 @@
       apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8787"
         : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
-      unlockUrl: "/unlock.html",
-      subscribeUrl: "/unlock.html#subscribe",
+      unlockUrl: "/unlock/",
+      subscribeUrl: "/support/#subscribe",
       supportUrl: "/help/",
       previewMode: true
     };
@@ -808,7 +808,7 @@
   <script src="./vendor/togeojson.umd.js"></script>
   <script src="./vendor/geotiff.js"></script>
   <script src="/shared/license-client.js"></script>
-  <script src="./src/gis-free.js"></script>
+  <script src="./src/gis-preview.js"></script>
   <script src="./gis-shell.js"></script>
 </body>
 </html>

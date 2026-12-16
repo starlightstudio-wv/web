@@ -1,9 +1,9 @@
 /**
  * Starlight GIS — Unencrypted Preview Shell (gis-shell.js)
  *
- * Boots the Preview GIS tier (StarlightGISFree) immediately on page load.
+ * Boots the Preview GIS tier (StarlightGISPreview) immediately on page load.
  * Locked features (Layout Composer, Analysis/Raster/Charts, Export,
- * Unlocked Basemaps & CARTO API Key) remain encrypted in gis-core.enc.json until unlocked.
+ * Unlocked Basemaps & CARTO API Key) remain encrypted in gis-unlocked.enc.json until unlocked.
  */
 (function () {
   "use strict";
@@ -138,7 +138,7 @@
     const tabs = document.querySelectorAll(".sidebar-tab");
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
-        if (document.body.classList.contains("is-locked") && tab.classList.contains("pro-lockable")) {
+        if (document.body.classList.contains("is-locked") && tab.classList.contains("unlocked-lockable")) {
           return;
         }
         tabs.forEach((t) => t.classList.remove("active"));
@@ -184,7 +184,7 @@
         errEl.textContent = e.message || "Could not verify license code.";
         if (e && e.code === "DEVICE_LIMIT_REACHED") {
           const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
-          const resetUrl = (cfg.unlockUrl || "/unlock.html") + "#reset-devices";
+          const resetUrl = (cfg.unlockUrl || "/unlock/") + "#reset-devices";
           const link = document.createElement("a");
           link.href = resetUrl;
           link.target = "_blank";
@@ -214,7 +214,7 @@
     const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
     const info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
     const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
-    const subscribeUrl = cfg.subscribeUrl || "/unlock.html#subscribe";
+    const subscribeUrl = cfg.subscribeUrl || "/support/#subscribe";
     const fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
     const shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
     const deviceHtml = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This device: <code>dev_…${shortDeviceId}</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>`;
@@ -372,16 +372,16 @@
     if (!unlocked) {
       document.body.classList.add("is-locked");
       banner.classList.remove("hidden");
-      if (window.StarlightGISFree && typeof window.StarlightGISFree.onLockStateChange === "function") {
-        window.StarlightGISFree.onLockStateChange(false);
+      if (window.StarlightGISPreview && typeof window.StarlightGISPreview.onLockStateChange === "function") {
+        window.StarlightGISPreview.onLockStateChange(false);
       }
       return;
     }
 
     document.body.classList.remove("is-locked");
     banner.classList.add("hidden");
-    if (window.StarlightGISFree && typeof window.StarlightGISFree.onLockStateChange === "function") {
-      window.StarlightGISFree.onLockStateChange(true);
+    if (window.StarlightGISPreview && typeof window.StarlightGISPreview.onLockStateChange === "function") {
+      window.StarlightGISPreview.onLockStateChange(true);
     }
 
     if (proBooted) return;
@@ -389,13 +389,13 @@
 
     try {
       document.getElementById("status-msg").textContent = "Decrypting unlocked engine…";
-      await window.StarlightLicense.loadEncryptedBundle("./gis-core.enc.json");
-      if (window.StarlightGISPro && typeof window.StarlightGISPro.init === "function") {
-        window.StarlightGISPro.init(window.__StarlightCore);
+      await window.StarlightLicense.loadEncryptedBundle("./gis-unlocked.enc.json");
+      if (window.StarlightGISUnlocked && typeof window.StarlightGISUnlocked.init === "function") {
+        window.StarlightGISUnlocked.init(window.__StarlightCore);
         if (window.__StarlightCore?.setStatus) window.__StarlightCore.setStatus("Ready", { persist: true });
         else document.getElementById("status-msg").textContent = "Ready";
       } else {
-        throw new Error("StarlightGISPro entry point missing");
+        throw new Error("StarlightGISUnlocked entry point missing");
       }
     } catch (err) {
       proBooted = false;
@@ -410,8 +410,8 @@
     const unlockApi = setupUnlockModal();
     setupInfoModal(unlockApi?.openModal);
 
-    if (window.StarlightGISFree && typeof window.StarlightGISFree.init === "function") {
-      window.StarlightGISFree.init(map);
+    if (window.StarlightGISPreview && typeof window.StarlightGISPreview.init === "function") {
+      window.StarlightGISPreview.init(map);
     }
 
     if (window.StarlightLicense) {

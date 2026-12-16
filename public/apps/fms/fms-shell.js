@@ -1,10 +1,10 @@
 /**
  * Starlight FMS — Unencrypted Preview Shell (fms-shell.js)
  *
- * Boots StarlightFMSFree immediately on page load.
+ * Boots StarlightFMSPreview immediately on page load.
  * Unlocked features (GeoJSON Spatial Maps & Weather, Grow & Harvest,
  * Pack & Sell, Farm Stand Register, Stockroom Supplies, Log, and Exports)
- * remain encrypted in fms-core.enc.json.
+ * remain encrypted in fms-unlocked.enc.json.
  */
 (function () {
   "use strict";
@@ -19,7 +19,7 @@
     const tabs = document.querySelectorAll(".view-tab");
     const targetTab = Array.from(tabs).find((t) => t.dataset.view === viewName);
     if (!targetTab) return;
-    if (document.body.classList.contains("is-locked") && targetTab.classList.contains("pro-lockable")) {
+    if (document.body.classList.contains("is-locked") && targetTab.classList.contains("unlocked-lockable")) {
       return;
     }
     tabs.forEach((t) => t.classList.remove("active"));
@@ -80,7 +80,7 @@
     const panels = ["seeds", "amendments", "pesticides", "supplies"];
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
-        if (document.body.classList.contains("is-locked") && tab.classList.contains("pro-lockable")) {
+        if (document.body.classList.contains("is-locked") && tab.classList.contains("unlocked-lockable")) {
           return;
         }
         tabs.forEach((t) => t.classList.remove("active"));
@@ -126,7 +126,7 @@
         errEl.textContent = e.message || "Could not verify license code.";
         if (e && e.code === "DEVICE_LIMIT_REACHED") {
           const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
-          const resetUrl = (cfg.unlockUrl || "/unlock.html") + "#reset-devices";
+          const resetUrl = (cfg.unlockUrl || "/unlock/") + "#reset-devices";
           const link = document.createElement("a");
           link.href = resetUrl;
           link.target = "_blank";
@@ -156,7 +156,7 @@
     const unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
     const info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
     const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
-    const subscribeUrl = cfg.subscribeUrl || "/unlock.html#subscribe";
+    const subscribeUrl = cfg.subscribeUrl || "/support/#subscribe";
     const fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
     const shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
     const deviceHtml = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This device: <code>dev_…${shortDeviceId}</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>`;
@@ -296,12 +296,12 @@
 
     try {
       document.getElementById("status-msg").textContent = "Decrypting unlocked FMS engine…";
-      await window.StarlightLicense.loadEncryptedBundle("./fms-core.enc.json");
-      if (window.StarlightFMSPro && typeof window.StarlightFMSPro.init === "function") {
-        window.StarlightFMSPro.init(window.__StarlightFMSCore);
+      await window.StarlightLicense.loadEncryptedBundle("./fms-unlocked.enc.json");
+      if (window.StarlightFMSUnlocked && typeof window.StarlightFMSUnlocked.init === "function") {
+        window.StarlightFMSUnlocked.init(window.__StarlightFMSCore);
         window.__StarlightFMSCore.setStatus("Ready — Unlocked Mode");
       } else {
-        throw new Error("StarlightFMSPro entry point missing");
+        throw new Error("StarlightFMSUnlocked entry point missing");
       }
     } catch (err) {
       proBooted = false;
@@ -318,8 +318,8 @@
     const unlockApi = setupUnlockModal();
     setupInfoModal(unlockApi?.openModal);
 
-    if (window.StarlightFMSFree && typeof window.StarlightFMSFree.init === "function") {
-      window.StarlightFMSFree.init();
+    if (window.StarlightFMSPreview && typeof window.StarlightFMSPreview.init === "function") {
+      window.StarlightFMSPreview.init();
     }
     if (window.__StarlightFMSCore) {
       window.__StarlightFMSCore.switchView = switchView;

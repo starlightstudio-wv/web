@@ -1,11 +1,11 @@
-const CACHE_NAME = "starlight-fms-v3";
+const CACHE_NAME = "starlight-fms-v4";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./fms-shell.js",
-  "./fms-core.enc.json",
-  "./src/fms-free.js",
+  "./fms-unlocked.enc.json",
+  "./src/fms-preview.js",
   "./zcta-centroids.json",
   "./manifest.json",
   "./favicon.ico",
