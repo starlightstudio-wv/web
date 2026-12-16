@@ -19,4 +19,4 @@ The request is for a land gift only, at no cost to the Board. It is unlikely to 
 
 ## How you can help
 
-Share the idea, and if the time comes, contact the Board of Education to voice your support. Renderings of the proposed community center are on our [donate page](/donate/).
+Share the idea, and if the time comes, contact the Board of Education to voice your support. Renderings of the proposed community center are on our [donate page](/support/).

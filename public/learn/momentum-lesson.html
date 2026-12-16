@@ -510,7 +510,7 @@
   };
   (function () {
     var C = SS_SUPPORT, KIDS = C.audience === 'kids';
-    var URL = 'https://starlightstudio.cc/donate/?from=' + encodeURIComponent(C.from || 'unknown');
+    var URL = 'https://starlightstudio.cc/support/?from=' + encodeURIComponent(C.from || 'unknown');
     var KEY = 'ssSupport.' + (C.from || 'unknown') + '.closed';
     var box = null, lastFocus = null, timer = 0;
     function closed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }

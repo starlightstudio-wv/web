@@ -48,7 +48,7 @@ const year = new Date().getFullYear();
           {nav.map((n) => (
             <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
-          <a class="btn btn-donate" href="/donate/">Donate</a>
+          <a class="btn btn-donate" href="/support/">Support</a>
         </nav>
       </div>
     </header>
@@ -66,7 +66,7 @@ const year = new Date().getFullYear();
           <a href="/about/">About &amp; board</a>
           {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}
           <a href={site.shopUrl}>Shop</a>
-          <a href="/donate/">Donate</a>
+          <a href="/support/">Support us</a>
           <a href="/help/">Help</a>
           <a href="/policies/">Privacy and terms</a>
         </div>

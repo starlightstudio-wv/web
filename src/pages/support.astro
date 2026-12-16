@@ -11,16 +11,34 @@ const links = {
 };
 const manageUrl = s.stripeManageUrl ?? '';
 ---
-<Base title="Donate" description="Keep Starlight Studio's lessons and games free, and help bring hands-on workshops to more kids.">
+<Base title="Support" description="Two ways to support Starlight Studio: donate to keep our lessons and games free, or subscribe to unlock our apps and extra content.">
   <section class="page-hero">
     <div class="wrap">
       <p class="eyebrow">Support Starlight Studio</p>
-      <h1>Keep learning free</h1>
-      <p class="lead">Every Starlight Studio lesson and game is free, with no ads and no logins. Supporters keep it that way, and help us bring hands-on workshops to more kids.</p>
+      <h1>Two ways to support us</h1>
+      <p class="lead">Every Starlight Studio lesson and game is free, with no ads and no logins. Donations keep it that way. Subscriptions unlock our apps and extra content. Both help us bring hands-on learning to more kids.</p>
     </div>
   </section>
 
-  <section class="wrap section">
+  <section class="wrap section ways-section">
+    <div class="ways">
+      <a class="card way" href="#donate">
+        <span class="way-stripe s-yellow"></span>
+        <h2>Donate</h2>
+        <p>Give once or monthly to keep our lessons and games free for everyone. Gifts are tax-deductible.</p>
+        <span class="way-go">Give a gift ↓</span>
+      </a>
+      <a class="card way" href="#subscribe">
+        <span class="way-stripe s-blue"></span>
+        <h2>Subscribe</h2>
+        <p>Unlock every tool in our apps, plus any locked content, in any web browser with no account needed.</p>
+        <span class="way-go">See subscriptions ↓</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap section" id="donate">
+    <h2 class="section-title">Donate</h2>
     <div class="two-col">
       <div class="main">
         <div class="give card" id="give-box" data-links={JSON.stringify(links)}>
@@ -64,9 +82,19 @@ const manageUrl = s.stripeManageUrl ?? '';
     </div>
   </section>
 
+  <section class="wrap section" id="subscribe">
+    <h2 class="section-title">Subscribe</h2>
+    <div class="card sub-card">
+      <p>A subscription unlocks every tool in Starlight Studio's apps, and any locked content, in the web browsers that use its code. There's no account to make: you get a license code by email and enter it once in each browser. Subscriptions are monthly or yearly, and you choose the number of seats. A seat is one browser, counted per day.</p>
+      <p class="sub-soon"><strong>Coming soon.</strong> Our first apps, for mapping and for farm planning, are in testing now. Subscriptions open when they launch.</p>
+      <p class="sub-foot">Already have a code? <a href="/help/">See Help</a> for how to use it.</p>
+    </div>
+  </section>
+
   <section class="wrap section" style="padding-top: 0">
     <h2 class="faq-title">Questions</h2>
     <div class="faq">
+      <details><summary>What's the difference between donating and subscribing?</summary><p>A donation is a gift: it keeps our lessons and games free for everyone, and it's tax-deductible. A subscription pays for something you use: it unlocks our apps and any locked content for you or your class, so it isn't tax-deductible. Both support our work.</p></details>
       <details><summary>Will the lessons and games stay free?</summary><p>Yes. Everything we publish stays free to use, share, and adapt under our <a href="/using-our-materials/">Creative Commons license</a>. Support is never required.</p></details>
       <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl
         ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link. Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</>

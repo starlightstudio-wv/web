@@ -20,6 +20,8 @@ Most of our lessons and games are free, with nothing to unlock. They save your p
 
 Our apps, and any other locked content, are free to use in **Preview**. One license code **Unlocks** all of them.
 
+A subscription, which comes with a license code, is one of two ways to [support Starlight Studio](/support/). The other is a donation, which keeps our free lessons and games free.
+
 ### Using a license code
 
 Open any app with locked content, go to **App Info**, tap **Get a License**, and enter your code. That browser is now unlocked. It works offline too, and checks in with our server whenever it's online.

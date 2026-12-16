@@ -17,7 +17,7 @@ Starlight Studio is a program and registered d/b/a of the Groff Family Foundatio
 
 ## Where we're headed
 
-We hope to expand our workshops to more schools and across the full K-12 range, and to build a permanent STEAM classroom and maker space with tools like 3D printers, laser cutters and a kiln. [Support the community center](/donate/).
+We hope to expand our workshops to more schools and across the full K-12 range, and to build a permanent STEAM classroom and maker space with tools like 3D printers, laser cutters and a kiln. [Support the community center](/support/).
 
 ## Board
 
