@@ -25,10 +25,6 @@ Unless a lesson or game says otherwise, it's © Starlight Studio, **all rights r
 
 Want to use something in a way that isn't covered here? Write to support@starlightstudio.cc. We're glad to talk.
 
-## Earlier versions
-
-Before December 17, 2026, our lessons and games were licensed under Creative Commons BY-NC-SA 4.0. Copies made under that license before then keep it. Current versions are all rights reserved.
-
 ## Things made by others
 
 Some lessons include material from other people, such as photographs, which keep their own licenses. These are credited where they appear.
