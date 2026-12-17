@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v6";
+const CACHE_NAME = "starlight-fms-v10";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -43,8 +43,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isSameOrigin = new URL(url).origin === self.location.origin;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, isSameOrigin ? { cache: "no-cache" } : undefined)
       .then((res) => {
         if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
           const clone = res.clone();

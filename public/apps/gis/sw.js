@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-gis-v9";
+const CACHE_NAME = "starlight-gis-v12";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -51,8 +51,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Network-first so local updates are always fresh, falling back to cache when offline
+  const isSameOrigin = new URL(url).origin === self.location.origin;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, isSameOrigin ? { cache: "no-cache" } : undefined)
       .then((res) => {
         if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
           const clone = res.clone();

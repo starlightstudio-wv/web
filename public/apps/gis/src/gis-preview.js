@@ -111,20 +111,34 @@
     "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5"
   ];
 
-  // Register common PCS definitions for proj4
+  // Built-in CRS catalog (live map always stays Web Mercator EPSG:3857)
+  const BUILTIN_CRS = [
+    { id: "EPSG:4326", name: "WGS 84 (Lat/Lon — EPSG:4326)", epsg: "EPSG:4326", proj4: "+proj=longlat +datum=WGS84 +no_defs", units: "deg", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:3857", name: "Web Mercator (Meters — EPSG:3857)", epsg: "EPSG:3857", proj4: "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs", units: "m", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:5070", name: "CONUS Albers Equal Area (EPSG:5070)", epsg: "EPSG:5070", proj4: "+proj=aea +lat_0=23 +lon_0=-96 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout", "display"] },
+    { id: "EPSG:2163", name: "US National Atlas Equal Area (EPSG:2163)", epsg: "EPSG:2163", proj4: "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +a=6370997 +b=6370997 +units=m +no_defs", units: "m", groups: ["display", "layout"] },
+    { id: "ESRI:102008", name: "North America Albers Equal Area (ESRI:102008)", epsg: "ESRI:102008", proj4: "+proj=aea +lat_1=20 +lat_2=60 +lat_0=40 +lon_0=-96 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "layout"] },
+    { id: "EPSG:32617", name: "WGS 84 / UTM Zone 17N (EPSG:32617)", epsg: "EPSG:32617", proj4: "+proj=utm +zone=17 +datum=WGS84 +units=m +no_defs", units: "m", groups: ["display", "csv"] },
+    { id: "EPSG:32618", name: "WGS 84 / UTM Zone 18N (EPSG:32618)", epsg: "EPSG:32618", proj4: "+proj=utm +zone=18 +datum=WGS84 +units=m +no_defs", units: "m", groups: ["display", "csv"] },
+    { id: "EPSG:32150", name: "State Plane: WV North NAD83 (m — EPSG:32150)", epsg: "EPSG:32150", proj4: "+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:32151", name: "State Plane: WV South NAD83 (m — EPSG:32151)", epsg: "EPSG:32151", proj4: "+proj=lcc +lat_0=37 +lon_0=-81 +lat_1=38.88333333333333 +lat_2=37.48333333333333 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:26853", name: "State Plane: WV North NAD83 (ftUS — EPSG:26853)", epsg: "EPSG:26853", proj4: "+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000.0000000001 +y_0=0 +datum=NAD83 +units=us-ft +no_defs", units: "us-ft", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:26854", name: "State Plane: WV South NAD83 (ftUS — EPSG:26854)", epsg: "EPSG:26854", proj4: "+proj=lcc +lat_0=37 +lon_0=-81 +lat_1=38.88333333333333 +lat_2=37.48333333333333 +x_0=600000.0000000001 +y_0=0 +datum=NAD83 +units=us-ft +no_defs", units: "us-ft", groups: ["display", "csv", "layout"] },
+    { id: "EPSG:32146", name: "State Plane: VA North NAD83 (m — EPSG:32146)", epsg: "EPSG:32146", proj4: "+proj=lcc +lat_0=37.66666666666666 +lon_0=-78.5 +lat_1=39.2 +lat_2=38.03333333333333 +x_0=3500000 +y_0=2000000 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout"] },
+    { id: "EPSG:32128", name: "State Plane: PA North NAD83 (m — EPSG:32128)", epsg: "EPSG:32128", proj4: "+proj=lcc +lat_0=40.16666666666666 +lon_0=-77.75 +lat_1=41.95 +lat_2=40.88333333333333 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout"] },
+    { id: "EPSG:32118", name: "State Plane: NY Long Island NAD83 (m — EPSG:32118)", epsg: "EPSG:32118", proj4: "+proj=lcc +lat_0=40.16666666666666 +lon_0=-74 +lat_1=41.03333333333333 +lat_2=40.66666666666666 +x_0=300000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout"] },
+    { id: "EPSG:32139", name: "State Plane: TX Central NAD83 (m — EPSG:32139)", epsg: "EPSG:32139", proj4: "+proj=lcc +lat_0=29.66666666666667 +lon_0=-100.3333333333333 +lat_1=31.88333333333333 +lat_2=30.11666666666667 +x_0=700000 +y_0=3000000 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout"] },
+    { id: "EPSG:26943", name: "State Plane: CA Zone 3 NAD83 (m — EPSG:26943)", epsg: "EPSG:26943", proj4: "+proj=lcc +lat_0=36.5 +lon_0=-120.5 +lat_1=38.43333333333333 +lat_2=37.06666666666667 +x_0=2000000 +y_0=500000 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout"] }
+  ];
+  const registeredCustomCrsIds = new Set();
+
+  // Register built-in PCS definitions for proj4
   if (typeof proj4 !== "undefined") {
-    proj4.defs("EPSG:5070", "+proj=aea +lat_0=23 +lon_0=-96 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:2163", "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +a=6370997 +b=6370997 +units=m +no_defs");
-    proj4.defs("ESRI:102008", "+proj=aea +lat_1=20 +lat_2=60 +lat_0=40 +lon_0=-96 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32617", "+proj=utm +zone=17 +datum=WGS84 +units=m +no_defs");
-    proj4.defs("EPSG:32618", "+proj=utm +zone=18 +datum=WGS84 +units=m +no_defs");
-    proj4.defs("EPSG:32150", "+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32151", "+proj=lcc +lat_0=37 +lon_0=-81 +lat_1=38.88333333333333 +lat_2=37.48333333333333 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32146", "+proj=lcc +lat_0=37.66666666666666 +lon_0=-78.5 +lat_1=39.2 +lat_2=38.03333333333333 +x_0=3500000 +y_0=2000000 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32128", "+proj=lcc +lat_0=40.16666666666666 +lon_0=-77.75 +lat_1=41.95 +lat_2=40.88333333333333 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32118", "+proj=lcc +lat_0=40.16666666666666 +lon_0=-74 +lat_1=41.03333333333333 +lat_2=40.66666666666666 +x_0=300000 +y_0=0 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:32139", "+proj=lcc +lat_0=29.66666666666667 +lon_0=-100.3333333333333 +lat_1=31.88333333333333 +lat_2=30.11666666666667 +x_0=700000 +y_0=3000000 +datum=NAD83 +units=m +no_defs");
-    proj4.defs("EPSG:26943", "+proj=lcc +lat_0=36.5 +lon_0=-120.5 +lat_1=38.43333333333333 +lat_2=37.06666666666667 +x_0=2000000 +y_0=500000 +datum=NAD83 +units=m +no_defs");
+    BUILTIN_CRS.forEach((c) => {
+      if (c.id !== "EPSG:4326" && c.id !== "EPSG:3857") {
+        proj4.defs(c.id, c.proj4);
+      }
+    });
   }
 
   let map = null;
@@ -139,6 +153,7 @@
     tool: "pan",
     basemap: "osm",
     displayCrs: "EPSG:4326",
+    customCrs: [],
     undoStack: [],
     redoStack: []
   };
@@ -278,13 +293,173 @@
     return BASEMAP_LABELS[key] || key || "Street Map (OpenFreeMap)";
   }
 
+  function detectProj4Units(proj4Str) {
+    const s = String(proj4Str || "");
+    if (/\+proj=longlat\b/i.test(s)) return "deg";
+    const m = s.match(/\+units=([a-zA-Z0-9_-]+)/i);
+    if (!m) return "m";
+    const u = m[1].toLowerCase();
+    if (u === "us-ft" || u === "ftus") return "us-ft";
+    if (u === "ft") return "ft";
+    if (u === "deg" || u === "degree") return "deg";
+    return "m";
+  }
+
+  function validateProj4Def(proj4Str, sampleLonLat = null) {
+    const def = String(proj4Str || "").trim();
+    if (!def) return { ok: false, error: "PROJ4 definition cannot be empty." };
+    if (typeof proj4 === "undefined") return { ok: false, error: "proj4 library is not loaded." };
+    let conv;
+    try {
+      conv = proj4("EPSG:4326", def);
+    } catch (err) {
+      return { ok: false, error: `Invalid PROJ4 syntax: ${err.message || err}` };
+    }
+    let testPt = sampleLonLat;
+    if (!testPt) {
+      const lonMatch = def.match(/\+lon_0=([+-]?[0-9.]+)/i);
+      const latMatch = def.match(/\+lat_0=([+-]?[0-9.]+)/i);
+      const lon = lonMatch ? Number(lonMatch[1]) : (map ? map.getCenter().lng : -79.5);
+      const lat = latMatch ? Number(latMatch[1]) : (map ? map.getCenter().lat : 38.5);
+      testPt = (Number.isFinite(lon) && Number.isFinite(lat)) ? [lon, lat] : [-79.5, 38.5];
+    }
+    try {
+      const fwd = conv.forward(testPt);
+      const inv = conv.inverse(fwd);
+      if (!Array.isArray(fwd) || !Array.isArray(inv) || !fwd.every(Number.isFinite) || !inv.every(Number.isFinite)) {
+        return { ok: false, error: "Round-trip check returned non-finite coordinates. Check projection parameters." };
+      }
+      const errDeg = Math.hypot(inv[0] - testPt[0], inv[1] - testPt[1]);
+      if (errDeg > 0.01) {
+        return { ok: false, error: `Round-trip check error too large (${errDeg.toFixed(4)}°). Verify datum/projection parameters.` };
+      }
+      return {
+        ok: true,
+        units: detectProj4Units(def),
+        testLonLat: testPt,
+        projected: fwd,
+        roundTrip: inv,
+        errDeg
+      };
+    } catch (err) {
+      return { ok: false, error: `Round-trip check failed: ${err.message || err}` };
+    }
+  }
+
+  function clearCustomCrsDefs() {
+    if (typeof proj4 !== "undefined" && proj4.defs) {
+      registeredCustomCrsIds.forEach((id) => {
+        try { delete proj4.defs[id]; } catch (_) { /* ignore */ }
+      });
+    }
+    registeredCustomCrsIds.clear();
+  }
+
+  function registerCustomCrsList(list) {
+    clearCustomCrsDefs();
+    const clean = Array.isArray(list) ? list.filter((c) => c && c.id && c.proj4) : [];
+    state.customCrs = clean.map((c) => ({
+      id: String(c.id),
+      name: String(c.name || c.id).trim(),
+      epsg: c.epsg ? String(c.epsg).trim() : "",
+      proj4: String(c.proj4).trim(),
+      units: c.units || detectProj4Units(c.proj4)
+    }));
+    if (typeof proj4 !== "undefined") {
+      state.customCrs.forEach((c) => {
+        try {
+          proj4.defs(c.id, c.proj4);
+          registeredCustomCrsIds.add(c.id);
+        } catch (_) { /* ignore bad saved entry */ }
+      });
+    }
+  }
+
+  function getAllCrs() {
+    return [...BUILTIN_CRS, ...(state.customCrs || [])];
+  }
+
+  function findCrsEntry(id) {
+    return getAllCrs().find((c) => c.id === id) || null;
+  }
+
+  function getCrsUnits(id) {
+    const entry = findCrsEntry(id);
+    if (entry?.units) return entry.units;
+    return id === "EPSG:4326" ? "deg" : "m";
+  }
+
+  function formatUnitLabel(units) {
+    if (units === "us-ft") return "ftUS";
+    if (units === "ft") return "ft";
+    if (units === "deg") return "°";
+    return "m";
+  }
+
   function getCrsDisplayName(crs) {
+    const entry = findCrsEntry(crs);
+    if (entry) {
+      return entry.epsg && entry.epsg !== entry.name && !entry.name.includes(entry.epsg)
+        ? `${entry.name} (${entry.epsg})`
+        : entry.name;
+    }
     const sel = document.getElementById("crs-select");
     if (sel) {
       const opt = Array.from(sel.options).find((o) => o.value === crs);
       if (opt) return opt.textContent;
     }
     return crs === "CUSTOM_USER_CRS" ? "Custom PROJ4" : (crs || "EPSG:4326");
+  }
+
+  function syncCrsDropdown(selectEl, { group = null, includeManage = false, preserveValue = null } = {}) {
+    if (!selectEl) return;
+    const prev = preserveValue ?? selectEl.value;
+    selectEl.innerHTML = "";
+    const builtins = group ? BUILTIN_CRS.filter((c) => (c.groups || []).includes(group)) : BUILTIN_CRS;
+    builtins.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.name;
+      selectEl.appendChild(opt);
+    });
+    if (group === "layout") {
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "AUTO_UTM";
+      autoOpt.textContent = "Auto UTM Zone (WGS 84)";
+      selectEl.appendChild(autoOpt);
+    }
+    if (state.customCrs && state.customCrs.length) {
+      const og = document.createElement("option");
+      og.disabled = true;
+      og.textContent = "── Custom Project CRS ──";
+      selectEl.appendChild(og);
+      state.customCrs.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.epsg && !c.name.includes(c.epsg) ? `${c.name} (${c.epsg})` : c.name;
+        selectEl.appendChild(opt);
+      });
+    }
+    if (includeManage) {
+      const opt = document.createElement("option");
+      opt.value = "CUSTOM";
+      opt.textContent = "Manage Custom CRS…";
+      selectEl.appendChild(opt);
+    }
+    if (prev && Array.from(selectEl.options).some((o) => o.value === prev && !o.disabled)) {
+      selectEl.value = prev;
+    } else if (selectEl.options.length) {
+      selectEl.value = selectEl.options[0].value;
+    }
+  }
+
+  function syncAllCrsDropdowns() {
+    syncCrsDropdown(document.getElementById("crs-select"), { group: "display", includeManage: true, preserveValue: state.displayCrs });
+    syncCrsDropdown(document.getElementById("csv-crs"), { group: "csv" });
+    syncCrsDropdown(document.getElementById("np-crs"), { group: "display", preserveValue: state.displayCrs });
+    syncCrsDropdown(document.getElementById("ps-crs"), { group: "display", preserveValue: state.displayCrs });
+    const layoutCrs = document.getElementById("layout-frame-crs");
+    if (layoutCrs) syncCrsDropdown(layoutCrs, { group: "layout", includeManage: true });
   }
 
   function populateBasemapSelect(selectEl, selectedKey) {
@@ -390,6 +565,7 @@
       projectName: state.projectName || "Untitled Project",
       basemap: state.basemap,
       displayCrs: state.displayCrs,
+      crs: clone(state.customCrs || []),
       center: map ? map.getCenter().toArray() : [-98.5, 39.8],
       zoom: map ? map.getZoom() : 4,
       layers: state.layers.map((l) =>
@@ -410,19 +586,15 @@
     if (!data || !Array.isArray(data.layers)) throw new Error("Invalid .slgis file");
     const cleanFallback = fallbackName ? String(fallbackName).replace(/\.(slgis|json)$/i, "") : null;
     state.projectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
+    registerCustomCrsList(data.crs || []);
     state.layers = data.layers.map((l) =>
       l.geometryType === "raster" && l.raster && Array.isArray(l.raster.values)
         ? { ...l, raster: { ...l.raster, values: new Float32Array(l.raster.values) } }
         : l
     );
     state.activeLayerId = data.layers[0]?.id || null;
-    if (data.displayCrs) {
-      state.displayCrs = data.displayCrs;
-      const crsSel = document.getElementById("crs-select");
-      if (crsSel && Array.from(crsSel.options).some((o) => o.value === data.displayCrs)) {
-        crsSel.value = data.displayCrs;
-      }
-    }
+    state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
+    syncAllCrsDropdowns();
     if (data.basemap) {
       const bmDef = BASEMAPS[data.basemap];
       const keyOk = bmDef?.requiresKey === "esri"
@@ -767,6 +939,7 @@
       if (typeof unlockedHooks.layoutUndo === "function") unlockedHooks.layoutUndo();
       return;
     }
+    // While drawing, Undo removes the last vertex and keeps the tool (Round 14 review).
     if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length > 0) {
       drawCoords.pop();
       updateDrawPreview();
@@ -795,6 +968,7 @@
       if (typeof unlockedHooks.layoutRedo === "function") unlockedHooks.layoutRedo();
       return;
     }
+    finishActiveEdit();
     if (!state.redoStack.length) return;
     state.undoStack.push(
       clone({
@@ -1921,10 +2095,11 @@
 
       card.addEventListener("click", () => {
         const wasDifferent = state.activeLayerId !== l.id;
-        state.activeLayerId = l.id;
-        if (wasDifferent && (state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "edit")) {
-          setTool("pan");
+        if (wasDifferent) {
+          finishActiveEdit();
+          if (state.tool === "edit") setTool("pan");
         }
+        state.activeLayerId = l.id;
         syncActiveLayerSelectionToState();
         multiSelectIds = [...state.selectedFeatureIds];
         multiSelectIdx = Math.max(0, multiSelectIds.indexOf(state.selectedFeatureId));
@@ -2593,6 +2768,16 @@
     }
   }
 
+  function finishActiveEdit() {
+    if (state.tool !== "point" && state.tool !== "line" && state.tool !== "polygon") return;
+    finishDrawing();
+    if (drawCoords.length) {
+      drawCoords = [];
+      updateDrawPreview();
+    }
+    setTool("pan");
+  }
+
   function clearVertexMarkers() {
     vertexMarkers.forEach((m) => m.remove());
     vertexMarkers = [];
@@ -3102,6 +3287,12 @@
   function init(existingMap) {
     map = existingMap;
 
+    document.addEventListener("pointerdown", (e) => {
+      if (state.tool !== "point" && state.tool !== "line" && state.tool !== "polygon") return;
+      if (e.target && e.target.closest && e.target.closest("#map .maplibregl-canvas, .maplibregl-control-container, #draw-helper, #inspector-card, #btn-undo")) return;
+      finishActiveEdit();
+    }, true);
+
     injectTopbarControls();
     injectUnlockedBasemapPlaceholders();
     syncEsriBasemapVisibility();
@@ -3110,11 +3301,13 @@
     map.on("mousemove", (e) => {
       const { lng, lat } = e.lngLat;
       const out = reprojectCoord([lng, lat], "EPSG:4326", state.displayCrs);
-      const isDeg = state.displayCrs === "EPSG:4326";
-      const fmt = (n) => (isDeg ? n.toFixed(5) : n.toFixed(1));
+      const units = getCrsUnits(state.displayCrs);
+      const isDeg = units === "deg";
+      const fmt = (n) => (isDeg ? n.toFixed(5) : n.toFixed(2));
+      const uLbl = formatUnitLabel(units);
       document.getElementById("status-coords").textContent = isDeg
         ? `Lon: ${fmt(out[0])}, Lat: ${fmt(out[1])}`
-        : `X: ${fmt(out[0])} m, Y: ${fmt(out[1])} m`;
+        : `X: ${fmt(out[0])} ${uLbl}, Y: ${fmt(out[1])} ${uLbl}`;
       if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length) {
         updateDrawPreview([lng, lat]);
       }
@@ -3376,6 +3569,7 @@
 
     const newLayerModal = document.getElementById("new-layer-modal");
     document.getElementById("btn-add-layer").addEventListener("click", () => {
+      finishActiveEdit();
       document.getElementById("new-layer-name").value = `Layer ${state.layers.length + 1}`;
       newLayerModal.classList.add("open");
       setTimeout(() => document.getElementById("new-layer-name").focus(), 50);
@@ -3448,23 +3642,176 @@
       });
     });
 
+    syncAllCrsDropdowns();
     document.getElementById("crs-select").addEventListener("change", (e) => {
       if (e.target.value === "CUSTOM") {
-        const def = prompt("Enter PROJ4 string for custom CRS (e.g. +proj=utm +zone=16 +datum=WGS84 +units=m +no_defs):");
-        if (def && typeof proj4 !== "undefined") {
-          proj4.defs("CUSTOM_USER_CRS", def);
-          state.displayCrs = "CUSTOM_USER_CRS";
-          setStatus("Custom CRS active");
-          renderProjectInfoBar();
-          scheduleAutosave(true);
-        } else {
-          e.target.value = state.displayCrs;
-        }
+        e.target.value = state.displayCrs;
+        openManageCrsModal();
       } else {
         state.displayCrs = e.target.value;
         renderProjectInfoBar();
         scheduleAutosave(true);
       }
+    });
+
+    // Manage Coordinate Systems Modal
+    const crsManageModal = document.getElementById("crs-manage-modal");
+    let editingCrsId = null;
+
+    function showCrsValidation(msg, ok) {
+      const el = document.getElementById("crs-validate-output");
+      if (!el) return;
+      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+      el.style.display = "block";
+      el.style.background = ok ? "#ecfdf5" : "#fef2f2";
+      el.style.color = ok ? "#065f46" : "#991b1b";
+      el.style.border = ok ? "1px solid #a7f3d0" : "1px solid #fecaca";
+      el.textContent = msg;
+    }
+
+    function resetCrsForm() {
+      editingCrsId = null;
+      const t = document.getElementById("crs-form-title");
+      if (t) t.textContent = "Add Custom CRS";
+      const n = document.getElementById("crs-input-name"); if (n) n.value = "";
+      const ep = document.getElementById("crs-input-epsg"); if (ep) ep.value = "";
+      const un = document.getElementById("crs-input-units"); if (un) un.value = "m";
+      const p = document.getElementById("crs-input-proj4"); if (p) p.value = "";
+      const cBtn = document.getElementById("btn-crs-cancel-edit"); if (cBtn) cBtn.style.display = "none";
+      showCrsValidation("", null);
+    }
+
+    function renderCrsManagerLists() {
+      const customList = document.getElementById("crs-custom-list");
+      if (customList) {
+        const items = state.customCrs || [];
+        if (!items.length) {
+          customList.innerHTML = `<div style="font-size:12px;color:#64748b;padding:4px;">No custom coordinate systems in this project yet.</div>`;
+        } else {
+          customList.innerHTML = items.map((c) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;">
+              <div style="min-width:0;">
+                <div style="font-weight:700;color:#0f172a;">${escHtml(c.name)} ${c.epsg ? `<span style="font-weight:400;color:#475569;">(${escHtml(c.epsg)})</span>` : ""} <span style="font-size:11px;color:#64748b;">[${escHtml(formatUnitLabel(c.units))}]</span></div>
+                <div style="font-family:monospace;font-size:10.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(c.proj4)}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
+                <button type="button" class="btn-sm btn-crs-edit" data-crs-id="${escHtml(c.id)}" style="padding:2px 6px;font-size:11px;">Edit</button>
+                <button type="button" class="btn-sm btn-crs-use" data-crs-id="${escHtml(c.id)}" style="padding:2px 6px;font-size:11px;">Use</button>
+                <button type="button" class="btn-sm danger btn-crs-del" data-crs-id="${escHtml(c.id)}" style="padding:2px 6px;font-size:11px;">Delete</button>
+              </div>
+            </div>
+          `).join("");
+          customList.querySelectorAll(".btn-crs-edit").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const item = (state.customCrs || []).find((x) => x.id === btn.dataset.crsId);
+              if (!item) return;
+              editingCrsId = item.id;
+              document.getElementById("crs-form-title").textContent = "Edit Custom CRS";
+              document.getElementById("crs-input-name").value = item.name;
+              document.getElementById("crs-input-epsg").value = item.epsg || "";
+              document.getElementById("crs-input-units").value = item.units || "m";
+              document.getElementById("crs-input-proj4").value = item.proj4;
+              document.getElementById("btn-crs-cancel-edit").style.display = "inline-block";
+              showCrsValidation("", null);
+            });
+          });
+          customList.querySelectorAll(".btn-crs-use").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.displayCrs = btn.dataset.crsId;
+              syncAllCrsDropdowns();
+              renderProjectInfoBar();
+              scheduleAutosave(true);
+              setStatus(`Display CRS set to ${getCrsDisplayName(state.displayCrs)}`);
+            });
+          });
+          customList.querySelectorAll(".btn-crs-del").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.dataset.crsId;
+              state.customCrs = (state.customCrs || []).filter((x) => x.id !== id);
+              registerCustomCrsList(state.customCrs);
+              if (state.displayCrs === id) state.displayCrs = "EPSG:4326";
+              if (editingCrsId === id) resetCrsForm();
+              syncAllCrsDropdowns();
+              renderCrsManagerLists();
+              renderProjectInfoBar();
+              scheduleAutosave(true);
+              setStatus("Custom CRS deleted");
+            });
+          });
+        }
+      }
+      const builtinList = document.getElementById("crs-builtin-list");
+      if (builtinList) {
+        builtinList.innerHTML = BUILTIN_CRS.map((c) =>
+          `<div style="padding:3px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;"><span><strong>${escHtml(c.id)}</strong> — ${escHtml(c.name)}</span><span style="color:#64748b;">${escHtml(formatUnitLabel(c.units))}</span></div>`
+        ).join("");
+      }
+    }
+
+    function openManageCrsModal() {
+      resetCrsForm();
+      renderCrsManagerLists();
+      crsManageModal?.classList.add("open");
+    }
+
+    document.querySelectorAll(".btn-open-crs-manager").forEach((btn) => {
+      btn.addEventListener("click", () => openManageCrsModal());
+    });
+    document.getElementById("btn-close-crs-manage")?.addEventListener("click", () => crsManageModal?.classList.remove("open"));
+    document.getElementById("btn-done-crs-manage")?.addEventListener("click", () => crsManageModal?.classList.remove("open"));
+    document.getElementById("btn-crs-cancel-edit")?.addEventListener("click", () => resetCrsForm());
+    document.getElementById("btn-crs-fill-utm")?.addEventListener("click", () => {
+      const zone = Math.max(1, Math.min(60, Number(document.getElementById("crs-utm-zone")?.value) || 17));
+      const hemi = document.getElementById("crs-utm-hemi")?.value === "S" ? "S" : "N";
+      const south = hemi === "S" ? " +south" : "";
+      const epsg = hemi === "N" && zone <= 23 ? `EPSG:${26900 + zone}` : `EPSG:${(hemi === "N" ? 32600 : 32700) + zone}`;
+      document.getElementById("crs-input-name").value = `NAD83 / UTM Zone ${zone}${hemi}`;
+      document.getElementById("crs-input-epsg").value = epsg;
+      document.getElementById("crs-input-units").value = "m";
+      document.getElementById("crs-input-proj4").value = `+proj=utm +zone=${zone}${south} +datum=NAD83 +units=m +no_defs`;
+      showCrsValidation("", null);
+    });
+    document.getElementById("btn-crs-test")?.addEventListener("click", () => {
+      const p4 = document.getElementById("crs-input-proj4")?.value.trim();
+      const res = validateProj4Def(p4);
+      if (!res.ok) {
+        showCrsValidation(res.error, false);
+        return;
+      }
+      document.getElementById("crs-input-units").value = res.units;
+      const u = formatUnitLabel(res.units);
+      showCrsValidation(
+        `Valid! (${res.testLonLat[0].toFixed(3)}, ${res.testLonLat[1].toFixed(3)}) → (${res.projected[0].toFixed(2)} ${u}, ${res.projected[1].toFixed(2)} ${u}) → round-trip error ${res.errDeg.toExponential(1)}°`,
+        true
+      );
+    });
+    document.getElementById("btn-crs-save")?.addEventListener("click", () => {
+      const name = document.getElementById("crs-input-name")?.value.trim();
+      const epsg = document.getElementById("crs-input-epsg")?.value.trim();
+      const p4 = document.getElementById("crs-input-proj4")?.value.trim();
+      if (!name) { showCrsValidation("Please enter a display name.", false); return; }
+      const res = validateProj4Def(p4);
+      if (!res.ok) { showCrsValidation(res.error, false); return; }
+      const units = document.getElementById("crs-input-units")?.value || res.units;
+      const list = clone(state.customCrs || []);
+      if (editingCrsId) {
+        const idx = list.findIndex((c) => c.id === editingCrsId);
+        if (idx >= 0) list[idx] = { id: editingCrsId, name, epsg, proj4: p4, units };
+      } else {
+        const baseSlug = (epsg || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || uid();
+        let id = `custom:${baseSlug}`;
+        let suffix = 2;
+        while (findCrsEntry(id)) { id = `custom:${baseSlug}-${suffix++}`; }
+        list.push({ id, name, epsg, proj4: p4, units });
+      }
+      registerCustomCrsList(list);
+      syncAllCrsDropdowns();
+      renderCrsManagerLists();
+      renderProjectInfoBar();
+      scheduleAutosave(true);
+      resetCrsForm();
+      showCrsValidation("Saved and registered for this project.", true);
+      setStatus(`Saved custom CRS: ${name}`);
     });
 
     const drawer = document.getElementById("attr-drawer");
@@ -3619,6 +3966,7 @@
     // Open Project (.slgis)
     const openInput = document.getElementById("file-open-project");
     document.getElementById("btn-open-project").addEventListener("click", async () => {
+      finishActiveEdit();
       if (typeof window.showOpenFilePicker === "function") {
         try {
           const [handle] = await window.showOpenFilePicker({
@@ -3660,6 +4008,7 @@
       openInput.click();
     });
     openInput.addEventListener("change", async (e) => {
+      finishActiveEdit();
       const file = e.target.files[0];
       if (!file) return;
       try {
@@ -3708,6 +4057,7 @@
     }
 
     async function saveProjectAs() {
+      finishActiveEdit();
       if (!hasLoadedProject) return false;
       const payload = buildProjectPayload();
       const jsonText = JSON.stringify(payload, null, 2);
@@ -3740,6 +4090,7 @@
     }
 
     async function saveCurrentProject({ allowSaveAsFallback = false } = {}) {
+      finishActiveEdit();
       if (!hasLoadedProject) return false;
       const payload = buildProjectPayload();
       const jsonText = JSON.stringify(payload, null, 2);
@@ -3850,12 +4201,10 @@
       showInspector(null);
       document.getElementById("attr-drawer")?.classList.add("collapsed");
       setTool("pan");
+      registerCustomCrsList([]);
       const targetCrs = displayCrs || "EPSG:4326";
-      state.displayCrs = targetCrs;
-      const crsSel = document.getElementById("crs-select");
-      if (crsSel && Array.from(crsSel.options).some((o) => o.value === targetCrs)) {
-        crsSel.value = targetCrs;
-      }
+      state.displayCrs = findCrsEntry(targetCrs) ? targetCrs : "EPSG:4326";
+      syncAllCrsDropdowns();
       const targetBasemap = basemap && (isUnlocked() || PREVIEW_BASEMAPS.has(basemap)) ? basemap : "osm";
       setBasemap(targetBasemap);
       createLayer("My Places", "point");
@@ -3876,6 +4225,7 @@
     }
 
     document.getElementById("btn-new-project")?.addEventListener("click", () => {
+      finishActiveEdit();
       if (hasLoadedProject && hasUnsavedFileChanges) {
         unsavedModal?.classList.add("open");
         return;
@@ -3992,8 +4342,12 @@
 
     // Import Data (GeoJSON, KML, GPX, Shapefile .zip, CSV; GeoTIFF requires Pro)
     const importInput = document.getElementById("file-import-data");
-    document.getElementById("btn-import-data").addEventListener("click", () => importInput.click());
+    document.getElementById("btn-import-data").addEventListener("click", () => {
+      finishActiveEdit();
+      importInput.click();
+    });
     importInput.addEventListener("change", async (e) => {
+      finishActiveEdit();
       const file = e.target.files[0];
       if (!file) return;
       const ext = file.name.split(".").pop().toLowerCase();
@@ -4380,6 +4734,8 @@
 
   window.__StarlightCore = {
     getMap: () => map,
+    finishActiveEdit,
+    hasUnsavedChanges: () => hasLoadedProject && hasUnsavedFileChanges,
     state,
     BASEMAPS,
     COLOR_RAMPS,
@@ -4424,6 +4780,17 @@
     setMultiSelectIds: (ids) => { multiSelectIds = ids; },
     getMultiSelectIdx: () => multiSelectIdx,
     setMultiSelectIdx: (i) => { multiSelectIdx = i; },
+    BUILTIN_CRS,
+    getAllCrs,
+    findCrsEntry,
+    getCrsUnits,
+    formatUnitLabel,
+    getCrsDisplayName,
+    validateProj4Def,
+    syncAllCrsDropdowns,
+    registerCustomCrsList,
+    clearCustomCrsDefs,
+    openManageCrsModal: () => document.querySelector(".btn-open-crs-manager")?.click(),
     buildProjectPayload,
     setCurrentFileHandle,
     markProjectSaved,

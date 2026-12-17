@@ -39,8 +39,12 @@
       farmLon: "",
       frostEstimated: false,
       locationEstimated: false,
-      lastFrostDate: "2027-04-20",
-      firstFrostDate: "2027-10-15",
+      schemaVersion: 3,
+      seasonStart: "2027-01-01",
+      seasonEnd: "2027-12-31",
+      anchorDate: "2027-04-20",
+      anchorLabel: "Last frost",
+      customActivityTypes: [],
       fields: [],
       beds: [],
       seeds: [],
@@ -95,7 +99,15 @@
   }
 
   function loadFarm(rawState, { fileHandle = null, fileName = null, dirty = false } = {}) {
-    state = migrateFarmState(rawState);
+    let validated;
+    try {
+      validated = migrateFarmState(rawState);
+    } catch (err) {
+      alert(err.message);
+      setStatus(err.message);
+      return false;
+    }
+    state = validated;
     currentFileHandle = fileHandle || null;
     currentFileName = fileName || null;
     activeFieldId = "all";
@@ -106,6 +118,7 @@
     saveAutosave(false);
     resetHistory();
     renderAll();
+    return true;
   }
 
   function hasDirectFileSaveSupport() {
@@ -218,8 +231,18 @@
     }
   }
 
+  const OLD_SCHEMA_MSG = "This farm was saved by an earlier beta of Starlight FMS and can't be opened. Please start a new farm.";
+  const NEW_SCHEMA_MSG = "This farm needs a newer version of Starlight FMS.";
+
   function migrateFarmState(raw) {
-    const next = Object.assign(createEmptyState(), raw || {});
+    if (!raw || typeof raw !== "object" || raw.schemaVersion === undefined || raw.schemaVersion === null || Number(raw.schemaVersion) < 3) {
+      throw new Error(OLD_SCHEMA_MSG);
+    }
+    if (Number(raw.schemaVersion) > 3) {
+      throw new Error(NEW_SCHEMA_MSG);
+    }
+    const next = Object.assign(createEmptyState(), raw);
+    next.schemaVersion = 3;
     next.fields = Array.isArray(next.fields) ? next.fields : [];
     next.beds = Array.isArray(next.beds) ? next.beds : [];
     next.seeds = Array.isArray(next.seeds) ? next.seeds : [];
@@ -233,57 +256,29 @@
     next.expirations = Array.isArray(next.expirations) ? next.expirations : [];
     next.products = Array.isArray(next.products) ? next.products : [];
     next.orders = Array.isArray(next.orders) ? next.orders : [];
+    next.customActivityTypes = Array.isArray(next.customActivityTypes) ? next.customActivityTypes : [];
 
-    // R13-1: Default missing seed unit to "packet"
+    next.plantings.forEach((p) => {
+      if (!p.lifespan) p.lifespan = "annual";
+      if (!p.plantingKind) p.plantingKind = "crop";
+      if (!p.harvestStyle) p.harvestStyle = "repeated";
+      if (p.curingDays === undefined || p.curingDays === null) p.curingDays = 0;
+      if (p.terminatedDate === undefined) p.terminatedDate = "";
+      if (p.terminateMethod === undefined) p.terminateMethod = "";
+      if (p.completedDate === undefined) p.completedDate = "";
+      if (p.copiedFromId === undefined) p.copiedFromId = "";
+      if (typeof p.established !== "boolean") p.established = false;
+      if (p.carriedFromSeason === undefined) p.carriedFromSeason = "";
+      if (p.indoorDays === undefined) p.indoorDays = p.method === "transplant" ? 42 : 0;
+    });
+
+    next.harvests.forEach((h) => {
+      if (typeof h.finalHarvest !== "boolean") h.finalHarvest = false;
+      if (h.notes === undefined) h.notes = "";
+    });
+
     next.seeds.forEach((seed) => {
       if (!seed.unit || !String(seed.unit).trim()) seed.unit = "packet";
-    });
-
-    // R13-5: Migrate legacy omri_input logs -> input with omri: true
-    next.logs.forEach((entry) => {
-      if (entry.type === "omri_input") {
-        entry.type = "input";
-        entry.omri = true;
-      }
-    });
-
-    // R13-6 & R13-3: Migrate indoorWeeks -> indoorDays and verified: true -> logged planting event
-    next.plantings.forEach((pl) => {
-      if (pl.indoorDays === undefined) {
-        if (pl.indoorWeeks !== undefined) {
-          pl.indoorDays = Math.max(0, Math.round((Number(pl.indoorWeeks) || 0) * 7));
-        } else {
-          pl.indoorDays = pl.method === "transplant" ? 42 : 0;
-        }
-      }
-      delete pl.indoorWeeks;
-
-      if (pl.verified) {
-        const stage = pl.method === "direct" ? "sow" : "plantout";
-        const alreadyHas = next.logs.some((l) => l.plantingId === pl.id && (l.stage === stage || l.type === stage));
-        if (!alreadyHas) {
-          const seed = next.seeds.find((sd) => sd.id === pl.seedId);
-          const requestedQty = pl.packetsNeeded !== undefined ? Number(pl.packetsNeeded) : 1;
-          next.logs.push({
-            id: uid("log"),
-            bedId: pl.bedId,
-            date: pl.verifiedAt || todayIso(),
-            type: stage,
-            stage,
-            plantingId: pl.id,
-            seedId: pl.seedId || "",
-            unit: seed?.unit || "packet",
-            requestedQty,
-            actualDeducted: 0,
-            alreadyDeducted: true,
-            phiDays: 0,
-            omri: false,
-            notes: `Migrated from verified planting (${stage === "sow" ? "Sowing" : "Planted Out"})`
-          });
-        }
-        delete pl.verified;
-        delete pl.verifiedAt;
-      }
     });
 
     return next;
@@ -294,6 +289,19 @@
   }
 
   function getPlantingStageStatus(pl, refToday = null) {
+    if (pl && pl.established) {
+      const from = pl.carriedFromSeason ? ` (${pl.carriedFromSeason})` : "";
+      return {
+        indoorStage: null,
+        outdoorStage: "established",
+        hasStart: false,
+        hasSow: false,
+        hasPlantOut: true,
+        established: true,
+        badgeLabel: `Established${from}`,
+        badgeClass: "badge-stage-planted"
+      };
+    }
     const today = refToday || todayIso();
     const { plantOut, indoorStart } = computePlantingDates(pl);
     const events = getPlantingEvents(pl.id);
@@ -326,7 +334,7 @@
   }
 
   function restorePlantingEventSeed(entry) {
-    if (!entry || entry.alreadyDeducted) return;
+    if (!entry) return;
     const deducted = Math.max(0, Number(entry.actualDeducted) || 0);
     if (deducted <= 0 || !entry.seedId) return;
     const seed = state.seeds.find((sd) => sd.id === entry.seedId);
@@ -460,7 +468,7 @@
     if (btnUnsaved) {
       btnUnsaved.classList.toggle("hidden", !autoDirty);
       btnUnsaved.onclick = () => {
-        loadFarm(autosave.state, { fileHandle: null, fileName: null, dirty: true });
+        if (!loadFarm(autosave.state, { fileHandle: null, fileName: null, dirty: true })) return;
         unsavedSinceAt = autosave.savedAt || Date.now();
         lastFileSavedAt = lastSaved?.savedAt || 0;
         requestPersistentStorageSafe();
@@ -484,7 +492,7 @@
         btnSaved.onclick = () => {
           const targetState = hasSaved ? lastSaved.state : autosave.state;
           const savedName = hasSaved ? (lastSaved.filename || null) : null;
-          loadFarm(targetState, { fileHandle: null, fileName: savedName, dirty: false });
+          if (!loadFarm(targetState, { fileHandle: null, fileName: savedName, dirty: false })) return;
           unsavedSinceAt = 0;
           lastFileSavedAt = lastSaved?.savedAt || Date.now();
           requestPersistentStorageSafe();
@@ -593,8 +601,7 @@
     }
     return {
       zip: clean,
-      lastFrostDate: `${yr}-${hit[2]}`,
-      firstFrostDate: `${yr}-${hit[3]}`,
+      anchorDate: `${yr}-${hit[2]}`,
       lat,
       lon
     };
@@ -625,19 +632,42 @@
     }
     if (frostEl) {
       const estTag = state.frostEstimated ? " (Est.)" : "";
-      frostEl.textContent = `Frost: ${formatShortDate(state.lastFrostDate)} – ${formatShortDate(state.firstFrostDate)}${estTag}`;
+      const aLbl = state.anchorLabel || "Last frost";
+      const aDate = state.anchorDate;
+      frostEl.textContent = `${aLbl}: ${formatShortDate(aDate)} · End: ${formatShortDate(state.seasonEnd)}${estTag}`;
     }
   }
 
-  function computePlantingDates(p) {
-    const seed = state.seeds.find((s) => s.id === p.seedId);
+  let ganttZoom = "12m";
+
+  function computePlantingDates(p, refState = null) {
+    const s = refState || state;
+    const seed = (s.seeds || []).find((sd) => sd.id === p.seedId);
     const dtm = seed ? Number(seed.dtm || 60) : 60;
-    const plantOut = addDays(state.lastFrostDate, Number(p.frostOffsetDays || 0));
-    const leadDays = p.indoorDays !== undefined ? Number(p.indoorDays || 0) : (Number(p.indoorWeeks || 0) * 7);
-    const indoorStart = p.method === "transplant" && leadDays > 0 ? addDays(plantOut, -leadDays) : "";
-    const harvestStart = addDays(plantOut, dtm);
-    const harvestEnd = addDays(harvestStart, 21);
-    return { plantOut, indoorStart, harvestStart, harvestEnd, seed, leadDays };
+    const anchor = s.anchorDate || `${s.seasonYear || 2027}-04-20`;
+    const events = (s.logs || []).filter((l) => l.plantingId === p.id);
+    const plantedEv = events.find((e) => e.stage === "plantout" || e.type === "plantout" || e.stage === "sow" || e.type === "sow");
+    const startedEv = events.find((e) => e.stage === "start" || e.type === "start");
+    const plantOut = (plantedEv && plantedEv.date) ? plantedEv.date : addDays(anchor, Number(p.anchorOffsetDays || 0));
+    const leadDays = Number(p.indoorDays || 0);
+    const indoorStart = p.established
+      ? ""
+      : ((startedEv && startedEv.date) ? startedEv.date : ((p.method === "transplant" && leadDays > 0) ? addDays(plantOut, -leadDays) : ""));
+    const isCover = p.plantingKind === "cover";
+    if (isCover) {
+      const endDate = p.terminatedDate || addDays(plantOut, 60);
+      return { plantOut, indoorStart, harvestStart: "", harvestEnd: endDate, seed, leadDays, isCover: true };
+    }
+    const curingDays = p.harvestStyle === "cured" ? Math.max(0, Number(p.curingDays || 0)) : 0;
+    let harvestStart = addDays(plantOut, dtm + curingDays);
+    // A perennial's harvest recurs every year: show this season's occurrence (Round 16 review).
+    const seasonStart = s.seasonStart || `${s.seasonYear || 2027}-01-01`;
+    if (p.lifespan === "perennial") {
+      while (harvestStart && harvestStart < seasonStart) harvestStart = `${Number(harvestStart.slice(0, 4)) + 1}${harvestStart.slice(4)}`;
+    }
+    const harvestWindow = p.harvestStyle === "once" ? 7 : 21;
+    const harvestEnd = p.terminatedDate || p.completedDate || addDays(harvestStart, harvestWindow);
+    return { plantOut, indoorStart, harvestStart, harvestEnd, seed, leadDays, isCover: false };
   }
 
   function renderSeasonStats() {
@@ -678,9 +708,13 @@
     const plantingsHtml = bedPlantings.length
       ? bedPlantings.map((p) => {
           const { plantOut, harvestStart, seed } = computePlantingDates(p);
+          const estTag = p.established ? ` <span class="badge badge-stage-planted" style="font-size:10px;padding:1px 5px;">Established${p.carriedFromSeason ? " · " + escapeHtml(String(p.carriedFromSeason)) : ""}</span>` : "";
+          const dateLine = p.established
+            ? `Established in ground · Harvest: ${harvestStart || "—"}`
+            : `Out: ${plantOut} · Harvest: ${harvestStart || "—"}`;
           return `<div style="padding:6px 8px;border:1px solid var(--border-light);border-radius:6px;margin-bottom:6px;font-size:12.5px;">
-            <strong>${escapeHtml(seed ? `${seed.crop} — ${seed.variety}` : "Crop")}</strong>
-            <div style="font-size:11px;color:var(--text-muted);">Out: ${plantOut} · Harvest: ${harvestStart}</div>
+            <strong>${escapeHtml(seed ? `${seed.crop} — ${seed.variety}` : "Crop")}</strong>${estTag}
+            <div style="font-size:11px;color:var(--text-muted);">${dateLine}</div>
           </div>`;
         }).join("")
       : `<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">No crops assigned yet.</div>`;
@@ -889,7 +923,6 @@
 
     const plannedDemandBySeed = {};
     state.plantings.forEach((p) => {
-      if (p.verified) return;
       const qty = p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1;
       if (qty > 0) plannedDemandBySeed[p.seedId] = (plannedDemandBySeed[p.seedId] || 0) + qty;
     });
@@ -906,7 +939,7 @@
       if (ph && (ph < 6.0 || ph > 7.2) && !phIssueBed) phIssueBed = b.name;
       if (!seedStockIssue) {
         const badPlan = state.plantings.find((p) => {
-          if (p.bedId !== b.id || p.verified) return false;
+          if (p.bedId !== b.id) return false;
           const qty = p.packetsNeeded !== undefined ? Number(p.packetsNeeded) : 1;
           if (qty <= 0) return false;
           const seed = state.seeds.find((s) => s.id === p.seedId);
@@ -1281,15 +1314,25 @@
           const endPct = Math.max(outPct + 4, dayOfYearPct(harvestEnd, year));
           const inPct = indoorStart ? dayOfYearPct(indoorStart, year) : outPct;
           const cropLabel = seed ? seed.crop : "Crop";
-          const tip = `${seed ? seed.crop + " (" + seed.variety + ")" : "Crop"}: ${plantOut} → ${harvestEnd} (click to edit)`;
+          const isCover = p.plantingKind === "cover";
+          const isPerennial = p.lifespan === "perennial";
+          const isDone = Boolean(p.completedDate);
+          const tip = `${seed ? seed.crop + " (" + seed.variety + ")" : "Crop"}${isCover ? " [Cover]" : ""}${isPerennial ? " [Perennial]" : ""}${isDone ? " [Completed]" : ""}: ${plantOut} → ${harvestEnd} (click to edit)`;
           const st = getPlantingStageStatus(p);
           const inCls = st.indoorStage ? `gantt-bar-stage-${st.indoorStage}` : "";
-          const outCls = `gantt-bar-stage-${st.outdoorStage}`;
+          const isEst = Boolean(p.established);
+          const outCls = [
+            isCover ? "gantt-bar-cover" : `gantt-bar-stage-${isEst ? "logged" : st.outdoorStage}`,
+            isPerennial ? "gantt-bar-perennial" : "",
+            isDone ? "gantt-bar-completed" : ""
+          ].filter(Boolean).join(" ");
+          const termHtml = p.terminatedDate ? `<span class="gantt-term-marker" title="Terminated ${escapeHtml(p.terminatedDate)}"></span>` : "";
+          const estTag = isEst ? " (Established)" : "";
           const barTop = idx * 22 + 2;
           const inTop = idx * 22 + 5;
           return `
             ${indoorStart ? `<div class="gantt-bar-indoor ${inCls}" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} — ${st.indoorStage} (click to edit)">${st.indoorStage === "logged" ? "✓" : ""}</div>` : ""}
-            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml(tip)}">${escapeHtml(cropLabel)}${st.outdoorStage === "logged" ? " ✓" : ""}</div>
+            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml(tip + estTag)}">${escapeHtml(cropLabel)}${isEst ? " ★" : (st.outdoorStage === "logged" && !isCover ? " ✓" : "")}${termHtml}</div>
           `;
         }).join("");
         return `
@@ -1317,14 +1360,23 @@
           const outPct = dayOfYearPct(plantOut, year);
           const endPct = Math.max(outPct + 4, dayOfYearPct(harvestEnd, year));
           const inPct = indoorStart ? dayOfYearPct(indoorStart, year) : outPct;
+          const isCover = p.plantingKind === "cover";
+          const isPerennial = p.lifespan === "perennial";
+          const isDone = Boolean(p.completedDate);
           const st = getPlantingStageStatus(p);
           const inCls = st.indoorStage ? `gantt-bar-stage-${st.indoorStage}` : "";
-          const outCls = `gantt-bar-stage-${st.outdoorStage}`;
+          const isEst = Boolean(p.established);
+          const outCls = [
+            isCover ? "gantt-bar-cover" : `gantt-bar-stage-${isEst ? "logged" : st.outdoorStage}`,
+            isPerennial ? "gantt-bar-perennial" : "",
+            isDone ? "gantt-bar-completed" : ""
+          ].filter(Boolean).join(" ");
+          const termHtml = p.terminatedDate ? `<span class="gantt-term-marker" title="Terminated ${escapeHtml(p.terminatedDate)}"></span>` : "";
           const barTop = idx * 22 + 2;
           const inTop = idx * 22 + 5;
           return `
             ${indoorStart ? `<div class="gantt-bar-indoor ${inCls}" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} — ${st.indoorStage} (click to edit)">${st.indoorStage === "logged" ? "✓" : ""}</div>` : ""}
-            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml((bed?.name || "Bed") + ": " + plantOut + " → " + harvestEnd + " (click to edit)")}">${escapeHtml(bed?.name || "Bed")}${st.outdoorStage === "logged" ? " ✓" : ""}</div>
+            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml((bed?.name || "Bed") + (isEst ? " [Established]" : "") + (isCover ? " [Cover]" : "") + (isPerennial ? " [Perennial]" : "") + ": " + plantOut + " → " + harvestEnd + " (click to edit)")}">${escapeHtml(bed?.name || "Bed")}${isEst ? " ★" : (st.outdoorStage === "logged" && !isCover ? " ✓" : "")}${termHtml}</div>
           `;
         }).join("");
         return `
@@ -1336,12 +1388,21 @@
       }).join("");
     }
 
+    const anchorDate = state.anchorDate || `${year}-04-20`;
+    const anchorPct = dayOfYearPct(anchorDate, year);
+    const anchorLabel = state.anchorLabel || "Last frost";
+    const zoomMinW = ganttZoom === "multi" ? "1350px" : (ganttZoom === "season" ? "100%" : "860px");
     gantt.innerHTML = `
-      <div class="gantt-row" style="border-bottom:1px solid var(--border);padding-bottom:4px;">
-        <div style="font-size:11px;font-weight:700;color:var(--text-muted);">${year} TIMELINE</div>
-        <div class="gantt-months">${months.map((m) => `<span>${m}</span>`).join("")}</div>
+      <div style="min-width:${zoomMinW};position:relative;">
+        <div class="gantt-row" style="border-bottom:1px solid var(--border);padding-bottom:4px;padding-top:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);">${year} TIMELINE (${escapeHtml(ganttZoom.toUpperCase())})</div>
+          <div class="gantt-months" style="position:relative;">
+            ${months.map((m) => `<span>${m}</span>`).join("")}
+            <div class="gantt-anchor-line" style="left:${anchorPct}%;"><span class="gantt-anchor-tag">${escapeHtml(anchorLabel)}</span></div>
+          </div>
+        </div>
+        ${rowsHtml}
       </div>
-      ${rowsHtml}
     `;
 
     tbl.innerHTML = `
@@ -1354,9 +1415,11 @@
           const unitStr = escapeHtml(formatUnit(packets, seed?.unit || "packet"));
           const st = getPlantingStageStatus(p);
           const statusBadge = `<span class="badge ${st.badgeClass}">${st.badgeLabel}</span>`;
-          const logBtns = p.method === "direct"
-            ? `<button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="sow">${st.hasSow ? "Log Sow +" : "Log Sowing"}</button>`
-            : `<button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="start">${st.hasStart ? "Started ✓" : "Log Start"}</button> <button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="plantout">${st.hasPlantOut ? "Planted ✓" : "Log Plant Out"}</button>`;
+          const logBtns = p.established
+            ? `<span style="font-size:11.5px;color:var(--text-muted);" title="Carried from ${escapeHtml(String(p.carriedFromSeason || "previous season"))} — already in the ground">In ground</span>`
+            : (p.method === "direct"
+                ? `<button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="sow">${st.hasSow ? "Log Sow +" : "Log Sowing"}</button>`
+                : `<button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="start">${st.hasStart ? "Started ✓" : "Log Start"}</button> <button type="button" class="btn-sm plan-row-log-btn" data-log-plan="${p.id}" data-log-stage="plantout">${st.hasPlantOut ? "Planted ✓" : "Log Plant Out"}</button>`);
           return `
             <tr data-plan-id="${p.id}" title="Click to edit planting">
               <td><strong>${escapeHtml(bed?.name || "—")}</strong></td>
@@ -1518,8 +1581,6 @@
       farmLon: -79.9500,
       frostEstimated: false,
       locationEstimated: false,
-      lastFrostDate: "2027-04-20",
-      firstFrostDate: "2027-10-15",
       fields: [
         { id: f1, name: "Market Plot", lat: 39.6300, lon: -79.9500 },
         { id: f2, name: "Kitchen & Tunnel", lat: 39.6312, lon: -79.9488 }
@@ -1566,11 +1627,11 @@
         { id: uid("sup"), name: "Agribon AG-19 Row Cover", category: "Row Cover & Mulch", qty: 2, unit: "rolls", minQty: 1, notes: "83\" x 250 ft" }
       ],
       plantings: [
-        { id: p1, bedId: b4, seedId: s1, method: "transplant", frostOffsetDays: 0, indoorDays: 49 },
-        { id: p2, bedId: b1, seedId: s2, method: "transplant", frostOffsetDays: -14, indoorDays: 35 },
-        { id: p3, bedId: b2, seedId: s3, method: "direct", frostOffsetDays: -10, indoorDays: 0 },
-        { id: p4, bedId: b3, seedId: s4, method: "transplant", frostOffsetDays: -14, indoorDays: 28 },
-        { id: p5, bedId: b3, seedId: s5, method: "direct", frostOffsetDays: 20, indoorDays: 0 }
+        { id: p1, bedId: b4, seedId: s1, method: "transplant", anchorOffsetDays: 0, indoorDays: 49 },
+        { id: p2, bedId: b1, seedId: s2, method: "transplant", anchorOffsetDays: -14, indoorDays: 35 },
+        { id: p3, bedId: b2, seedId: s3, method: "direct", anchorOffsetDays: -10, indoorDays: 0 },
+        { id: p4, bedId: b3, seedId: s4, method: "transplant", anchorOffsetDays: -14, indoorDays: 28 },
+        { id: p5, bedId: b3, seedId: s5, method: "direct", anchorOffsetDays: 20, indoorDays: 0 }
       ],
       logs: [
         { id: uid("log"), bedId: b4, date: "2027-04-22", type: "input", omri: true, phiDays: 0, notes: "Compost tea drench at transplant" },
@@ -1712,10 +1773,10 @@
       nfFrostEst = false;
       nfLocEst = false;
       document.getElementById("nf-name").value = "";
-      document.getElementById("nf-year").value = String(new Date().getFullYear() || 2027);
+      const defYr = new Date().getFullYear() || 2027;
+      document.getElementById("nf-year").value = String(defYr);
       document.getElementById("nf-zip").value = "";
-      document.getElementById("nf-last-frost").value = "2027-04-20";
-      document.getElementById("nf-first-frost").value = "2027-10-15";
+      document.getElementById("nf-anchor-date").value = `${defYr}-04-20`;
       document.getElementById("nf-lat").value = "";
       document.getElementById("nf-lon").value = "";
       const fh = document.getElementById("nf-frost-hint");
@@ -1735,8 +1796,7 @@
         if (fh) { fh.textContent = "Could not estimate from that ZIP — please enter frost dates manually."; fh.classList.remove("est"); }
         return;
       }
-      document.getElementById(`${prefix}-last-frost`).value = est.lastFrostDate;
-      document.getElementById(`${prefix}-first-frost`).value = est.firstFrostDate;
+      document.getElementById(`${prefix}-anchor-date`).value = est.anchorDate;
       document.getElementById(`${prefix}-lat`).value = String(est.lat);
       document.getElementById(`${prefix}-lon`).value = String(est.lon);
       if (prefix === "nf") { nfFrostEst = true; nfLocEst = true; }
@@ -1749,7 +1809,7 @@
     document.getElementById("nf-zip")?.addEventListener("change", () => {
       if ((document.getElementById("nf-zip").value || "").replace(/\D/g, "").length >= 3) runZipEstimate("nf");
     });
-    ["nf-last-frost", "nf-first-frost"].forEach((id) => {
+    ["nf-anchor-date"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", () => {
         nfFrostEst = false;
         const fh = document.getElementById("nf-frost-hint");
@@ -1818,8 +1878,7 @@
       next.farmName = document.getElementById("nf-name").value.trim() || "My Homestead";
       next.seasonYear = Number(document.getElementById("nf-year").value) || 2027;
       next.farmZip = document.getElementById("nf-zip").value.trim();
-      next.lastFrostDate = document.getElementById("nf-last-frost").value || `${next.seasonYear}-04-20`;
-      next.firstFrostDate = document.getElementById("nf-first-frost").value || `${next.seasonYear}-10-15`;
+      next.anchorDate = document.getElementById("nf-anchor-date").value || `${next.seasonYear}-04-20`;
       const latVal = document.getElementById("nf-lat").value;
       const lonVal = document.getElementById("nf-lon").value;
       next.farmLat = latVal !== "" ? Number(latVal) : "";
@@ -1852,8 +1911,9 @@
       document.getElementById("fs-name").value = state.farmName || "";
       document.getElementById("fs-year").value = state.seasonYear || 2027;
       document.getElementById("fs-zip").value = state.farmZip || "";
-      document.getElementById("fs-last-frost").value = state.lastFrostDate || "";
-      document.getElementById("fs-first-frost").value = state.firstFrostDate || "";
+      const fsAnchorLbl = document.getElementById("fs-anchor-label");
+      if (fsAnchorLbl) fsAnchorLbl.value = state.anchorLabel || "Last frost";
+      document.getElementById("fs-anchor-date").value = state.anchorDate || "";
       document.getElementById("fs-lat").value = state.farmLat !== "" && state.farmLat !== undefined ? state.farmLat : "";
       document.getElementById("fs-lon").value = state.farmLon !== "" && state.farmLon !== undefined ? state.farmLon : "";
       const fh = document.getElementById("fs-frost-hint");
@@ -1869,7 +1929,7 @@
       farmSettingsModal?.classList.add("open");
     });
     document.getElementById("btn-fs-estimate")?.addEventListener("click", () => runZipEstimate("fs"));
-    ["fs-last-frost", "fs-first-frost"].forEach((id) => {
+    ["fs-anchor-date"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", () => {
         fsFrostEst = false;
         const fh = document.getElementById("fs-frost-hint");
@@ -1888,8 +1948,9 @@
       state.farmName = document.getElementById("fs-name").value.trim() || "My Homestead";
       state.seasonYear = Number(document.getElementById("fs-year").value) || 2027;
       state.farmZip = document.getElementById("fs-zip").value.trim();
-      state.lastFrostDate = document.getElementById("fs-last-frost").value;
-      state.firstFrostDate = document.getElementById("fs-first-frost").value;
+      const fsAnchorLblVal = document.getElementById("fs-anchor-label")?.value;
+      if (fsAnchorLblVal) state.anchorLabel = fsAnchorLblVal;
+      state.anchorDate = document.getElementById("fs-anchor-date").value || `${state.seasonYear || 2027}-04-20`;
       const latVal = document.getElementById("fs-lat").value;
       const lonVal = document.getElementById("fs-lon").value;
       state.farmLat = latVal !== "" ? Number(latVal) : "";
@@ -1910,8 +1971,13 @@
       document.getElementById("ns-year").value = String(nextYr);
       document.getElementById("ns-source-label").textContent = label || `${nsSourceState.farmName} (${nsSourceState.seasonYear})`;
       const swapYr = (iso) => iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${nextYr}${iso.slice(4)}` : "";
-      document.getElementById("ns-last-frost").value = swapYr(nsSourceState.lastFrostDate) || `${nextYr}-04-20`;
-      document.getElementById("ns-first-frost").value = swapYr(nsSourceState.firstFrostDate) || `${nextYr}-10-15`;
+      const sStart = document.getElementById("ns-season-start");
+      const sEnd = document.getElementById("ns-season-end");
+      const aLbl = document.getElementById("ns-anchor-label");
+      if (sStart) sStart.value = swapYr(nsSourceState.seasonStart) || `${nextYr}-01-01`;
+      if (sEnd) sEnd.value = swapYr(nsSourceState.seasonEnd) || `${nextYr}-12-31`;
+      if (aLbl) aLbl.value = nsSourceState.anchorLabel || "Last frost";
+      document.getElementById("ns-anchor-date").value = swapYr(nsSourceState.anchorDate) || `${nextYr}-04-20`;
       newSeasonModal?.classList.add("open");
     };
 
@@ -1943,8 +2009,11 @@
       next.farmLon = src.farmLon ?? state.farmLon ?? "";
       next.frostEstimated = Boolean(src.frostEstimated);
       next.locationEstimated = Boolean(src.locationEstimated);
-      next.lastFrostDate = document.getElementById("ns-last-frost").value || `${next.seasonYear}-04-20`;
-      next.firstFrostDate = document.getElementById("ns-first-frost").value || `${next.seasonYear}-10-15`;
+      next.seasonStart = document.getElementById("ns-season-start")?.value || `${next.seasonYear}-01-01`;
+      next.seasonEnd = document.getElementById("ns-season-end")?.value || `${next.seasonYear}-12-31`;
+      next.anchorLabel = document.getElementById("ns-anchor-label")?.value || src.anchorLabel || "Last frost";
+      next.anchorDate = document.getElementById("ns-anchor-date").value || `${next.seasonYear}-04-20`;
+      next.customActivityTypes = JSON.parse(JSON.stringify(src.customActivityTypes || []));
 
       if (document.getElementById("ns-carry-fields")?.checked) {
         next.fields = JSON.parse(JSON.stringify(src.fields || []));
@@ -1957,8 +2026,97 @@
         next.supplies = JSON.parse(JSON.stringify(src.supplies || []));
         next.products = JSON.parse(JSON.stringify(src.products || []));
       }
-      if (document.getElementById("ns-carry-plantings")?.checked && document.getElementById("ns-carry-fields")?.checked && document.getElementById("ns-carry-stockroom")?.checked) {
-        next.plantings = JSON.parse(JSON.stringify(src.plantings || []));
+      if (document.getElementById("ns-carry-fields")?.checked) {
+        const carryAnnuals = Boolean(document.getElementById("ns-repeat-annuals")?.checked);
+        const carryCovers = Boolean(document.getElementById("ns-repeat-covers")?.checked);
+        const carried = [];
+        const seenCopiedIds = new Set();
+        const validBedIds = new Set((next.beds || []).map((b) => b.id));
+        const validSeedIds = new Set((next.seeds || []).map((sd) => sd.id));
+
+        (src.plantings || []).forEach((pl) => {
+          if (!validBedIds.has(pl.bedId)) return;
+          const isCover = pl.plantingKind === "cover";
+          const isPerennial = pl.lifespan === "perennial";
+          const isOverwinter = pl.lifespan === "overwinter";
+          const isActive = !pl.terminatedDate && !pl.completedDate;
+
+          // R16-4: Active perennial & unfinished overwinter carry as established with their logged dates
+          if ((isPerennial || isOverwinter) && isActive) {
+            const newPlanId = uid("plan");
+            carried.push({
+              ...JSON.parse(JSON.stringify(pl)),
+              id: newPlanId,
+              established: true,
+              carriedFromSeason: src.seasonYear || "",
+              completedDate: "",
+              terminatedDate: "",
+              terminateMethod: "",
+              copiedFromId: pl.id
+            });
+            const srcEvs = (src.logs || []).filter((l) => l.plantingId === pl.id && (l.stage === "sow" || l.type === "sow" || l.stage === "plantout" || l.type === "plantout"));
+            if (srcEvs.length) {
+              srcEvs.forEach((ev) => {
+                next.logs.push({
+                  ...JSON.parse(JSON.stringify(ev)),
+                  id: uid("log"),
+                  plantingId: newPlanId,
+                  requestedQty: 0,
+                  actualDeducted: 0
+                });
+              });
+            } else {
+              const oldDates = computePlantingDates(pl, src);
+              next.logs.push({
+                id: uid("log"),
+                bedId: pl.bedId,
+                date: oldDates.plantOut,
+                // A normal sow or plant-out event with no seed, so the log needs no extra type (Round 16 review).
+                type: pl.method === "direct" ? "sow" : "plantout",
+                stage: pl.method === "direct" ? "sow" : "plantout",
+                plantingId: newPlanId,
+                seedId: pl.seedId || "",
+                unit: "",
+                requestedQty: 0,
+                actualDeducted: 0,
+                phiDays: 0,
+                omri: false,
+                notes: `Carried from ${src.seasonYear || "previous season"}`
+              });
+            }
+            seenCopiedIds.add(pl.id);
+            return;
+          }
+
+          // R15-F1: Repeat last season's annual plantings / cover crops as fresh copies
+          if (isCover && !carryCovers) return;
+          if (!isCover && (isPerennial || isOverwinter)) return;
+          if (!isCover && !carryAnnuals) return;
+          if (seenCopiedIds.has(pl.id)) return;
+          if (next.seeds.length && !validSeedIds.has(pl.seedId)) return;
+
+          carried.push({
+            id: uid("plan"),
+            bedId: pl.bedId,
+            seedId: pl.seedId,
+            method: pl.method || "transplant",
+            anchorOffsetDays: Number(pl.anchorOffsetDays || 0),
+            indoorDays: Number(pl.indoorDays || 0),
+            packetsNeeded: pl.packetsNeeded !== undefined ? pl.packetsNeeded : 1,
+            lifespan: isCover ? (pl.lifespan || "annual") : "annual",
+            plantingKind: pl.plantingKind || "crop",
+            harvestStyle: pl.harvestStyle || "repeated",
+            curingDays: Number(pl.curingDays || 0),
+            terminatedDate: "",
+            terminateMethod: "",
+            completedDate: "",
+            established: false,
+            carriedFromSeason: "",
+            copiedFromId: pl.id
+          });
+          seenCopiedIds.add(pl.id);
+        });
+        next.plantings = carried;
       }
 
       currentFileHandle = null;
@@ -2080,7 +2238,15 @@
           });
           if (!handle) return;
           const file = await handle.getFile();
-          state = migrateFarmState(JSON.parse(await file.text()));
+          let parsed;
+          try {
+            parsed = migrateFarmState(JSON.parse(await file.text()));
+          } catch (schemaErr) {
+            alert(schemaErr.message);
+            setStatus(schemaErr.message);
+            return;
+          }
+          state = parsed;
           currentFileHandle = handle;
           currentFileName = handle.name || file.name;
           activeFieldId = "all";
@@ -2371,24 +2537,24 @@
     }
 
     function syncPlanDatesFromOffset() {
-      const offsetEl = document.getElementById("plan-frost-offset");
+      const offsetEl = document.getElementById("plan-anchor-offset");
       const pDateEl = document.getElementById("plan-planting-date");
       const iDaysEl = document.getElementById("plan-indoor-days");
       const sDateEl = document.getElementById("plan-start-date");
       const offset = Math.max(-365, Math.min(365, Number(offsetEl?.value) || 0));
-      const pDate = addDays(state.lastFrostDate, offset);
+      const pDate = addDays(state.anchorDate, offset);
       if (pDateEl && pDate) pDateEl.value = pDate;
       const lead = Math.max(0, Math.min(365, Number(iDaysEl?.value) || 0));
       if (sDateEl && pDate) sDateEl.value = addDays(pDate, -lead);
     }
 
     function syncPlanOffsetFromPlantingDate() {
-      const offsetEl = document.getElementById("plan-frost-offset");
+      const offsetEl = document.getElementById("plan-anchor-offset");
       const pDateEl = document.getElementById("plan-planting-date");
       const iDaysEl = document.getElementById("plan-indoor-days");
       const sDateEl = document.getElementById("plan-start-date");
       if (!pDateEl?.value) return;
-      const offset = Math.max(-365, Math.min(365, diffDays(state.lastFrostDate, pDateEl.value)));
+      const offset = Math.max(-365, Math.min(365, diffDays(state.anchorDate, pDateEl.value)));
       if (offsetEl) offsetEl.value = offset;
       const lead = Math.max(0, Math.min(365, Number(iDaysEl?.value) || 0));
       if (sDateEl) sDateEl.value = addDays(pDateEl.value, -lead);
@@ -2432,15 +2598,25 @@
         document.getElementById("plan-bed").value = existing.bedId;
         document.getElementById("plan-seed").value = existing.seedId;
         document.getElementById("plan-method").value = existing.method || "transplant";
-        document.getElementById("plan-frost-offset").value = existing.frostOffsetDays ?? 14;
-        document.getElementById("plan-indoor-days").value = existing.indoorDays !== undefined ? existing.indoorDays : Math.round((Number(existing.indoorWeeks) || 6) * 7);
+        document.getElementById("plan-anchor-offset").value = existing.anchorOffsetDays ?? 14;
+        document.getElementById("plan-indoor-days").value = existing.indoorDays ?? 0;
         document.getElementById("plan-packets").value = existing.packetsNeeded !== undefined ? existing.packetsNeeded : 1;
+        document.getElementById("plan-lifespan").value = existing.lifespan || "annual";
+        document.getElementById("plan-kind").value = existing.plantingKind || "crop";
+        document.getElementById("plan-harvest-style").value = existing.harvestStyle || "repeated";
+        document.getElementById("plan-curing-days").value = existing.curingDays || 0;
+        document.getElementById("plan-terminated-date").value = existing.terminatedDate || "";
+        document.getElementById("plan-terminate-method").value = existing.terminateMethod || "";
         if (logRow) {
-          logRow.classList.remove("hidden");
-          const isDirect = existing.method === "direct";
-          btnLogSow?.classList.toggle("hidden", !isDirect);
-          btnLogStart?.classList.toggle("hidden", isDirect);
-          btnLogOut?.classList.toggle("hidden", isDirect);
+          if (existing.established) {
+            logRow.classList.add("hidden");
+          } else {
+            logRow.classList.remove("hidden");
+            const isDirect = existing.method === "direct";
+            btnLogSow?.classList.toggle("hidden", !isDirect);
+            btnLogStart?.classList.toggle("hidden", isDirect);
+            btnLogOut?.classList.toggle("hidden", isDirect);
+          }
         }
       } else {
         editingPlanId = null;
@@ -2449,9 +2625,15 @@
         delBtn?.classList.add("hidden");
         if (logRow) logRow.classList.add("hidden");
         document.getElementById("plan-method").value = "transplant";
-        document.getElementById("plan-frost-offset").value = 14;
+        document.getElementById("plan-anchor-offset").value = 14;
         document.getElementById("plan-indoor-days").value = 42;
         document.getElementById("plan-packets").value = 1;
+        document.getElementById("plan-lifespan").value = "annual";
+        document.getElementById("plan-kind").value = "crop";
+        document.getElementById("plan-harvest-style").value = "repeated";
+        document.getElementById("plan-curing-days").value = 0;
+        document.getElementById("plan-terminated-date").value = "";
+        document.getElementById("plan-terminate-method").value = "";
       }
       renderPlanLoggedEvents(editingPlanId);
       syncPlanIndoorVisibility();
@@ -2482,7 +2664,7 @@
         const lbl = stageLabels[ev.stage || ev.type] || ev.stage || ev.type;
         const usesSeed = ev.stage === "start" || ev.stage === "sow" || ev.type === "start" || ev.type === "sow";
         const amtText = usesSeed
-          ? (ev.alreadyDeducted ? " (prior stock)" : ` · ${escapeHtml(formatQtyUnit(ev.actualDeducted ?? 0, ev.unit || "packet"))}`)
+          ? ` · ${escapeHtml(formatQtyUnit(ev.actualDeducted ?? 0, ev.unit || "packet"))}`
           : "";
         return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border-light,#e2e8f0);">
           <span><strong>${escapeHtml(lbl)}</strong> · ${escapeHtml(ev.date || "")}${amtText}</span>
@@ -2495,7 +2677,7 @@
           const ev = state.logs.find((l) => l.id === evtId);
           if (!ev) return;
           const usesSeed = ev.stage === "start" || ev.stage === "sow" || ev.type === "start" || ev.type === "sow";
-          const restoreMsg = usesSeed && !ev.alreadyDeducted && Number(ev.actualDeducted || 0) > 0
+          const restoreMsg = usesSeed && Number(ev.actualDeducted || 0) > 0
             ? ` and restore ${formatQtyUnit(ev.actualDeducted, ev.unit || "packet")} to stock`
             : "";
           if (!confirm(`Remove this logged event (${ev.date || ""})${restoreMsg}?`)) return;
@@ -2522,7 +2704,7 @@
         document.getElementById("btn-plan-log-plantout")?.classList.toggle("hidden", isDirect);
       }
     });
-    document.getElementById("plan-frost-offset")?.addEventListener("input", syncPlanDatesFromOffset);
+    document.getElementById("plan-anchor-offset")?.addEventListener("input", syncPlanDatesFromOffset);
     document.getElementById("plan-planting-date")?.addEventListener("change", syncPlanOffsetFromPlantingDate);
     document.getElementById("plan-indoor-days")?.addEventListener("input", syncPlanStartDateFromLeadDays);
     document.getElementById("plan-start-date")?.addEventListener("change", syncPlanLeadDaysFromStartDate);
@@ -2542,28 +2724,47 @@
       const bedId = document.getElementById("plan-bed").value;
       const seedId = document.getElementById("plan-seed").value;
       const method = document.getElementById("plan-method").value;
-      const frostOffsetDays = Math.max(-365, Math.min(365, Number(document.getElementById("plan-frost-offset").value) || 0));
+      const anchorOffsetDays = Math.max(-365, Math.min(365, Number(document.getElementById("plan-anchor-offset").value) || 0));
       const indoorDays = method === "transplant" ? Math.max(0, Math.min(365, Number(document.getElementById("plan-indoor-days").value) || 0)) : 0;
       const packetsNeeded = Math.max(0, Number(document.getElementById("plan-packets").value) || 0);
+      const lifespan = document.getElementById("plan-lifespan")?.value || "annual";
+      const plantingKind = document.getElementById("plan-kind")?.value || "crop";
+      const harvestStyle = document.getElementById("plan-harvest-style")?.value || "repeated";
+      const curingDays = harvestStyle === "cured" ? Math.max(0, Number(document.getElementById("plan-curing-days")?.value) || 0) : 0;
+      const terminatedDate = document.getElementById("plan-terminated-date")?.value || "";
+      const terminateMethod = document.getElementById("plan-terminate-method")?.value || "";
 
       const existing = editingPlanId ? state.plantings.find((p) => p.id === editingPlanId) : null;
       if (existing) {
         existing.bedId = bedId;
         existing.seedId = seedId;
         existing.method = method;
-        existing.frostOffsetDays = frostOffsetDays;
+        existing.anchorOffsetDays = anchorOffsetDays;
         existing.indoorDays = indoorDays;
-        delete existing.indoorWeeks;
         existing.packetsNeeded = packetsNeeded;
+        existing.lifespan = lifespan;
+        existing.plantingKind = plantingKind;
+        existing.harvestStyle = harvestStyle;
+        existing.curingDays = curingDays;
+        existing.terminatedDate = terminatedDate;
+        existing.terminateMethod = terminateMethod;
       } else {
         state.plantings.push({
           id: uid("plan"),
           bedId,
           seedId,
           method,
-          frostOffsetDays,
+          anchorOffsetDays,
           indoorDays,
-          packetsNeeded
+          packetsNeeded,
+          lifespan,
+          plantingKind,
+          harvestStyle,
+          curingDays,
+          terminatedDate,
+          terminateMethod,
+          completedDate: "",
+          copiedFromId: ""
         });
       }
       editingPlanId = null;
@@ -2583,6 +2784,11 @@
     }
     logPlantingEventFn = logPlantingEvent;
     function logPlantingEventImpl({ plantingId, stage, date, bedId, seedId, requestedQty, notes }) {
+      const targetPlan = plantingId ? state.plantings.find((p) => p.id === plantingId) : null;
+      if (targetPlan && targetPlan.established && (stage === "sow" || stage === "start" || stage === "plantout")) {
+        setStatus("Established planting is already in the ground — no seed deducted.");
+        return false;
+      }
       const usesSeed = stage === "sow" || stage === "start";
       let actualDeducted = 0;
       let unit = "packet";
@@ -2727,17 +2933,34 @@
       planFieldFilter = e.target.value || "all";
       renderPlan();
     });
+    document.querySelectorAll("[data-gantt-zoom]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ganttZoom = btn.dataset.ganttZoom || "12m";
+        document.querySelectorAll("[data-gantt-zoom]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderPlan();
+      });
+    });
+    const syncPlanKindUI = () => {
+      const isCover = document.getElementById("plan-kind")?.value === "cover";
+      document.getElementById("plan-harvest-style-wrap")?.classList.toggle("hidden", isCover);
+      document.getElementById("plan-terminate-wrap")?.classList.toggle("hidden", !isCover);
+      const isCured = document.getElementById("plan-harvest-style")?.value === "cured";
+      document.getElementById("plan-curing-days-wrap")?.classList.toggle("hidden", !isCured);
+    };
+    document.getElementById("plan-kind")?.addEventListener("change", syncPlanKindUI);
+    document.getElementById("plan-harvest-style")?.addEventListener("change", syncPlanKindUI);
   }
 
   window.__StarlightFMSCore = {
     getState: () => state,
-    setState: (next) => { state = migrateFarmState(next); saveAutosave(); renderAll(); },
+    setState: (next) => { const validated = migrateFarmState(next); state = validated; saveAutosave(); renderAll(); },
     getSelectedBedId: () => selectedBedId,
     getActiveFieldId: () => activeFieldId,
     setActiveFieldId: (id) => { activeFieldId = id; renderAll(); },
     getActiveView: () => activeView,
     setActiveView: (v) => { activeView = v || "plan"; },
     setPlanFieldFilter: (id) => { planFieldFilter = id || "all"; renderPlan(); },
+    hasUnsavedChanges: () => hasLoadedProject && isDirty,
     getVisibleBeds,
     evaluateBedAttention,
     evaluateFieldAttention,

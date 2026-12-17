@@ -608,12 +608,19 @@
         </div>
       </div>
       <div class="form-row">
-        <label for="csv-crs">Source Coordinate System</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label for="csv-crs" style="margin:0;">Source Coordinate System</label>
+          <button type="button" class="btn-link btn-open-crs-manager" style="font-size:11.5px;background:none;border:none;color:var(--accent,#2563eb);cursor:pointer;font-weight:600;padding:0;">Manage CRS…</button>
+        </div>
         <select id="csv-crs" class="form-control">
           <option value="EPSG:4326">WGS 84 Lat/Lon (EPSG:4326)</option>
           <option value="EPSG:3857">Web Mercator (EPSG:3857)</option>
           <option value="EPSG:32617">UTM Zone 17N (EPSG:32617)</option>
           <option value="EPSG:32618">UTM Zone 18N (EPSG:32618)</option>
+          <option value="EPSG:32150">WV North NAD83 (m — EPSG:32150)</option>
+          <option value="EPSG:32151">WV South NAD83 (m — EPSG:32151)</option>
+          <option value="EPSG:26853">WV North NAD83 (ftUS — EPSG:26853)</option>
+          <option value="EPSG:26854">WV South NAD83 (ftUS — EPSG:26854)</option>
         </select>
       </div>
       <div class="modal-actions">
@@ -641,7 +648,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.1.1-beta</span>
+            <span class="info-version-badge">Version 1.2.1-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -758,7 +765,10 @@
         <input id="ps-name" type="text" class="form-control" />
       </div>
       <div class="form-row">
-        <label for="ps-crs">Display CRS</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label for="ps-crs" style="margin:0;">Display CRS</label>
+          <button type="button" class="btn-link btn-open-crs-manager" style="font-size:11.5px;background:none;border:none;color:var(--accent,#2563eb);cursor:pointer;font-weight:600;padding:0;">Manage CRS…</button>
+        </div>
         <select id="ps-crs" class="form-control">
           <option value="EPSG:4326">WGS 84 (Lat/Lon — EPSG:4326)</option>
           <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
@@ -766,6 +776,10 @@
           <option value="ESRI:102008">North America Albers Equal Area</option>
           <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
           <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+          <option value="EPSG:32150">WV North NAD83 (m — EPSG:32150)</option>
+          <option value="EPSG:32151">WV South NAD83 (m — EPSG:32151)</option>
+          <option value="EPSG:26853">WV North NAD83 (ftUS — EPSG:26853)</option>
+          <option value="EPSG:26854">WV South NAD83 (ftUS — EPSG:26854)</option>
         </select>
       </div>
       <div class="form-row">
@@ -790,6 +804,82 @@
       <div class="modal-actions">
         <button id="btn-sample-cancel" class="btn-sm">Cancel</button>
         <button id="btn-sample-confirm" class="btn-sm danger">Load Sample Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Coordinate Systems (Custom CRS) Modal -->
+  <div id="crs-manage-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:600px;width:95vw;max-height:88vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">Manage Coordinate Systems</h3>
+        <button type="button" id="btn-close-crs-manage" class="btn-sm" aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:12px;color:#475569;margin:0 0 10px 0;">
+        Live map stays in Web Mercator (EPSG:3857). Custom projections are saved inside this <code>.slgis</code> project and used for CSV import, status-bar readouts, layout grids, and exports.
+      </p>
+
+      <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Custom Project CRS</div>
+      <div id="crs-custom-list" style="border:1px solid #e2e8f0;border-radius:6px;padding:6px;margin-bottom:12px;max-height:150px;overflow-y:auto;background:#f8fafc;">
+        <div style="font-size:12px;color:#64748b;padding:4px;">No custom coordinate systems in this project yet.</div>
+      </div>
+
+      <div style="border:1px solid #cbd5e1;border-radius:6px;padding:10px;background:#fff;margin-bottom:12px;">
+        <div id="crs-form-title" style="font-size:12.5px;font-weight:700;margin-bottom:8px;">Add Custom CRS</div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <label for="crs-input-name" style="font-size:11.5px;">Display Name *</label>
+          <input id="crs-input-name" type="text" class="form-control" placeholder="e.g., NAD83 / Ohio South (ftUS)" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 120px;gap:8px;margin-bottom:6px;">
+          <div class="form-row" style="margin:0;">
+            <label for="crs-input-epsg" style="font-size:11.5px;">EPSG / Authority Code (optional)</label>
+            <input id="crs-input-epsg" type="text" class="form-control" placeholder="e.g., EPSG:3735" />
+          </div>
+          <div class="form-row" style="margin:0;">
+            <label for="crs-input-units" style="font-size:11.5px;">Units</label>
+            <select id="crs-input-units" class="form-control">
+              <option value="m">Meters (m)</option>
+              <option value="us-ft">US survey ft (ftUS)</option>
+              <option value="ft">Int'l feet (ft)</option>
+              <option value="deg">Degrees (deg)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="crs-input-proj4" style="font-size:11.5px;margin:0;">PROJ4 Definition String *</label>
+            <span style="font-size:11px;color:#64748b;">
+              <a href="https://epsg.io/" target="_blank" rel="noopener noreferrer" style="color:#2563eb;">EPSG.io ↗</a>
+            </span>
+          </div>
+          <textarea id="crs-input-proj4" class="form-control" rows="2" style="font-family:monospace;font-size:11.5px;" placeholder="+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs"></textarea>
+        </div>
+        <div id="crs-validate-output" style="font-size:11.5px;padding:6px 8px;border-radius:4px;margin-bottom:8px;display:none;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;">
+            <span>Quick NAD83/UTM:</span>
+            <input id="crs-utm-zone" type="number" min="1" max="60" value="17" style="width:52px;padding:2px 4px;font-size:11.5px;" />
+            <select id="crs-utm-hemi" style="padding:2px 4px;font-size:11.5px;">
+              <option value="N">N</option>
+              <option value="S">S</option>
+            </select>
+            <button type="button" id="btn-crs-fill-utm" class="btn-sm" style="padding:2px 6px;font-size:11px;">Fill</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-crs-cancel-edit" class="btn-sm" style="display:none;">Cancel Edit</button>
+            <button type="button" id="btn-crs-test" class="btn-sm">Validate</button>
+            <button type="button" id="btn-crs-save" class="btn-sm primary">Save CRS</button>
+          </div>
+        </div>
+      </div>
+
+      <details style="font-size:12px;">
+        <summary style="cursor:pointer;font-weight:700;color:#334155;">Built-in Coordinate Systems</summary>
+        <div id="crs-builtin-list" style="margin-top:6px;max-height:130px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:6px;background:#f8fafc;"></div>
+      </details>
+
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" id="btn-done-crs-manage" class="btn-sm primary">Done</button>
       </div>
     </div>
   </div>

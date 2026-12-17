@@ -142,10 +142,15 @@
             </div>
             <button id="btn-add-planting" class="btn-sm primary">+ Add Planting</button>
           </div>
-          <div class="filter-bar">
+          <div class="filter-bar" style="flex-wrap:wrap;gap:8px;">
             <div class="lens-bar">
               <button id="plan-view-crop" class="lens-btn active" data-plan-mode="crop">By Crop &amp; Variety</button>
               <button id="plan-view-bed" class="lens-btn" data-plan-mode="bed">By Bed</button>
+            </div>
+            <div class="lens-bar" aria-label="Gantt zoom">
+              <button type="button" id="gantt-zoom-season" class="lens-btn" data-gantt-zoom="season">1 Season</button>
+              <button type="button" id="gantt-zoom-12m" class="lens-btn active" data-gantt-zoom="12m">12 Months</button>
+              <button type="button" id="gantt-zoom-multi" class="lens-btn" data-gantt-zoom="multi">Multi-year</button>
             </div>
             <div class="season-field">
               <label for="plan-field-filter">Field:</label>
@@ -156,6 +161,8 @@
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-planned"></span> Planned</span>
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-logged">✓</span> Logged</span>
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-overdue"></span> Overdue</span>
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-cover"></span> Cover crop</span>
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-perennial"></span> Perennial</span>
           </div>
           <div id="gantt-container" class="gantt-wrap"></div>
           <div class="data-table-wrap">
@@ -431,15 +438,9 @@
           <button type="button" id="btn-nf-estimate" class="btn-sm" style="white-space:nowrap;">Estimate from ZIP</button>
         </div>
       </div>
-      <div class="form-grid-2">
-        <div class="form-row">
-          <label for="nf-last-frost">Last Spring Frost</label>
-          <input id="nf-last-frost" type="date" class="form-control" value="2027-04-20" />
-        </div>
-        <div class="form-row">
-          <label for="nf-first-frost">First Fall Frost</label>
-          <input id="nf-first-frost" type="date" class="form-control" value="2027-10-15" />
-        </div>
+      <div class="form-row">
+        <label for="nf-anchor-date">Season Anchor Date</label>
+        <input id="nf-anchor-date" type="date" class="form-control" value="2027-04-20" />
       </div>
       <div id="nf-frost-hint" class="form-hint">Enter a US ZIP code to estimate frost dates, or set them manually.</div>
       <div class="form-grid-2" style="margin-top:8px;">
@@ -484,12 +485,16 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row">
-          <label for="fs-last-frost">Last Spring Frost</label>
-          <input id="fs-last-frost" type="date" class="form-control" />
+          <label for="fs-anchor-label">Anchor Label</label>
+          <select id="fs-anchor-label" class="form-control">
+            <option value="Last frost">Last frost</option>
+            <option value="Rains start">Rains start</option>
+            <option value="Custom">Custom</option>
+          </select>
         </div>
         <div class="form-row">
-          <label for="fs-first-frost">First Fall Frost</label>
-          <input id="fs-first-frost" type="date" class="form-control" />
+          <label for="fs-anchor-date">Season Anchor Date</label>
+          <input id="fs-anchor-date" type="date" class="form-control" />
         </div>
       </div>
       <div id="fs-frost-hint" class="form-hint"></div>
@@ -549,12 +554,26 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row">
-          <label for="ns-last-frost">Last Spring Frost</label>
-          <input id="ns-last-frost" type="date" class="form-control" />
+          <label for="ns-season-start">Season Start</label>
+          <input id="ns-season-start" type="date" class="form-control" />
         </div>
         <div class="form-row">
-          <label for="ns-first-frost">First Fall Frost</label>
-          <input id="ns-first-frost" type="date" class="form-control" />
+          <label for="ns-season-end">Season End</label>
+          <input id="ns-season-end" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="ns-anchor-label">Anchor Label</label>
+          <select id="ns-anchor-label" class="form-control">
+            <option value="Last frost">Last frost</option>
+            <option value="Rains start">Rains start</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="ns-anchor-date">Season Anchor Date</label>
+          <input id="ns-anchor-date" type="date" class="form-control" />
         </div>
       </div>
       <div class="drawer-section" style="padding:10px 12px;background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:8px;margin-bottom:8px;">
@@ -565,10 +584,13 @@
         <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
           <input id="ns-carry-stockroom" type="checkbox" checked /> Stockroom Catalog (Seeds, Amendments, Pesticides, Supplies, Products)
         </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
-          <input id="ns-carry-plantings" type="checkbox" /> Planting Plan (keep scheduled plantings)
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
+          <input id="ns-repeat-annuals" type="checkbox" checked /> Repeat last season's annual plantings (fresh, linked to new anchor date)
         </label>
-        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Activity Logs, Harvests, Packs, and Orders always start fresh for the new season.</div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+          <input id="ns-repeat-covers" type="checkbox" /> Repeat last season's cover crops
+        </label>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Active perennial and unfinished overwinter plantings always carry as established when Fields &amp; Beds are carried. Activity Logs, Harvests, Packs, and Orders start fresh.</div>
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-new-season" class="btn-sm">Cancel</button>
@@ -710,12 +732,60 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row">
+          <label for="plan-lifespan">Lifespan</label>
+          <select id="plan-lifespan" class="form-control">
+            <option value="annual">Annual</option>
+            <option value="overwinter">Overwinter</option>
+            <option value="perennial">Perennial</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="plan-kind">Planting Kind</label>
+          <select id="plan-kind" class="form-control">
+            <option value="crop">Crop (Harvestable)</option>
+            <option value="cover">Cover Crop (Non-harvest)</option>
+          </select>
+        </div>
+      </div>
+      <div id="plan-harvest-style-wrap" class="form-grid-2">
+        <div class="form-row">
+          <label for="plan-harvest-style">Harvest Style</label>
+          <select id="plan-harvest-style" class="form-control">
+            <option value="repeated">Repeated</option>
+            <option value="once">Once (cut/pull)</option>
+            <option value="cured">Cured (post-harvest)</option>
+          </select>
+        </div>
+        <div class="form-row" id="plan-curing-days-wrap">
+          <label for="plan-curing-days">Curing Days</label>
+          <input id="plan-curing-days" type="number" min="0" max="365" class="form-control" value="0" />
+        </div>
+      </div>
+      <div id="plan-terminate-wrap" class="form-grid-2 hidden">
+        <div class="form-row">
+          <label for="plan-terminated-date">Terminated Date</label>
+          <input id="plan-terminated-date" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="plan-terminate-method">Terminate Method</label>
+          <select id="plan-terminate-method" class="form-control">
+            <option value="">—</option>
+            <option value="mow">Mow</option>
+            <option value="till">Till</option>
+            <option value="crimp">Crimp</option>
+            <option value="winterkill">Winterkill</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
           <label for="plan-planting-date">Planting date</label>
           <input id="plan-planting-date" type="date" class="form-control" />
         </div>
         <div class="form-row">
-          <label for="plan-frost-offset">Days after last frost</label>
-          <input id="plan-frost-offset" type="number" min="-365" max="365" class="form-control" value="14" />
+          <label for="plan-anchor-offset">Days after season anchor</label>
+          <input id="plan-anchor-offset" type="number" min="-365" max="365" class="form-control" value="14" />
         </div>
       </div>
       <div id="plan-indoor-row" class="form-grid-2">
@@ -800,6 +870,7 @@
             <option value="weeding">Weeding / Cultivation</option>
             <option value="pest_disease">Pest / Disease</option>
             <option value="soil_test">Soil Test</option>
+            <option value="activity">Field Activity</option>
             <option value="harvest">Harvest</option>
           </select>
         </div>
@@ -826,6 +897,27 @@
             <label for="log-seed-qty">Amount used <span id="log-seed-unit-label" style="font-weight:400;color:var(--text-muted);">(packet)</span></label>
             <input id="log-seed-qty" type="number" min="0" step="any" class="form-control" value="1" />
           </div>
+        </div>
+      </div>
+      <div id="log-activity-wrap" class="form-grid-2" style="display:none;">
+        <div class="form-row">
+          <label for="log-activity-preset">Activity</label>
+          <select id="log-activity-preset" class="form-control">
+            <option value="mulching">Mulching</option>
+            <option value="laying weed barrier">Laying weed barrier</option>
+            <option value="tilling">Tilling</option>
+            <option value="mowing">Mowing</option>
+            <option value="pruning">Pruning</option>
+            <option value="trellising">Trellising</option>
+            <option value="weeding">Weeding</option>
+            <option value="thinning">Thinning</option>
+            <option value="irrigation setup">Irrigation setup</option>
+            <option value="__custom__">Custom activity…</option>
+          </select>
+        </div>
+        <div class="form-row" id="log-activity-custom-wrap" style="display:none;">
+          <label for="log-activity-custom">Custom Activity Name</label>
+          <input id="log-activity-custom" type="text" class="form-control" placeholder="e.g., flaming paths" />
         </div>
       </div>
       <div id="log-inv-wrap" class="form-grid-2" style="display:none;">
@@ -996,6 +1088,14 @@
           <option value="heads">heads</option>
           <option value="pints">pints</option>
         </select>
+      </div>
+      <div class="form-row" style="display:flex;align-items:center;gap:8px;">
+        <input id="harv-final" type="checkbox" />
+        <label for="harv-final" style="margin:0;cursor:pointer;">Final harvest (mark planting completed)</label>
+      </div>
+      <div class="form-row">
+        <label for="harv-notes">Notes (optional)</label>
+        <input id="harv-notes" type="text" class="form-control" placeholder="e.g., Grade A, first pick" />
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-harvest" class="btn-sm">Cancel</button>
@@ -1275,7 +1375,7 @@
         <div>
           <h3 style="margin:0;">Starlight FMS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 0.2.1-beta</span>
+            <span class="info-version-badge">Version 0.4.0-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
