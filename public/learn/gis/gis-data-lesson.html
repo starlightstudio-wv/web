@@ -2,11 +2,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside a GIS Lesson</title>
 <!-- Inside a GIS: Layers, Vector and Raster Data, and Scale. © 2026 Starlight Studio, a 501(c)(3) nonprofit. https://starlightstudio.cc
-     Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Starlight Studio names and logos are not included in this license. -->
+     All rights reserved. Teachers may use and print this lesson with their own students. -->
 <!-- Built from the Starlight Studio Learn lesson kit. Search for CUSTOMIZE to find every lesson-specific spot. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
-<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fira+Mono:wght@400;500&display=swap">
 
 <style>
@@ -359,6 +358,10 @@
   .sim-block { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--readout-bg); }
   .sim-block:has(.vis-slot:empty):has(.ctx-slot:empty) { background: transparent; border: none; padding: 0; }
   .sim-block .vis-slot { display: block; }
+  /* pinned tool: the picture (and chart) stay on screen while the controls scroll under them */
+  .sim-block .vis-slot:not(:empty) { position: sticky; top: var(--bar-h); z-index: 6; background: var(--readout-bg); padding-bottom: 6px; box-shadow: 0 10px 8px -10px rgba(30, 34, 53, 0.4); }
+  .vis-col .sim-block .vis-slot:not(:empty) { top: 0; background: var(--bg); }
+  .visual.pin1 .chart-tabs { order: 3; } /* picture and chart take turns: the buttons stay at the bottom */
   .sim-block .vis-slot:empty, .sim-block .ctx-slot:empty { display: none; }
   .sim-ctl { display: flex; flex-direction: column; gap: 12px; }
   .try .row-btns { margin-top: 8px; }
@@ -1577,7 +1580,7 @@ var LESSON_PHOTOS = {"topo": {"src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQA
   // =====================================================================
   var KICKER = 'GIS';                       // small label above the title (e.g. 'Nuclear Physics')
   var FULL_TITLE = 'Inside a GIS: Layers, Vector and Raster Data, and Scale'; // the title-screen heading: the top-bar name + its tag line
-  var CREDIT = '<div class="credit">Lesson by <b>Jeff Groff</b>. Terms follow <b><i>Essentials of Geographic Information Systems</i></b> by Jonathan Campbell and Michael Shin (CC BY-NC-SA).<br>© 2026 Starlight Studio · starlightstudio.cc<br>Licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">CC BY-NC-SA 4.0</a></div>';
+  var CREDIT = '<div class="credit">Lesson by <b>Jeff Groff</b>. Terms follow <b><i>Essentials of Geographic Information Systems</i></b> by Jonathan Campbell and Michael Shin (CC BY-NC-SA).<br>© 2026 Starlight Studio · starlightstudio.cc<br>All rights reserved. Teachers may use and print these materials with their own students.</div>';
   var INTRO = photo('topo') + '<p>A GIS stores the world as layers of data. In this lesson, you will learn what a map is, how a GIS stacks layers, how vector data (points, lines, and polygons) and raster data (grids of cells) store places, how map scale controls detail, and how to judge and store data.</p>';
   var START_MSG = '<b>New here?</b> Start with Part A of the lesson.';
   var LESSON_CARD = 'Part A: maps, layers, and vector data. Part B: raster data, scale, and data quality.';
@@ -1974,7 +1977,23 @@ var LESSON_PHOTOS = {"topo": {"src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQA
     setChartTabs();
   }
   // CUSTOMIZE: the buttons above a tool's chart (hidden for tools without a chart)
-  function setChartTabs() { $('chart-tabs').hidden = true; } // no tool in this lesson has a chart
+  // pinned tool: the picture and chart get at most about two-thirds of the screen's height, so the controls under them stay in view;
+  // when the two don't both fit, they take turns, with a Picture button first among the chart buttons (which stay at the bottom)
+  var PIN1 = false, SHOW = 'pic', PIN_SHARE = 0.64;
+  function setChartTabs() {
+    setChartTabs0();
+    var ct = $('chart-tabs'); if (!PIN1) return;
+    if (ct.hidden) { ct.hidden = false; ct.innerHTML = '<button data-g="__chart">Chart</button>'; }
+    ct.querySelectorAll('button').forEach(function (b) { if (SHOW === 'pic') b.classList.remove('active'); else if (b.dataset.g === '__chart') b.classList.add('active'); });
+    ct.insertAdjacentHTML('afterbegin', '<button data-g="__pic" class="' + (SHOW === 'pic' ? 'active' : '') + '">Picture</button>');
+  }
+  VIS.addEventListener('click', function (e) {
+    var b = e.target.closest('#chart-tabs button'); if (!b) return;
+    var g = b.dataset.g;
+    if (g === '__pic' || g === '__chart') { e.stopPropagation(); SHOW = g === '__pic' ? 'pic' : 'chart'; setChartTabs(); size(); return; }
+    if (PIN1) { SHOW = 'chart'; setTimeout(function () { setChartTabs(); size(); }, 0); }
+  }, true);
+  function setChartTabs0() { $('chart-tabs').hidden = true; } // no tool in this lesson has a chart
 
   function stopSims() { } // no tool in this lesson animates
   // sim tasks are checked whenever a tool changes (this lesson's tools have no Start button)
@@ -2083,7 +2102,6 @@ var LESSON_PHOTOS = {"topo": {"src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQA
     if (!visShown()) return;
     dpr = window.devicePixelRatio || 1;
     var v = view() || 'town', ch = hasChart(), BOT = $('bottom'), L, K, avW, compact;
-    BOT.hidden = !ch;
     if (VCOL.contains(VIS)) { // fill the column's width; the column scrolls if the tool is taller than the window
       avW = VCOL.clientWidth - parseFloat(getComputedStyle(VCOL).paddingRight) - 4; compact = avW < 520;
     } else {
@@ -2092,6 +2110,13 @@ var LESSON_PHOTOS = {"topo": {"src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQA
     }
     L = LAYS[v][compact ? 'compact' : 'full'];
     K = Math.max(0.3, avW / L.mw);
+    var avH = (VCOL.contains(VIS) ? VCOL.clientHeight : window.innerHeight - $('topbar').offsetHeight) * PIN_SHARE - (ch ? 50 : 8);
+    var pin1 = !!ch && (L.mh + L.ch) * K > avH;
+    if (pin1 !== PIN1) { PIN1 = pin1; VIS.classList.toggle('pin1', PIN1); setChartTabs(); }
+    var hgt = !ch ? L.mh : !PIN1 ? L.mh + L.ch : SHOW === 'pic' ? L.mh : L.ch;
+    K = Math.max(Math.min(K, 0.62), Math.min(K, avH / hgt)); // pinned tool: never shrink the drawings below about 60%
+    $('main-wrap').style.display = PIN1 && SHOW !== 'pic' ? 'none' : '';
+    BOT.hidden = !ch || (PIN1 && SHOW === 'pic');
     MW = L.mw; MH = L.mh; MS_K = CS_K = K;
     setCanvas(mainC, L.mw * K, L.mh * K);
     if (ch) { CW = L.cw; CH = L.ch; setCanvas(chartC, L.cw * K, L.ch * K); }

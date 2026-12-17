@@ -23,7 +23,7 @@ const search = [r.title, r.summary, r.subject, r.grades, r.collection ?? ''].joi
     </div>
     <h3>{r.title}</h3>
     <p class="summary">{r.summary}</p>
-    <p class="meta license-line">{r.creator && <>By {r.creator} · </>}{r.license === 'CC BY-NC-SA 4.0' ? <a href="/using-our-materials/">CC BY-NC-SA 4.0</a> : r.license}</p>
+    <p class="meta license-line">{r.creator && <>By {r.creator} · </>}<a href="/using-our-materials/">{r.license}</a></p>
     <div class="btn-row res-actions">
       <a class="btn btn-ink" href={r.url}>{label}<span class="sr-only">: {r.title}</span></a>
       {r.secondUrl && <a class="btn btn-outline" href={r.secondUrl}>{r.secondLabel || 'More'}<span class="sr-only">: {r.title}</span></a>}

@@ -6,7 +6,7 @@ summary: Eleven interactive lessons on how geographic information systems store,
 image: /media/gis-hillshade.jpg
 imageCredit: "Shaded relief of the Arbuckle Mountains, Oklahoma. Map: U.S. Geological Survey, National Atlas of the United States (public domain)."
 creator: Jeff Groff
-license: CC BY-NC-SA 4.0
+license: All rights reserved
 order: 1
 lessons:
   - title: Where on Earth?
