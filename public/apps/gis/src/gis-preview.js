@@ -330,11 +330,54 @@
       const featCount = state.layers.reduce((acc, l) => acc + (l.geojson?.features?.length || 0), 0);
       statsEl.textContent = `${state.layers.length} layer${state.layers.length === 1 ? "" : "s"} · ${featCount} feature${featCount === 1 ? "" : "s"}`;
     }
+    syncSaveControls();
+  }
+
+  function hasDirectFileSaveSupport() {
+    return typeof window.showSaveFilePicker === "function";
+  }
+
+  function syncSaveControls() {
+    const canDirectSave = hasDirectFileSaveSupport();
+    const hasTiedFile = canDirectSave
+      ? !!(currentFileHandle && typeof currentFileHandle.createWritable === "function")
+      : !!currentFileName;
+    const saveItem = document.getElementById("btn-save-project");
+    const saveIcon = document.getElementById("btn-save-icon");
+    const saveAsItem = document.getElementById("btn-save-as-project");
+    const unsavedDot = document.getElementById("save-unsaved-dot");
+    const saveEnabled = hasLoadedProject && hasTiedFile;
+
+    if (saveItem) {
+      saveItem.disabled = !saveEnabled;
+      saveItem.title = canDirectSave
+        ? (hasTiedFile ? `Save to ${currentFileName || "file"}` : "No file yet — use Save As…")
+        : (hasTiedFile ? `Downloads a new copy (${currentFileName})` : "No file yet — use Save As…");
+    }
+    if (saveAsItem) {
+      saveAsItem.disabled = !hasLoadedProject;
+    }
+    if (saveIcon) {
+      saveIcon.disabled = !saveEnabled;
+      if (!hasLoadedProject) {
+        saveIcon.title = "Save project (.slgis)";
+      } else if (!canDirectSave) {
+        saveIcon.title = "Downloads a new copy";
+      } else if (hasTiedFile) {
+        saveIcon.title = `Save to ${currentFileName || "file"} (Cmd/Ctrl+S)`;
+      } else {
+        saveIcon.title = "Save As… to link a file (Cmd/Ctrl+S)";
+      }
+    }
+    if (unsavedDot) {
+      unsavedDot.hidden = !(hasLoadedProject && hasUnsavedFileChanges);
+    }
   }
 
   function setProjectLoaded(loaded) {
     hasLoadedProject = !!loaded;
     document.body.classList.toggle("no-project", !loaded);
+    syncSaveControls();
     if (loaded) {
       requestAnimationFrame(() => map?.resize());
     }
@@ -460,29 +503,8 @@
     autosaveInFlight = true;
     try {
       const payload = buildProjectPayload();
-      const jsonText = JSON.stringify(payload, null, 2);
-      if (currentFileHandle && typeof currentFileHandle.createWritable === "function") {
-        try {
-          const perm = currentFileHandle.queryPermission
-            ? await currentFileHandle.queryPermission({ mode: "readwrite" })
-            : "granted";
-          if (perm === "granted") {
-            const writable = await currentFileHandle.createWritable();
-            await writable.write(jsonText);
-            await writable.close();
-            isDirty = false;
-            hasUnsavedFileChanges = false;
-            unsavedSinceAt = 0;
-            lastFileSavedAt = Date.now();
-            await idbClearDraft();
-            persistLastSavedSnapshot(currentFileName || currentFileHandle.name, payload);
-            renderProjectInfoBar();
-            setStatus(`Autosaved to ${currentFileName || currentFileHandle.name}`);
-            return;
-          }
-        } catch (_) {}
-      }
       const stats = countProjectStats(payload);
+      // R13-10: Autosave goes to browser cache (IndexedDB) only; disk files change only on explicit Save.
       const ok = await idbPutDraft({
         id: AUTOSAVE_KEY,
         savedAt: Date.now(),
@@ -1586,7 +1608,9 @@
       });
       if (!map) return;
       usingVectorStyle = true;
-      map.setStyle(styleUrl);
+      // diff: false forces a full style load, so "style.load" fires and our layers are re-added.
+      // A diffed setStyle drops the app's layers without firing it (seen when resuming a project).
+      map.setStyle(styleUrl, { diff: false });
       map.once("style.load", () => {
         syncMapLayers();
         syncHighlightOverlay();
@@ -1625,7 +1649,7 @@
         emptyStyle.sources["osm-tiles"] = sourceDef;
         emptyStyle.layers.push({ id: "basemap-layer", type: "raster", source: "osm-tiles" });
       }
-      map.setStyle(emptyStyle);
+      map.setStyle(emptyStyle, { diff: false });
       map.once("style.load", () => {
         syncMapLayers();
         syncHighlightOverlay();
@@ -2920,11 +2944,13 @@
         <button type="button" id="btn-view-map" class="tb-btn requires-project active" title="Switch to Map View">Map</button>
         <button type="button" id="btn-view-layout" class="tb-btn requires-project unlocked-lockable" title="Switch to Print &amp; Map Layout View"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="15" y1="9" x2="15" y2="21"/></svg> Layout <span class="unlocked-lock-badge">🔒</span></button>
       `;
+      const fileGroupEl = topbarEl.querySelector(".file-menu-group");
       const brandEl = topbarEl.querySelector(".brand");
-      if (brandEl) brandEl.after(switcher);
+      if (fileGroupEl) fileGroupEl.after(switcher);
+      else if (brandEl) brandEl.after(switcher);
       else topbarEl.prepend(switcher);
 
-      document.getElementById("btn-open-project")?.closest(".tool-group")?.classList.add("sl-map-only");
+      document.getElementById("btn-import-data")?.closest(".tool-group")?.classList.add("sl-map-only");
       document.getElementById("tool-pan")?.closest(".tool-group")?.classList.add("sl-map-only");
 
       const undoGroup = document.getElementById("btn-undo")?.closest(".tool-group");
@@ -3658,15 +3684,34 @@
       openInput.value = "";
     });
 
-    // Save Project (.slgis)
-    async function saveCurrentProject() {
-      const payload = buildProjectPayload();
-      const jsonText = JSON.stringify(payload, null, 2);
-      const defaultSlug = (state.projectName || "starlight-project")
+    // Save / Save As (.slgis) (R13-9)
+    function getDefaultProjectSlug() {
+      return (state.projectName || "starlight-project")
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "") || "starlight-project";
+    }
+
+    function downloadProjectCopy(fileName, jsonText) {
+      const finalName = /\.(slgis|json)$/i.test(fileName.trim()) ? fileName.trim() : `${fileName.trim()}.slgis`;
+      const blob = new Blob([jsonText], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = finalName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      markProjectSaved(finalName);
+      setStatus(`Saved ${finalName}`);
+      return true;
+    }
+
+    async function saveProjectAs() {
+      if (!hasLoadedProject) return false;
+      const payload = buildProjectPayload();
+      const jsonText = JSON.stringify(payload, null, 2);
+      const defaultSlug = getDefaultProjectSlug();
       if (typeof window.showSaveFilePicker === "function") {
         try {
           const handle = await window.showSaveFilePicker({
@@ -3684,21 +3729,89 @@
           return true;
         } catch (err) {
           if (err && err.name === "AbortError") return false;
+          setStatus("Ready", { persist: true });
+          alert("Could not save project: " + err.message);
+          return false;
         }
       }
       const fname = prompt("Save project file name:", currentFileName || `${defaultSlug}.slgis`);
       if (!fname) return false;
-      const finalName = /\.(slgis|json)$/i.test(fname.trim()) ? fname.trim() : `${fname.trim()}.slgis`;
-      const blob = new Blob([jsonText], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = finalName;
-      a.click();
-      markProjectSaved(finalName);
-      setStatus(`Saved ${finalName}`);
-      return true;
+      return downloadProjectCopy(fname, jsonText);
     }
-    document.getElementById("btn-save-project")?.addEventListener("click", saveCurrentProject);
+
+    async function saveCurrentProject({ allowSaveAsFallback = false } = {}) {
+      if (!hasLoadedProject) return false;
+      const payload = buildProjectPayload();
+      const jsonText = JSON.stringify(payload, null, 2);
+      if (typeof window.showSaveFilePicker === "function") {
+        if (currentFileHandle && typeof currentFileHandle.createWritable === "function") {
+          try {
+            if (currentFileHandle.queryPermission) {
+              const q = await currentFileHandle.queryPermission({ mode: "readwrite" });
+              if (q !== "granted" && currentFileHandle.requestPermission) {
+                const req = await currentFileHandle.requestPermission({ mode: "readwrite" });
+                if (req !== "granted") {
+                  setStatus("Save canceled — file permission denied.");
+                  return false;
+                }
+              }
+            }
+            const writable = await currentFileHandle.createWritable();
+            await writable.write(jsonText);
+            await writable.close();
+            markProjectSaved(currentFileName || currentFileHandle.name);
+            setStatus(`Saved ${currentFileName || currentFileHandle.name}`);
+            return true;
+          } catch (err) {
+            if (err && err.name === "AbortError") return false;
+            return saveProjectAs();
+          }
+        }
+        return allowSaveAsFallback ? saveProjectAs() : false;
+      }
+      if (currentFileName) {
+        return downloadProjectCopy(currentFileName, jsonText);
+      }
+      return allowSaveAsFallback ? saveProjectAs() : false;
+    }
+
+    // File menu dropdown wiring (R13-9)
+    const fileMenuBtn = document.getElementById("btn-file-menu");
+    const fileMenuDrop = document.getElementById("file-menu-dropdown");
+    function closeFileMenu() {
+      if (!fileMenuDrop || !fileMenuBtn) return;
+      fileMenuDrop.hidden = true;
+      fileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+    fileMenuBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!fileMenuDrop) return;
+      const nextHidden = !fileMenuDrop.hidden;
+      fileMenuDrop.hidden = nextHidden;
+      fileMenuBtn.setAttribute("aria-expanded", String(!nextHidden));
+    });
+    fileMenuDrop?.addEventListener("click", (e) => {
+      if (e.target.closest(".file-menu-item")) closeFileMenu();
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".file-menu-wrap")) closeFileMenu();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && fileMenuDrop && !fileMenuDrop.hidden) {
+        closeFileMenu();
+        fileMenuBtn?.focus();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
+        if (!hasLoadedProject) return;
+        e.preventDefault();
+        saveCurrentProject({ allowSaveAsFallback: true });
+      }
+    });
+
+    document.getElementById("btn-save-project")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: false }));
+    document.getElementById("btn-save-icon")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: false }));
+    document.getElementById("btn-save-as-project")?.addEventListener("click", saveProjectAs);
 
     // New Project & Unsaved Prompt
     const newProjModal = document.getElementById("new-project-modal");

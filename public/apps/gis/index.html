@@ -42,19 +42,24 @@
         <span><strong class="brand-starlight">starlight</strong> <span class="brand-gis">GIS</span></span>
       </div>
 
-      <div class="tool-group">
-        <button id="btn-new-project" class="tb-btn" title="Start a new empty project">New</button>
-        <div class="tb-btn-wrap">
-          <button id="btn-open-project" class="tb-btn">Open</button>
-          <div class="tb-hover-pop">
-            <strong>Valid Project Files</strong>
-            <ul>
-              <li><code>.slgis</code> — Starlight GIS Project</li>
-            </ul>
-            <div class="tb-hover-pop-note">Use <b>Import</b> to load GeoJSON, KML, GPX, CSV, Shapefile, or GeoTIFF data.</div>
+      <div class="tool-group file-menu-group">
+        <div class="file-menu-wrap">
+          <button id="btn-file-menu" class="tb-btn file-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu-dropdown">File ▾</button>
+          <div id="file-menu-dropdown" class="file-menu-dropdown" role="menu" hidden>
+            <button id="btn-new-project" class="file-menu-item" type="button" role="menuitem" title="Start a new empty project">New</button>
+            <button id="btn-open-project" class="file-menu-item" type="button" role="menuitem" title="Open project (.slgis)">Open…</button>
+            <div class="file-menu-sep" role="separator"></div>
+            <button id="btn-save-project" class="file-menu-item requires-project" type="button" role="menuitem" disabled title="Save project (.slgis)">Save</button>
+            <button id="btn-save-as-project" class="file-menu-item requires-project" type="button" role="menuitem" title="Save project as a new file (.slgis)">Save As…</button>
           </div>
         </div>
-        <button id="btn-save-project" class="tb-btn requires-project" title="Save project (.slgis)">Save</button>
+        <button id="btn-save-icon" class="tb-btn tb-icon-btn save-icon-btn requires-project" type="button" disabled title="Save project (.slgis)" aria-label="Save project">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span class="save-unsaved-dot" id="save-unsaved-dot" hidden aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="tool-group">
         <div class="tb-btn-wrap">
           <button id="btn-import-data" class="tb-btn requires-project">Import</button>
           <div class="tb-hover-pop">
@@ -636,7 +641,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.0.0-beta</span>
+            <span class="info-version-badge">Version 1.1.1-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>

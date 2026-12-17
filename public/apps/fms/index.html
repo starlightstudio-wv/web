@@ -49,10 +49,21 @@
         <span><strong class="brand-starlight">starlight</strong> <span class="brand-fms">FMS</span></span>
       </div>
 
-      <div class="tool-group">
-        <button id="btn-new-farm" class="tb-btn" title="Create a new farm">New</button>
-        <button id="btn-open-project" class="tb-btn" title="Open .slfms project">Open</button>
-        <button id="btn-save-project" class="tb-btn requires-project" title="Save .slfms project">Save</button>
+      <div class="tool-group file-menu-group">
+        <div class="file-menu-wrap">
+          <button id="btn-file-menu" class="tb-btn file-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu-dropdown">File ▾</button>
+          <div id="file-menu-dropdown" class="file-menu-dropdown" role="menu" hidden>
+            <button id="btn-new-farm" class="file-menu-item" type="button" role="menuitem" title="Create a new farm">New</button>
+            <button id="btn-open-project" class="file-menu-item" type="button" role="menuitem" title="Open .slfms project">Open…</button>
+            <div class="file-menu-sep" role="separator"></div>
+            <button id="btn-save-project" class="file-menu-item requires-project" type="button" role="menuitem" disabled title="Save .slfms project">Save</button>
+            <button id="btn-save-as-project" class="file-menu-item requires-project" type="button" role="menuitem" title="Save farm as a new file (.slfms)">Save As…</button>
+          </div>
+        </div>
+        <button id="btn-save-icon" class="tb-btn tb-icon-btn save-icon-btn requires-project" type="button" disabled title="Save .slfms project" aria-label="Save project">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span class="save-unsaved-dot" id="save-unsaved-dot" hidden aria-hidden="true"></span>
+        </button>
       </div>
 
       <div class="tool-group" style="border-right:none;">
@@ -64,6 +75,10 @@
       </div>
 
       <div class="spacer"></div>
+      <div class="tool-group sl-undo-group">
+        <button id="btn-undo" class="tb-btn requires-project" type="button" title="Undo (Cmd/Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="btn-redo" class="tb-btn requires-project" type="button" title="Redo (Shift+Cmd/Ctrl+Z)" disabled>↷ Redo</button>
+      </div>
       <button id="btn-toggle-season-bar" class="tb-btn tb-icon-btn requires-project" title="Hide Farm &amp; Season info bar" aria-label="Toggle Farm &amp; Season info bar" aria-expanded="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
       </button>
@@ -136,6 +151,11 @@
               <label for="plan-field-filter">Field:</label>
               <select id="plan-field-filter" class="season-input" style="min-width:170px;"></select>
             </div>
+          </div>
+          <div id="gantt-legend" class="gantt-legend" aria-label="Gantt bar key">
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-planned"></span> Planned</span>
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-logged">✓</span> Logged</span>
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-overdue"></span> Overdue</span>
           </div>
           <div id="gantt-container" class="gantt-wrap"></div>
           <div class="data-table-wrap">
@@ -306,7 +326,7 @@
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button id="btn-export-csv" class="btn-sm" title="Export currently filtered log rows to CSV">Export Filtered CSV</button>
-            <button id="btn-add-log" class="btn-sm primary">+ Log Activity</button>
+            <button id="btn-add-log" class="btn-sm primary">+ Log Event</button>
           </div>
         </div>
         <div class="filter-bar">
@@ -314,11 +334,14 @@
             <label for="log-filter-type">Event Type:</label>
             <select id="log-filter-type" class="season-input">
               <option value="all">All Events</option>
-              <option value="planting">Planting</option>
-              <option value="watering">Watering</option>
-              <option value="omri_input">OMRI Input / Amendment</option>
-              <option value="weeding">Weeding</option>
-              <option value="pest_disease">Pest / IPM</option>
+              <option value="planting">Planting (All)</option>
+              <option value="start">Seeds Started</option>
+              <option value="sow">Sowing</option>
+              <option value="plantout">Planted Out</option>
+              <option value="watering">Watering / Irrigation</option>
+              <option value="input">Input / Amendment</option>
+              <option value="weeding">Weeding / Cultivation</option>
+              <option value="pest_disease">Pest / Disease</option>
               <option value="soil_test">Soil Test</option>
               <option value="harvest">Harvest</option>
               <option value="pack">Packing</option>
@@ -625,13 +648,28 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row">
-          <label for="seed-packets">Packets / Qty</label>
-          <input id="seed-packets" type="number" min="0" step="1" class="form-control" value="1" />
+          <label for="seed-packets">Qty on hand</label>
+          <input id="seed-packets" type="number" min="0" step="any" class="form-control" value="1" />
         </div>
         <div class="form-row">
-          <label for="seed-lot">Lot # (Optional)</label>
-          <input id="seed-lot" type="text" class="form-control" placeholder="e.g., ORG-27A" />
+          <label for="seed-unit">Unit</label>
+          <select id="seed-unit" class="form-control">
+            <option value="packet">packet</option>
+            <option value="seeds">seeds</option>
+            <option value="g">g</option>
+            <option value="oz">oz</option>
+            <option value="lb">lb</option>
+            <option value="__other__">Other</option>
+          </select>
         </div>
+      </div>
+      <div id="seed-unit-other-wrap" class="form-row hidden">
+        <label for="seed-unit-other">Custom unit name (max 20 chars)</label>
+        <input id="seed-unit-other" type="text" maxlength="20" class="form-control" placeholder="e.g., flats" />
+      </div>
+      <div class="form-row">
+        <label for="seed-lot">Lot # (Optional)</label>
+        <input id="seed-lot" type="text" class="form-control" placeholder="e.g., ORG-27A" />
       </div>
       <div class="form-row" style="display:flex;align-items:center;gap:8px;">
         <input id="seed-organic" type="checkbox" checked />
@@ -666,25 +704,40 @@
           </select>
         </div>
         <div class="form-row">
-          <label for="plan-frost-offset">Days After Last Frost</label>
-          <input id="plan-frost-offset" type="number" min="-60" max="180" class="form-control" value="14" />
+          <label for="plan-packets">Seed needed <span id="plan-seed-unit-label" style="font-weight:400;color:var(--text-muted);">(packet)</span></label>
+          <input id="plan-packets" type="number" min="0" step="any" class="form-control" value="1" />
         </div>
       </div>
       <div class="form-grid-2">
         <div class="form-row">
-          <label for="plan-indoor-weeks">Indoor Lead Time (weeks, if transplant)</label>
-          <input id="plan-indoor-weeks" type="number" min="0" max="16" class="form-control" value="6" />
+          <label for="plan-planting-date">Planting date</label>
+          <input id="plan-planting-date" type="date" class="form-control" />
         </div>
         <div class="form-row">
-          <label for="plan-packets">Seed Packets Needed</label>
-          <input id="plan-packets" type="number" min="0" step="0.5" class="form-control" value="1" />
+          <label for="plan-frost-offset">Days after last frost</label>
+          <input id="plan-frost-offset" type="number" min="-365" max="365" class="form-control" value="14" />
+        </div>
+      </div>
+      <div id="plan-indoor-row" class="form-grid-2">
+        <div class="form-row">
+          <label for="plan-start-date">Start date (indoors)</label>
+          <input id="plan-start-date" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="plan-indoor-days">Start indoors (days before planting)</label>
+          <input id="plan-indoor-days" type="number" min="0" max="365" class="form-control" value="42" />
         </div>
       </div>
       <div id="plan-stock-hint" style="font-size:12px;color:var(--text-muted);margin-bottom:6px;"></div>
-      <label id="plan-verified-row" style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:6px 0;cursor:pointer;">
-        <input id="plan-verified" type="checkbox" />
-        <span>Verify planting occurred (deducts packets from seed stockroom)</span>
-      </label>
+      <div id="plan-log-buttons-row" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;">
+        <button type="button" id="btn-plan-log-sow" class="btn-sm">Log Sowing</button>
+        <button type="button" id="btn-plan-log-start" class="btn-sm">Log Seeds Started</button>
+        <button type="button" id="btn-plan-log-plantout" class="btn-sm">Log Planted Out</button>
+      </div>
+      <div id="plan-logged-events-wrap" class="hidden" style="margin:8px 0 6px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-subtle,#f8fafc);font-size:12px;">
+        <div style="font-weight:700;margin-bottom:4px;">Logged events</div>
+        <div id="plan-logged-events-list"></div>
+      </div>
       <div id="plan-rotation-warning" class="hidden" style="padding:8px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:12px;margin-top:6px;"></div>
       <div class="modal-actions">
         <button id="btn-delete-planting" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
@@ -694,45 +747,104 @@
     </div>
   </div>
 
+  <!-- Planting Event Log Modal (Preview + Unlocked, R13-3) -->
+  <div id="planting-event-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="pe-modal-title">Log Sowing</h3>
+      <p id="pe-modal-subtitle" style="margin:0 0 10px;font-size:12.5px;color:var(--text-muted);"></p>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="pe-date">Date</label>
+          <input id="pe-date" type="date" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="pe-bed">Bed / Zone</label>
+          <select id="pe-bed" class="form-control"></select>
+        </div>
+      </div>
+      <div id="pe-seed-fields" class="form-grid-2">
+        <div class="form-row">
+          <label for="pe-seed">Seed Lot</label>
+          <select id="pe-seed" class="form-control"></select>
+        </div>
+        <div class="form-row">
+          <label for="pe-amount">Amount used <span id="pe-unit-label" style="font-weight:400;color:var(--text-muted);">(packet)</span></label>
+          <input id="pe-amount" type="number" min="0" step="any" class="form-control" value="1" />
+        </div>
+      </div>
+      <div id="pe-stock-note" style="font-size:12px;color:var(--text-muted);margin-bottom:6px;"></div>
+      <div class="form-row">
+        <label for="pe-notes">Notes (optional)</label>
+        <input id="pe-notes" type="text" class="form-control" placeholder="e.g., 2 trays of 72 cells" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-pe" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-pe" class="btn-sm primary">Log Event</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Unlocked Modals (Log, Edit Log, Harvest, Product, Order) -->
   <div id="log-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Log Field Activity</h3>
+      <h3 id="log-modal-title">Log Event</h3>
       <div class="form-grid-2">
         <div class="form-row">
-          <label for="log-bed">Bed / Plot</label>
-          <select id="log-bed" class="form-control"></select>
+          <label for="log-type">Event Type</label>
+          <select id="log-type" class="form-control">
+            <option value="start">Seeds Started</option>
+            <option value="sow">Sowing</option>
+            <option value="plantout">Planted Out</option>
+            <option value="watering">Watering / Irrigation</option>
+            <option value="input">Input / Amendment</option>
+            <option value="weeding">Weeding / Cultivation</option>
+            <option value="pest_disease">Pest / Disease</option>
+            <option value="soil_test">Soil Test</option>
+            <option value="harvest">Harvest</option>
+          </select>
         </div>
         <div class="form-row">
           <label for="log-date">Date</label>
           <input id="log-date" type="date" class="form-control" />
         </div>
       </div>
-      <div class="form-grid-2">
+      <div class="form-row">
+        <label for="log-bed">Bed / Plot</label>
+        <select id="log-bed" class="form-control"></select>
+      </div>
+      <div id="log-planting-wrap" class="hidden">
         <div class="form-row">
-          <label for="log-type">Activity Type</label>
-          <select id="log-type" class="form-control">
-            <option value="omri_input">OMRI Input / Amendment</option>
-            <option value="watering">Watering / Irrigation</option>
-            <option value="weeding">Weeding / Cultivation</option>
-            <option value="pest_disease">Pest / Disease Check</option>
-            <option value="soil_test">Soil Test</option>
-          </select>
+          <label for="log-planting-id">Planting</label>
+          <select id="log-planting-id" class="form-control"></select>
         </div>
-        <div id="log-phi-wrap" class="form-row">
-          <label for="log-phi">PHI Days (if input)</label>
-          <input id="log-phi" type="number" min="0" max="90" class="form-control" value="0" />
+        <div id="log-planting-seed-wrap" class="form-grid-2">
+          <div class="form-row">
+            <label for="log-seed-id">Seed Lot</label>
+            <select id="log-seed-id" class="form-control"></select>
+          </div>
+          <div class="form-row">
+            <label for="log-seed-qty">Amount used <span id="log-seed-unit-label" style="font-weight:400;color:var(--text-muted);">(packet)</span></label>
+            <input id="log-seed-qty" type="number" min="0" step="any" class="form-control" value="1" />
+          </div>
         </div>
       </div>
       <div id="log-inv-wrap" class="form-grid-2" style="display:none;">
         <div class="form-row">
-          <label for="log-inv-item">Inventory Item (opt.)</label>
+          <label for="log-inv-item">Product (optional)</label>
           <select id="log-inv-item" class="form-control"></select>
         </div>
         <div class="form-row">
-          <label for="log-inv-qty">Qty Used (opt.)</label>
-          <input id="log-inv-qty" type="number" min="0" step="0.1" class="form-control" placeholder="0" />
+          <label for="log-inv-qty">Amount <span id="log-inv-unit-label" style="font-weight:400;color:var(--text-muted);"></span></label>
+          <input id="log-inv-qty" type="number" min="0" step="any" class="form-control" placeholder="0" />
         </div>
+      </div>
+      <div id="log-phi-wrap" class="form-row">
+        <label for="log-phi">PHI Days (pre-harvest interval)</label>
+        <input id="log-phi" type="number" min="0" max="90" class="form-control" value="0" />
+      </div>
+      <div id="log-omri-wrap" class="form-row" style="display:flex;align-items:center;gap:8px;">
+        <input id="log-omri" type="checkbox" />
+        <label for="log-omri" style="margin:0;cursor:pointer;">OMRI Listed / Organic</label>
       </div>
       <div id="log-water-fields" class="hidden" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
         <div class="form-row">
@@ -754,7 +866,7 @@
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-log" class="btn-sm">Cancel</button>
-        <button id="btn-confirm-log" class="btn-sm primary">Save Log</button>
+        <button id="btn-confirm-log" class="btn-sm primary">Save Event</button>
       </div>
     </div>
   </div>
@@ -769,8 +881,9 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row"><label for="amend-qty">Qty on Hand</label><input id="amend-qty" type="number" min="0" step="0.5" class="form-control" value="50" /></div>
-        <div class="form-row"><label for="amend-unit">Unit</label><select id="amend-unit" class="form-control"><option value="lbs">lbs</option><option value="bags">bags</option><option value="cu ft">cu ft</option><option value="gal">gal</option></select></div>
+        <div class="form-row"><label for="amend-unit">Unit</label><select id="amend-unit" class="form-control"><option value="lbs">lbs</option><option value="bags">bags</option><option value="cu ft">cu ft</option><option value="gal">gal</option><option value="__other__">Other</option></select></div>
       </div>
+      <div id="amend-unit-other-wrap" class="form-row hidden"><label for="amend-unit-other">Custom unit name (max 20 chars)</label><input id="amend-unit-other" type="text" maxlength="20" class="form-control" placeholder="e.g., flats" /></div>
       <div class="form-grid-2">
         <div class="form-row"><label for="amend-min">Min Qty (Reorder At)</label><input id="amend-min" type="number" min="0" step="1" class="form-control" value="10" /></div>
         <div class="form-row"><label for="amend-lot">Lot # (Optional)</label><input id="amend-lot" type="text" class="form-control" placeholder="e.g., OMRI-27B" /></div>
@@ -801,8 +914,9 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row"><label for="pest-qty">Qty on Hand</label><input id="pest-qty" type="number" min="0" step="0.5" class="form-control" value="32" /></div>
-        <div class="form-row"><label for="pest-unit">Unit</label><select id="pest-unit" class="form-control"><option value="fl oz">fl oz</option><option value="oz">oz</option><option value="gal">gal</option><option value="lbs">lbs</option></select></div>
+        <div class="form-row"><label for="pest-unit">Unit</label><select id="pest-unit" class="form-control"><option value="fl oz">fl oz</option><option value="oz">oz</option><option value="gal">gal</option><option value="lbs">lbs</option><option value="__other__">Other</option></select></div>
       </div>
+      <div id="pest-unit-other-wrap" class="form-row hidden"><label for="pest-unit-other">Custom unit name (max 20 chars)</label><input id="pest-unit-other" type="text" maxlength="20" class="form-control" placeholder="e.g., packets" /></div>
       <div class="form-grid-2">
         <div class="form-row"><label for="pest-min">Min Qty (Reorder At)</label><input id="pest-min" type="number" min="0" step="1" class="form-control" value="8" /></div>
         <div class="form-row"><label for="pest-lot">Lot # (Optional)</label><input id="pest-lot" type="text" class="form-control" placeholder="e.g., EPA-123" /></div>
@@ -829,8 +943,9 @@
       </div>
       <div class="form-grid-2">
         <div class="form-row"><label for="sup-qty">Qty on Hand</label><input id="sup-qty" type="number" min="0" step="1" class="form-control" value="100" /></div>
-        <div class="form-row"><label for="sup-unit">Unit</label><select id="sup-unit" class="form-control"><option value="pcs">pcs</option><option value="ft">ft</option><option value="rolls">rolls</option><option value="boxes">boxes</option></select></div>
+        <div class="form-row"><label for="sup-unit">Unit</label><select id="sup-unit" class="form-control"><option value="pcs">pcs</option><option value="ft">ft</option><option value="rolls">rolls</option><option value="boxes">boxes</option><option value="__other__">Other</option></select></div>
       </div>
+      <div id="sup-unit-other-wrap" class="form-row hidden"><label for="sup-unit-other">Custom unit name (max 20 chars)</label><input id="sup-unit-other" type="text" maxlength="20" class="form-control" placeholder="e.g., bundles" /></div>
       <div class="form-grid-2">
         <div class="form-row"><label for="sup-min">Min Qty (Reorder At)</label><input id="sup-min" type="number" min="0" step="1" class="form-control" value="20" /></div>
         <div class="form-row"><label for="sup-notes">Notes (Optional)</label><input id="sup-notes" type="text" class="form-control" placeholder="e.g., 12-inch emitter spacing" /></div>
@@ -1160,7 +1275,7 @@
         <div>
           <h3 style="margin:0;">Starlight FMS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 0.1.0-beta</span>
+            <span class="info-version-badge">Version 0.2.1-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>

@@ -1268,3 +1268,82 @@ body.no-project .requires-project {
   padding: 9px 12px;
   font-size: 13px;
 }
+
+/* File Menu & Save Icon (R13-9) */
+.file-menu-group {
+  position: relative;
+}
+.file-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.file-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.file-menu-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 168px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  padding: 4px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.file-menu-dropdown[hidden] {
+  display: none !important;
+}
+.file-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1f2937;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.file-menu-item:hover:not(:disabled),
+.file-menu-item:focus-visible:not(:disabled) {
+  background: #f3f4f6;
+  outline: none;
+}
+.file-menu-item:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+.file-menu-sep {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 3px 6px;
+}
+.save-icon-btn {
+  position: relative;
+}
+.save-unsaved-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  pointer-events: none;
+}
+.save-unsaved-dot[hidden] {
+  display: none !important;
+}
