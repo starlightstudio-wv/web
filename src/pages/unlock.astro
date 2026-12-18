@@ -158,20 +158,21 @@ import Base from '../layouts/Base.astro';
   }
 </style>
 
+<script is:inline>
+  // The license client reads this config once when it loads, so set it first.
+  window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+    {
+      apiBase: "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
+      unlockUrl: "/unlock/",
+      subscribeUrl: "/support/#subscribe"
+    },
+    window.STARLIGHT_LICENSE_CONFIG || {}
+  );
+</script>
 <script is:inline src="/shared/license-client.js"></script>
 <script is:inline>
   (function () {
-    const API_BASE = "https://us-east4-starlight-license-manager.cloudfunctions.net/api";
-    const apiBase = API_BASE.replace(/\/+$/, "");
-
-    window.STARLIGHT_LICENSE_CONFIG = Object.assign(
-      {
-        apiBase: apiBase,
-        unlockUrl: "/unlock/",
-        subscribeUrl: "/support/#subscribe"
-      },
-      window.STARLIGHT_LICENSE_CONFIG || {}
-    );
+    const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
 
     const statusBox = document.getElementById("status-box");
     const portalWrap = document.getElementById("portal-wrap");
