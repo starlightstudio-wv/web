@@ -19,6 +19,7 @@
  *       StarlightLicense.onStatusChange(callback)
  *       StarlightLicense.activate(code)
  *       StarlightLicense.release()
+ *       StarlightLicense.freeStudentSeats()
  *       StarlightLicense.getDeviceId()
  *       StarlightLicense.requestPersistentStorage()
  *       StarlightLicense.openUnlockModal()
@@ -397,6 +398,7 @@
       err.status = res.status;
       if (data.code) err.code = data.code;
       if (typeof data.canTakeover === "boolean") err.canTakeover = data.canTakeover;
+      if (data.role !== undefined) err.role = data.role;
       throw err;
     }
     setStorage(STORAGE_KEYS.LICENSE_CODE, code.trim().toUpperCase());
@@ -462,6 +464,34 @@
     }
   }
 
+  async function freeStudentSeats() {
+    if (!cfg.apiBase) {
+      throw new Error("License server URL (apiBase) is not configured.");
+    }
+    const token = getStorage(STORAGE_KEYS.TOKEN);
+    if (!token) {
+      const err = new Error("Open this page on the browser where you entered your Educator Key.");
+      err.code = "INVALID_TOKEN";
+      throw err;
+    }
+    const res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/free-student-seats", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ token: token }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || "Could not free student seats.");
+      err.status = res.status;
+      if (data.code) err.code = data.code;
+      throw err;
+    }
+    return data;
+  }
+
   function getStoredTokenIssuedAt() {
     if (currentTokenPayload && typeof currentTokenPayload.iat === "number") {
       return currentTokenPayload.iat;
@@ -484,17 +514,17 @@
         removeStorage(STORAGE_KEYS.TOKEN);
         if (err.code === "DEVICE_LIMIT_REACHED") {
           showCalmNotice(
-            "This code is in use on the maximum number of devices. This device will return to Preview the next time you open the app."
+            "All seats for this code are in use. This browser will return to Preview the next time you open the app."
           );
         } else {
           removeStorage(STORAGE_KEYS.LICENSE_CODE);
           if (err.code === "DEVICE_RESET") {
             showCalmNotice(
-              "This code was reset or moved to another browser. This device will return to Preview the next time you open the app."
+              "This code was reset or moved to another browser. This browser will return to Preview the next time you open the app."
             );
           } else {
             showCalmNotice(
-              "This license is no longer active. This device will return to Preview the next time you open the app."
+              "This license is no longer active. This browser will return to Preview the next time you open the app."
             );
           }
         }
@@ -644,7 +674,7 @@
         "Your offline grace period has expired. Connect to the internet or enter your license code to continue.";
     } else if (reason === "clock_tamper") {
       msg =
-        "Your device clock appears out of sync. Connect to the internet to refresh your license.";
+        "Your browser clock appears out of sync. Connect to the internet to refresh your license.";
     } else if (reason === "KEY_VERSION_MISMATCH") {
       msg =
         "This lesson was recently updated. Connect to the internet once to refresh your access.";
@@ -705,10 +735,10 @@
               }
             });
             errEl.appendChild(btn);
-          } else {
+          } else if (err.role === "student") {
             const a = document.createElement("a");
-            a.href = cfg.unlockUrl + "#reset-devices";
-            a.textContent = " Reset your devices by email";
+            a.href = cfg.unlockUrl + "#free-seats";
+            a.textContent = " Teachers: free all student seats";
             a.style.cssText =
               "color:var(--accent,#2e7046);font-weight:600;text-decoration:underline;margin-left:4px;";
             errEl.appendChild(a);
@@ -729,7 +759,7 @@
         <div style="position:relative;max-width:420px;width:100%;background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border-radius:12px;padding:24px;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,0.3);">
           <button id="sl-modal-close" aria-label="Close" style="position:absolute;top:10px;right:12px;border:none;background:none;font-size:22px;cursor:pointer;color:inherit;">×</button>
           <h3 style="margin:0 0 8px;font-size:18px;">Unlock Full Access</h3>
-          <p style="margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--text-mid,#5a574b);">Enter your Starlight Studio license code to unlock all tools and lessons on this device.</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--text-mid,#5a574b);">Enter your Starlight Studio license code to unlock all tools and lessons on this browser.</p>
           <form id="sl-modal-form" style="display:flex;gap:8px;margin-bottom:10px;">
             <input id="sl-modal-input" type="text" placeholder="7K9P-M4X2" style="flex:1;padding:9px 11px;border-radius:7px;border:1px solid #ccc;font-family:monospace;font-size:15px;text-transform:uppercase;" />
             <button type="submit" style="padding:9px 15px;border:none;border-radius:7px;background:#2e7046;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
@@ -777,10 +807,10 @@
                   }
                 });
                 errEl.appendChild(btn);
-              } else {
+              } else if (err.role === "student") {
                 const a = document.createElement("a");
-                a.href = cfg.unlockUrl + "#reset-devices";
-                a.textContent = " Reset your devices by email";
+                a.href = cfg.unlockUrl + "#free-seats";
+                a.textContent = " Teachers: free all student seats";
                 a.style.cssText =
                   "color:#2e7046;font-weight:600;text-decoration:underline;margin-left:4px;";
                 errEl.appendChild(a);
@@ -920,6 +950,7 @@
     },
     activate: verifyWithServer,
     release: releaseDevice,
+    freeStudentSeats: freeStudentSeats,
     getDeviceId: getOrCreateDeviceId,
     requestPersistentStorage: requestPersistentStorage,
     openUnlockModal: openUnlockModal,

@@ -170,14 +170,14 @@
           move.addEventListener("click", () => doUnlock({ takeover: true }));
           errEl.appendChild(document.createElement("br"));
           errEl.appendChild(move);
-        } else if (e && e.code === "DEVICE_LIMIT_REACHED") {
+        } else if (e && e.code === "DEVICE_LIMIT_REACHED" && e.role === "student") {
           const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
-          const resetUrl = (cfg.unlockUrl || "/unlock/") + "#reset-devices";
+          const freeUrl = (cfg.unlockUrl || "/unlock/") + "#free-seats";
           const link = document.createElement("a");
-          link.href = resetUrl;
+          link.href = freeUrl;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          link.textContent = "Reset my devices by email ↗";
+          link.textContent = "Teachers: free all student seats ↗";
           link.style.cssText = "display:inline-block;margin-top:6px;color:#15803d;font-weight:600;text-decoration:underline;";
           errEl.appendChild(document.createElement("br"));
           errEl.appendChild(link);
@@ -205,7 +205,7 @@
     const subscribeUrl = cfg.subscribeUrl || "/support/#subscribe";
     const fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
     const shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
-    const deviceHtml = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This device: <code>dev_…${shortDeviceId}</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>`;
+    const deviceHtml = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This browser: <code>dev_…${shortDeviceId}</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>`;
 
     const wireCopyDeviceBtn = () => {
       document.getElementById("btn-copy-device-id")?.addEventListener("click", async (e) => {
@@ -216,7 +216,7 @@
           btn.textContent = "Copied!";
           setTimeout(() => { btn.textContent = "Copy"; }, 1400);
         } catch (_) {
-          prompt("Device ID:", fullDeviceId);
+          prompt("Browser ID:", fullDeviceId);
         }
       });
     };
@@ -269,7 +269,7 @@
         if (typeof openUnlockModal === "function") openUnlockModal();
       });
       document.getElementById("btn-info-lock")?.addEventListener("click", async (e) => {
-        if (!confirm("Lock Starlight FMS and free this device's license slot?")) return;
+        if (!confirm("Lock Starlight FMS and free this browser's license slot?")) return;
         const btn = e.currentTarget;
         const msgEl = document.getElementById("info-license-msg");
         btn.disabled = true;
@@ -283,7 +283,7 @@
           }
         } catch (_) {}
         if (msgEl) {
-          msgEl.textContent = "This device is signed out, and its slot is free.";
+          msgEl.textContent = "This browser is signed out, and its slot is free.";
           msgEl.style.color = "var(--accent)";
           msgEl.classList.remove("hidden");
         }

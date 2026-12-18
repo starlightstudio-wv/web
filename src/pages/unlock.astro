@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base
   title="Unlock & Manage Access"
-  description="Activate your Starlight Studio license code, recover a lost code, email a billing portal link, or reset devices by email."
+  description="Activate your Starlight Studio license code, lock this browser, free student seats, recover a lost code, or reset browsers by email."
 >
   <section class="page-hero">
     <div class="wrap">
@@ -49,16 +49,24 @@ import Base from '../layouts/Base.astro';
         <p class="sl-help-link">Questions about billing or receipts? <a href="/help/">See Help</a>.</p>
       </div>
 
+      <div class="card sl-card" id="free-seats">
+        <h2>Free All Student Seats</h2>
+        <div id="free-seats-box" aria-live="polite">
+          <p class="sl-muted" style="margin:0;">Open this page on the browser where you entered your Educator Key.</p>
+        </div>
+        <div id="free-seats-msg" class="sl-msg" aria-live="polite"></div>
+      </div>
+
       <div class="card sl-card" id="reset-devices">
-        <h2>Reset Devices by Email</h2>
-        <p class="sl-muted">Reached your device limit? Enter your license code to email a one-time link that signs out all devices.</p>
+        <h2>Reset Browsers by Email</h2>
+        <p class="sl-muted">Backup when the Educator Key's browser is lost. Enter your license code to email the buyer a one-time link that signs out all browsers.</p>
         <form id="reset-form" class="sl-row">
           <label class="sr-only" for="reset-code-in">License code to reset</label>
           <input id="reset-code-in" class="sl-input sl-code" type="text" placeholder="7K9P-M4X2" autocomplete="off" required />
           <button type="submit" class="btn btn-outline">Send Reset Link</button>
         </form>
         <div id="reset-msg" class="sl-msg" aria-live="polite"></div>
-        <p class="sl-help-link">Seeing a device limit notice? <a href="/help/">See Help</a>.</p>
+        <p class="sl-help-link">Seeing a seats-full notice? <a href="/help/">See Help</a>.</p>
       </div>
     </div>
   </section>
@@ -148,6 +156,37 @@ import Base from '../layouts/Base.astro';
     background: var(--green-tint);
     color: var(--green-text);
   }
+  .ssg-hold {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    margin-top: 12px;
+  }
+  .ssg-hold-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    background: rgba(184, 64, 44, 0.22);
+    pointer-events: none;
+    transition: width 2s linear;
+  }
+  .ssg-hold.holding .ssg-hold-fill {
+    width: 100%;
+  }
+  .ssg-hold-label {
+    position: relative;
+    z-index: 1;
+  }
+  .sl-action-note {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
   @media (max-width: 640px) {
     .sl-card {
       padding: 22px;
@@ -176,24 +215,123 @@ import Base from '../layouts/Base.astro';
 
     const statusBox = document.getElementById("status-box");
     const portalWrap = document.getElementById("portal-wrap");
+    const freeSeatsBox = document.getElementById("free-seats-box");
+    const freeSeatsMsg = document.getElementById("free-seats-msg");
+    let lockNoticeText = "";
+
+    function wireHoldButton(btn, onConfirm) {
+      let timer = null;
+      const HOLD_MS = 2000;
+      const start = (e) => {
+        if (btn.disabled) return;
+        if (e.type === "keydown") {
+          if (e.key !== " " && e.key !== "Enter") return;
+          if (e.repeat) return;
+          e.preventDefault();
+        }
+        if (timer) return;
+        btn.classList.add("holding");
+        timer = window.setTimeout(async () => {
+          timer = null;
+          btn.classList.remove("holding");
+          await onConfirm();
+        }, HOLD_MS);
+      };
+      const cancel = () => {
+        if (timer) {
+          window.clearTimeout(timer);
+          timer = null;
+        }
+        btn.classList.remove("holding");
+      };
+      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerup", cancel);
+      btn.addEventListener("pointerleave", cancel);
+      btn.addEventListener("pointercancel", cancel);
+      btn.addEventListener("keydown", start);
+      btn.addEventListener("keyup", cancel);
+      btn.addEventListener("blur", cancel);
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+
+    function renderFreeSeats(st) {
+      if (!freeSeatsBox) return;
+      if (st && st.unlocked && st.role === "educator") {
+        freeSeatsBox.innerHTML =
+          '<p class="sl-muted" style="margin:0;">Signs out every browser using your Student Key. Each student enters the Student Key again to get a seat.</p>' +
+          '<button type="button" id="btn-free-seats" class="btn btn-outline ssg-hold" aria-describedby="free-seats-hint">' +
+          '<span class="ssg-hold-fill" aria-hidden="true"></span>' +
+          '<span class="ssg-hold-label">Hold 2s: Free all student seats</span></button>' +
+          '<p id="free-seats-hint" class="sl-action-note">Press and hold for 2 seconds to sign out all student browsers.</p>';
+        const btn = document.getElementById("btn-free-seats");
+        if (btn) {
+          wireHoldButton(btn, async () => {
+            btn.disabled = true;
+            if (freeSeatsMsg) {
+              freeSeatsMsg.textContent = "Freeing student seats…";
+              freeSeatsMsg.className = "sl-msg";
+            }
+            try {
+              const res = await window.StarlightLicense.freeStudentSeats();
+              const n = Number(res && res.freed || 0);
+              if (freeSeatsMsg) {
+                freeSeatsMsg.textContent = "Freed " + n + " seat" + (n === 1 ? "" : "s") + ".";
+                freeSeatsMsg.className = "sl-msg ok";
+              }
+            } catch (err) {
+              if (freeSeatsMsg) {
+                freeSeatsMsg.textContent = (err && err.message) || "Could not free student seats.";
+                freeSeatsMsg.className = "sl-msg err";
+              }
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        }
+      } else {
+        freeSeatsBox.innerHTML = '<p class="sl-muted" style="margin:0;">Open this page on the browser where you entered your Educator Key.</p>';
+      }
+    }
 
     function renderStatus() {
       if (!window.StarlightLicense) return;
       const st = window.StarlightLicense.getStatus();
       if (st.unlocked) {
+        lockNoticeText = "";
         const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
         statusBox.innerHTML =
           '<span class="sl-status-pill">Unlocked on this browser</span><br>' +
           '<div class="sl-status-badge"></div>' +
-          '<p class="sl-muted" style="margin:0;font-size:14px;">Offline grace valid through ' + expDate + ".</p>";
+          '<p class="sl-muted" style="margin:0;font-size:14px;">Offline grace valid through ' + expDate + ".</p>" +
+          '<button type="button" id="btn-lock-browser" class="btn btn-outline ssg-hold" aria-describedby="lock-browser-hint">' +
+          '<span class="ssg-hold-fill" aria-hidden="true"></span>' +
+          '<span class="ssg-hold-label">Hold 2s: Lock this browser</span></button>' +
+          '<p id="lock-browser-hint" class="sl-action-note">Frees this browser&#39;s seat. Lessons and apps on this browser lock until a code is entered again.</p>';
         const badge = statusBox.querySelector(".sl-status-badge");
         if (badge) badge.textContent = (st.role === "educator" ? "Educator Key · " : st.role === "student" ? "Student Key · " : "") + (st.code || "ACTIVE");
+        const lockBtn = document.getElementById("btn-lock-browser");
+        if (lockBtn) {
+          wireHoldButton(lockBtn, async () => {
+            lockBtn.disabled = true;
+            const res = await window.StarlightLicense.release();
+            lockNoticeText = res && res.offline
+              ? "This browser is locked. Its seat will be freed the next time this browser is online."
+              : "This browser is locked. Its seat is free for another browser.";
+            renderStatus();
+          });
+        }
         portalWrap.hidden = false;
         showNewKeys();
       } else {
-        statusBox.innerHTML = '<p style="margin:0;font-size:15px;">Status: <strong>Not activated on this browser</strong></p>';
+        if (lockNoticeText) {
+          statusBox.innerHTML = '<p class="sl-msg ok" style="margin:0;"></p>';
+          statusBox.querySelector(".sl-msg").textContent = lockNoticeText;
+        } else {
+          statusBox.innerHTML = '<p style="margin:0;font-size:15px;">Status: <strong>Not activated on this browser</strong></p>';
+        }
         portalWrap.hidden = true;
       }
+      renderFreeSeats(st);
     }
 
     // Right after checkout, show the Student Key once, with its class link.
@@ -227,7 +365,7 @@ import Base from '../layouts/Base.astro';
     const resetToken = params.get("reset");
     const resetCode = params.get("code");
     if (resetToken && resetCode) {
-      statusBox.innerHTML = '<p class="sl-muted" style="margin:0;">Resetting devices for your license…</p>';
+      statusBox.innerHTML = '<p class="sl-muted" style="margin:0;">Resetting browsers for your license…</p>';
       fetch(apiBase + "/reset-confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -235,7 +373,7 @@ import Base from '../layouts/Base.astro';
       })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
-          if (!res.ok) throw new Error(res.d.error || "Could not reset devices");
+          if (!res.ok) throw new Error(res.d.error || "Could not reset browsers");
           window.history.replaceState({}, "", window.location.pathname);
           statusBox.innerHTML = '<p class="sl-msg ok" style="margin:0;"></p>';
           statusBox.querySelector(".sl-msg").textContent = res.d.message;
@@ -301,11 +439,12 @@ import Base from '../layouts/Base.astro';
           b.style.cssText = "display:block;margin-top:8px;";
           b.addEventListener("click", function () { activateCode(code, { takeover: true }); });
           msg.appendChild(b);
-        } else if (err && err.code === "DEVICE_LIMIT_REACHED") {
+        } else if (err && err.code === "DEVICE_LIMIT_REACHED" && err.role === "student") {
           const a = document.createElement("a");
-          a.href = "#reset-devices";
-          a.textContent = " Reset devices by email";
-          a.style.cssText = "font-weight:700;margin-left:4px;";
+          a.href = "#free-seats";
+          a.textContent = " Teachers: free all student seats";
+          a.style.cssText = "display:inline-block;font-size:13.5px;font-weight:700;margin-top:6px;";
+          msg.appendChild(document.createElement("br"));
           msg.appendChild(a);
         }
       }
