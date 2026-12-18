@@ -6,6 +6,7 @@
 <!-- A Starlight Studio Learn energy lesson. Built from the Starlight Studio Learn lesson kit. -->
 <meta name="author" content="Starlight Studio">
 <meta name="copyright" content="© 2026 Starlight Studio">
+<meta name="lesson-version" content="2.0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fira+Mono:wght@400;500&display=swap">
 
 <style>
@@ -467,6 +468,39 @@
   .fine-box:focus-within { border-color: var(--accent); }
   .fine-box input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text); font: 500 15.5px 'Fira Mono', monospace; text-align: right; padding: 8px 0; outline: none; }
   .fine-box span { font-size: 14px; color: var(--text-muted); }
+
+  /* ---------- Locked tabs, lock card, and print slip ---------- */
+  #sl-gate-root { display: none !important; }
+  .tab-lock { display: inline-flex; vertical-align: -1px; margin-left: 4px; opacity: 0.72; }
+  .tab-lock svg { width: 12px; height: 12px; display: block; }
+  .ss-lock-card { margin: 12px 0; padding: 24px 20px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); text-align: center; }
+  .ss-lock-card .ss-lock-ico { width: 42px; height: 42px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--readout-bg); color: var(--text-mid); }
+  .ss-lock-card .ss-lock-ico svg { width: 20px; height: 20px; }
+  .ss-lock-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--text); }
+  .ss-lock-card p { margin: 0 auto 16px; max-width: 440px; font-size: 15px; line-height: 1.5; color: var(--text-mid); }
+  .ss-lock-card .ss-lock-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+  .ss-lock-card .ss-unlock-link { font-size: 14px; color: var(--accent); text-decoration: underline; }
+  .ss-rcpt { margin-top: 16px; padding: 16px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); text-align: left; }
+  .ss-rcpt h4 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+  .ss-rcpt .ss-rcpt-sub { margin: 0 0 12px; font-size: 14px; color: var(--text-mid); line-height: 1.45; }
+  .ss-rcpt-name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .ss-rcpt-name label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .ss-rcpt-name input { flex: 1 1 180px; min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; }
+  .ss-rcpt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ss-rcpt-qr { margin-top: 12px; padding: 12px; border-radius: 10px; background: #ffffff; border: 1px solid #d0d4e0; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+  .ss-rcpt-qr svg { width: 184px; height: 184px; display: block; }
+  .ss-rcpt-qr small { color: #33384a; font-size: 12px; text-align: center; max-width: 220px; }
+  .ss-rcpt-note { margin: 10px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+  #ss-print-slip { display: none; }
+  @media print {
+    body > *:not(#ss-print-slip) { display: none !important; }
+    #ss-print-slip { display: block !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111; background: #fff; padding: 24px; max-width: 680px; margin: 0 auto; }
+    #ss-print-slip h1 { font-size: 22px; margin: 0 0 6px; }
+    #ss-print-slip .slip-meta { margin: 0 0 16px; font-size: 14px; color: #333; line-height: 1.6; }
+    #ss-print-slip table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    #ss-print-slip th, #ss-print-slip td { border: 1px solid #999; padding: 6px 10px; text-align: left; }
+    #ss-print-slip .slip-foot { margin-top: 20px; font-size: 12px; color: #555; }
+  }
 </style>
 
 <div class="splash" id="splash" role="img" aria-label="Starlight Studio">
@@ -495,6 +529,7 @@
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the text and simulation columns" tabindex="0" hidden></div>
   <aside class="vis-col" id="vis-col" hidden></aside>
 </main>
+<div id="ss-print-slip" aria-hidden="true"></div>
 
 <div id="vis-store" hidden>
   <div class="visual" id="visual">
@@ -505,14 +540,12 @@
   <div class="bottom-html" id="bottom-html"></div>
 </div>
 
-<!-- ==================== SUPPORT STARLIGHT STUDIO (shared block, v1, 2026-12-09) ====================
-     The same block is in the Learn and Arcade starter templates. Copy it whole, between these two marker lines.
-     CUSTOMIZE only the SS_SUPPORT settings at the top of the script. See the kit README, "Support link".
-     Adults: SSSupport.link() opens a panel with a direct link; SSSupport.card() is a one-time "finished" card.
-     Kids: SSSupport.link() is a "For grown-ups" button; its panel opens the website only after a 2-second
-     press and hold, and SSSupport.card() always returns ''. Nothing here ever asks a child for money. -->
+<!-- ==================== FOR TEACHERS / FOR INSTRUCTORS DRAWER (shared block, v2, 2026-12-18) ====================
+     CUSTOMIZE only the SS_SUPPORT settings at the top of the script.
+     Keep this drawer free-only: standards, pacing, prerequisites or zero-tech extensions, and the Starlight EDU note.
+     Do NOT put question banks or answer keys anywhere in the lesson file. -->
 <style>
-  .ssg-link { display: inline-flex; align-self: flex-start; width: auto; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; margin-top: 10px; border: 1.5px solid var(--border, #d0d4e0); border-radius: 999px; background: transparent; color: var(--text-mid, #4a5068); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
+  .ssg-link { display: inline-flex; align-self: flex-start; width: auto; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; margin-top: 14px; border: 1.5px solid var(--border, #d0d4e0); border-radius: 999px; background: transparent; color: var(--text-mid, #4a5068); font-family: inherit; font-weight: 600; font-size: 13.5px; line-height: 1; cursor: pointer; }
   .ssg-link:hover { background: var(--readout-bg, #f0f2f7); }
   .ssg-card { margin: 14px 0; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--border, #d0d4e0); background: var(--surface, #fff); color: var(--text-mid, #4a5068); font-size: 15px; line-height: 1.5; }
   .ssg-card b { color: var(--text, #1e2235); }
@@ -521,48 +554,103 @@
   .ssg-go:hover { background: #f2c600; }
   .ssg-no { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--text-muted, #7c829e); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
   .ssg { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7,10,31,0.72); }
-  .ssg-box { position: relative; width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: 26px 22px 22px; border-radius: 18px; background: var(--surface, #fff); color: var(--text-mid, #4a5068); font-size: 16px; line-height: 1.55; box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
-  .ssg-box h2 { margin: 0 44px 10px 0; font-size: 22px; line-height: 1.25; color: var(--text, #1e2235); }
-  .ssg-box p { margin: 0 0 12px; }
-  .ssg-box .ssg-go, .ssg-hold { width: 100%; min-height: 56px; font-size: 17px; }
+  .ssg-box { position: relative; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; padding: 26px 22px 22px; border-radius: 18px; background: var(--surface, #fff); color: var(--text-mid, #4a5068); font-size: 15px; line-height: 1.55; box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .ssg-box h2 { margin: 0 44px 10px 0; font-size: 21px; line-height: 1.25; color: var(--text, #1e2235); }
+  .ssg-box h3 { margin: 16px 0 6px; font-size: 15px; color: var(--text, #1e2235); }
+  .ssg-box p { margin: 0 0 10px; }
+  .ssg-box ul { margin: 0 0 10px; padding-left: 20px; }
+  .ssg-box li { margin-bottom: 4px; }
+  .ssg-box .ssg-go, .ssg-hold { width: 100%; min-height: 50px; font-size: 16px; }
   .ssg-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--readout-bg, #f0f2f7); color: var(--text, #1e2235); font-size: 26px; line-height: 1; cursor: pointer; }
-  .ssg-hold { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: #fbd313; color: #111114; font-family: inherit; font-weight: 800; font-size: 17px; line-height: 1.2; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .ssg-hold { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: #fbd313; color: #111114; font-family: inherit; font-weight: 800; font-size: 16px; line-height: 1.2; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .ssg-hold i { position: absolute; inset: 0; background: rgba(17,17,20,0.16); transform: scaleX(0); transform-origin: left; }
   .ssg-hold.on i { transform: scaleX(1); transition: transform 2s linear; }
   .ssg-hold span { position: relative; }
-  .ssg-small { margin: 10px 0 0 !important; font-size: 13px; color: var(--text-muted, #7c829e); text-align: center; }
+  .ssg-small { margin: 8px 0 0 !important; font-size: 13px; color: var(--text-muted, #7c829e); text-align: center; }
+  .ssg-edu { padding: 11px 13px; border-radius: 10px; background: var(--readout-bg, #f0f2f7); color: var(--text, #1e2235); font-size: 14px; margin: 12px 0; }
+  .ssg-form-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border, #d0d4e0); }
+  .ssg-form-box input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--border, #d0d4e0); background: var(--bg, #f5f6fa); color: var(--text, #1e2235); font-family: inherit; font-size: 13.5px; margin: 6px 0 8px; }
+  .ssg-form-out { margin-top: 8px; word-break: break-all; font-size: 12.5px; color: var(--text, #1e2235); background: var(--readout-bg, #f0f2f7); padding: 8px 10px; border-radius: 8px; }
+  .ssg-form-err { color: #b42318; font-size: 13px; margin: 6px 0 0; }
 </style>
 <script>
-  // CUSTOMIZE: who the lesson or game is for, its short id, and (kids only) a sentence about it for the grown-up.
+  // CUSTOMIZE: audience, lesson id, and free-only educator notes.
   var SS_SUPPORT = {
-    audience: 'adult',   // 'adult' (college and adult learners) or 'kids' (Arcade games and children's lessons)
-    from: 'work-energy',   // short id, lowercase with dashes; added to the link as ?from= so the site can tell where gifts start
-    about: ''            // kids only: e.g. 'This lesson teaches how light, eyes, and brains make color. It is made for grades 3 to 5.'
+    audience: 'adult',   // 'adult' (For Instructors) or 'kids' (For Teachers; adds 2 s press-and-hold gate)
+    from: 'work-energy',
+    about: 'Work, kinetic and potential energy, conservation of energy, friction, drag, and terminal velocity for introductory physics.',
+    standards: [
+      { code: 'Goal', text: 'Calculate work from force, displacement, and angle, and connect net work to changes in kinetic energy.' },
+      { code: 'Goal', text: 'Track energy conversions among kinetic, gravitational potential, spring potential, and thermal energy.' },
+      { code: 'Goal', text: 'Analyze air drag and terminal velocity using force and energy arguments.' }
+    ],
+    pacing: 'About 2–3 class periods (90–150 minutes) including Learn, Explore, Lab, and Quiz.',
+    prereq: 'Basic algebra, 1D kinematics, and Newton’s laws (see Momentum and Impulse for the companion mechanics lesson).'
   };
   (function () {
-    var C = SS_SUPPORT, KIDS = C.audience === 'kids';
-    var URL = 'https://starlightstudio.cc/support/?from=' + encodeURIComponent(C.from || 'unknown');
+    var C = SS_SUPPORT;
+    var FORM_PREFIX = 'https://docs.google.com/forms/';
+    var URL_SUP = 'https://starlightstudio.cc/support/?from=' + encodeURIComponent(C.from || 'unknown');
     var KEY = 'ssSupport.' + (C.from || 'unknown') + '.closed';
     var box = null, lastFocus = null, timer = 0;
+    function isKids() {
+      if (window.__ssKit && typeof window.__ssKit.isK5 === 'function') return window.__ssKit.isK5();
+      return C.audience === 'kids';
+    }
+    function drawerTitle() { return isKids() ? 'For Teachers' : 'For Instructors'; }
+    function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+    function validFormUrl(u) { return typeof u === 'string' && u.indexOf(FORM_PREFIX) === 0; }
     function closed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     function link() {
-      return '<button type="button" class="ssg-link" data-ssg="open">' + (KIDS ? '👪 For grown-ups' : '♥ Support free lessons') + '</button>';
+      return '<button type="button" class="ssg-link" data-ssg="open">' + drawerTitle() + '</button>';
     }
     function card() {
-      if (KIDS || closed()) return '';
-      return '<div class="ssg-card" data-ssg-card><b>Glad you made it this far.</b> This lesson is free, with no ads and no logins, because people like you support Starlight Studio, a nonprofit.' +
-        '<div class="ssg-row"><a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support free lessons ›</a>' +
+      if (isKids() || closed()) return '';
+      return '<div class="ssg-card" data-ssg-card><b>Glad you finished this lesson.</b> The Learn tab and the ' + drawerTitle() + ' drawer are free to use. Supporters help Starlight Studio keep building new lessons.' +
+        '<div class="ssg-row"><a class="ssg-go" href="' + URL_SUP + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
         '<button type="button" class="ssg-no" data-ssg="dismiss">No thanks</button></div></div>';
     }
+    function standardsHTML() {
+      if (!C.standards || !C.standards.length) return '<p>CUSTOMIZE: add aligned standard codes and short wording in <code>SS_SUPPORT.standards</code>.</p>';
+      return '<ul>' + C.standards.map(function (st) { return (st.code && st.code !== 'Goal') ? '<li><b>' + esc(st.code) + '</b> — ' + esc(st.text) + '</li>' : '<li>' + esc(st.text) + '</li>'; }).join('') + '</ul>';
+    }
     function panel() {
-      if (KIDS) return '<h2>For grown-ups</h2>' + (C.about ? '<p>' + C.about + '</p>' : '') +
-        '<p>Starlight Studio is a nonprofit. Our lessons and games are free, with no ads and no logins, because people like you support them.</p>' +
-        '<div id="ssg-gate"><button type="button" class="ssg-hold" id="ssg-hold"><i></i><span>Press and hold to visit our website</span></button>' +
-        '<p class="ssg-small">This keeps young players from leaving by accident.</p></div>';
-      return '<h2>Support free lessons</h2>' +
-        '<p>Starlight Studio is a 501(c)(3) nonprofit. This lesson is free, with no ads and no logins, because people like you support it. A small monthly gift helps us make more.</p>' +
-        '<a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
-        '<p class="ssg-small">Opens starlightstudio.cc in a new tab. Gifts are tax-deductible.</p>';
+      var title = drawerTitle();
+      var h = '<h2>' + title + '</h2>';
+      if (C.about) h += '<p>' + esc(C.about) + '</p>';
+      h += '<p>The <b>Learn</b> tab and this drawer are free to use. The other tabs unlock with a Starlight Studio license.</p>';
+      var hasCodes = Array.isArray(C.standards) && C.standards.some(function (x) { return x && x.code && x.code !== 'Goal'; });
+      h += '<h3>' + (hasCodes ? 'Standards' : 'Learning goals') + '</h3>' + standardsHTML();
+      h += '<h3>Pacing</h3><p>' + esc(C.pacing) + '</p>';
+      h += '<h3>Prerequisites &amp; zero-tech extension</h3><p>' + esc(C.prereq) + '</p>';
+      h += '<div class="ssg-edu">Teacher guides, printable questions, and answer keys are coming soon in <b>Starlight EDU</b> (Starlight Educator).</div>';
+      h += '<div class="ssg-form-box"><h3>Class link with Google Form (optional)</h3>' +
+        '<p>Paste a Google Form pre-filled link containing <code>NAME</code>, <code>SCORE</code>, and <code>DETAILS</code> placeholders. Only <code>' + FORM_PREFIX + '</code> links are accepted.</p>' +
+        '<input type="url" id="ssg-form-in" placeholder="' + FORM_PREFIX + 'd/e/FORM_ID/viewform?usp=pp_url&amp;entry.1=NAME&amp;entry.2=SCORE">' +
+        '<button type="button" class="ssg-go" id="ssg-form-build">Build class link</button>' +
+        '<div id="ssg-form-res"></div></div>';
+      if (isKids()) {
+        h += '<div style="margin-top:16px" id="ssg-gate"><button type="button" class="ssg-hold" id="ssg-hold"><i></i><span>Press and hold to visit starlightstudio.cc</span></button>' +
+          '<p class="ssg-small">This keeps young learners from leaving the lesson by accident.</p></div>';
+      } else {
+        h += '<div style="margin-top:16px"><a class="ssg-go" href="' + URL_SUP + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
+          '<p class="ssg-small">Opens starlightstudio.cc in a new tab. Gifts to our 501(c)(3) nonprofit are tax-deductible.</p></div>';
+      }
+      return h;
+    }
+    function buildFormLink() {
+      var inp = box && box.querySelector('#ssg-form-in');
+      var res = box && box.querySelector('#ssg-form-res');
+      if (!inp || !res) return;
+      var raw = inp.value.trim();
+      if (!validFormUrl(raw)) {
+        res.innerHTML = '<p class="ssg-form-err">Please paste a link that starts with <code>' + FORM_PREFIX + '</code>.</p>';
+        return;
+      }
+      var base = window.location.href.split('#')[0];
+      var linkUrl = base + '#form=' + encodeURIComponent(raw);
+      res.innerHTML = '<div class="ssg-form-out">' + esc(linkUrl) + '</div>' +
+        '<p class="ssg-small" style="text-align:left">Share this link with your students so their receipt screen shows the Google Form option.</p>';
     }
     function open() {
       if (box) return;
@@ -572,19 +660,19 @@
       box.innerHTML = '<div class="ssg-box"><button type="button" class="ssg-x" data-ssg="close" aria-label="Close">×</button>' + panel() + '</div>';
       document.body.appendChild(box);
       var h = box.querySelector('#ssg-hold'); if (h) gate(h);
+      var fb = box.querySelector('#ssg-form-build'); if (fb) fb.addEventListener('click', buildFormLink);
       box.querySelector('.ssg-x').focus();
     }
     function close() {
       if (!box) return; clearTimeout(timer); box.remove(); box = null;
       if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
     }
-    // Press and hold for 2 s. Then the button becomes a real link: a browser opens new tabs only from a tap on a link.
     function gate(btn) {
       function start(e) { if (e && e.preventDefault) e.preventDefault(); btn.classList.add('on'); timer = setTimeout(done, 2000); }
       function stop() { clearTimeout(timer); btn.classList.remove('on'); }
       function done() {
         var g = box && box.querySelector('#ssg-gate'); if (!g) return;
-        g.innerHTML = '<a class="ssg-go" id="ssg-open" href="' + URL + '" target="_blank" rel="noopener">Open starlightstudio.cc ›</a>' +
+        g.innerHTML = '<a class="ssg-go" id="ssg-open" href="' + URL_SUP + '" target="_blank" rel="noopener">Open starlightstudio.cc ›</a>' +
           '<p class="ssg-small">Opens in a new tab, so your place here is kept.</p>';
         box.querySelector('#ssg-open').focus();
       }
@@ -595,19 +683,19 @@
       btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') stop(); });
     }
     document.addEventListener('click', function (e) {
-      var t = e.target.closest && e.target.closest('[data-ssg]');
-      if (box && e.target === box) { close(); return; }
-      if (!t) return;
-      var a = t.getAttribute('data-ssg');
-      if (a === 'open') open();
-      else if (a === 'close') close();
-      else if (a === 'dismiss') { try { localStorage.setItem(KEY, '1'); } catch (er) {} var c = t.closest('[data-ssg-card]'); if (c) c.remove(); }
+      var b = e.target.closest && e.target.closest('[data-ssg]');
+      if (b) {
+        var a = b.dataset.ssg;
+        if (a === 'open') open();
+        else if (a === 'close') close();
+        else if (a === 'dismiss') { try { localStorage.setItem(KEY, '1'); } catch (err) {} var c = b.closest('[data-ssg-card]'); if (c) c.remove(); }
+      } else if (box && e.target === box) close();
     });
-    document.addEventListener('keydown', function (e) { if (box && e.key === 'Escape') close(); }, true);
-    window.SSSupport = { link: link, card: card, open: open };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box) close(); });
+    window.SSSupport = { link: link, card: card, open: open, validFormUrl: validFormUrl };
   })();
 </script>
-<!-- ==================== END SUPPORT STARLIGHT STUDIO ==================== -->
+<!-- ==================== END FOR TEACHERS / FOR INSTRUCTORS DRAWER ==================== -->
 
 <script>
 // Photos and images for this lesson: public domain or CC0, resized and embedded (sources are in the lesson NOTES file).
@@ -1353,7 +1441,7 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     if (!SO.running) skReset(SO);
     return true;
   }
-  function useCtx() { BO = BE; TO = tab === 'lab' ? TL : TE; SO = tab === 'lab' ? SL : SE; }
+  function useCtx() { var L = window.SS_LOCKED; BO = BE; TO = (tab === 'lab' && L && L.TL) ? L.TL : TE; SO = (tab === 'lab' && L && L.SL) ? L.SL : SE; }
 
   // =====================================================================
   //  Question engine: multiple choice, number, put-in-order, written response, sim task
@@ -1702,11 +1790,72 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   // =====================================================================
   var KICKER = 'Energy';
   var FULL_TITLE = 'Work and Energy: Forces That Convert, Add, and Remove Energy';
+  var LESSON_VERSION = '2.0';
+  var TAB_LABELS = 'hs';   // 'hs' = Learn / Explore / Lab / Quiz; 'k5' = Learn / Play / Experiment / Challenge
+  var TAB_LABEL_SETS = {
+    hs: { lesson: 'Learn', explore: 'Explore', lab: 'Lab', quiz: 'Quiz' },
+    k5: { lesson: 'Learn', explore: 'Play', lab: 'Experiment', quiz: 'Challenge' }
+  };
+  function tabLabel(k) { var set = TAB_LABEL_SETS[TAB_LABELS] || TAB_LABEL_SETS.hs; return set[k] || k; }
+  function isK5() { return TAB_LABELS === 'k5'; }
+  function lockedTabsText() { return tabLabel('explore') + ', ' + tabLabel('lab') + ', and ' + tabLabel('quiz'); }
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  function isLockedTab(t) { return (t === 'explore' || t === 'lab' || t === 'quiz') && !window.SS_LOCKED; }
+  function syncTabButtons() {
+    document.querySelectorAll('#tabs button').forEach(function (b) {
+      var k = b.dataset.tab;
+      b.innerHTML = tabLabel(k) + (isLockedTab(k) ? '<span class="tab-lock" aria-label="Locked">' + LOCK_SVG + '</span>' : '');
+      b.classList.toggle('active', k === tab);
+    });
+  }
+  var lockHoldTimer = 0, lockHoldUnlocked = false;
+  function wireLockHold() {
+    var btn = document.getElementById('ss-lock-hold');
+    if (!btn) return;
+    function start(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      clearTimeout(lockHoldTimer);
+      btn.classList.add('on');
+      lockHoldTimer = setTimeout(function () {
+        lockHoldUnlocked = true;
+        renderPanel();
+        var ub = document.querySelector('.ss-lock-card [data-act="ss-unlock"]');
+        if (ub) ub.focus();
+      }, 2000);
+    }
+    function stop() { clearTimeout(lockHoldTimer); btn.classList.remove('on'); }
+    btn.addEventListener('pointerdown', start);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); });
+    btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') stop(); });
+  }
+  function lockCardPanel(k) {
+    var msg = isK5()
+      ? 'Ask your teacher or grown-up to unlock ' + lockedTabsText() + '.'
+      : lockedTabsText() + ' unlock with a Starlight Studio license.';
+    var actions = isK5() && !lockHoldUnlocked
+      ? '<div class="ss-lock-actions" style="flex-direction:column">' +
+        '<button type="button" class="ssg-hold" id="ss-lock-hold" style="max-width:340px;width:100%"><i></i><span>Press and hold to enter a code</span></button>' +
+        '<p class="ssg-small" style="margin:6px 0 0">Grown-ups: hold for 2 seconds to open the code box.</p>' +
+        '</div>'
+      : '<div class="ss-lock-actions">' +
+        '<button type="button" class="btn-run" data-act="ss-unlock">Enter a code</button>' +
+        '<a class="ss-unlock-link" href="/unlock/">About Starlight Studio licenses</a>' +
+        '</div>';
+    return '<div class="ss-lock-card">' +
+      '<div class="ss-lock-ico">' + LOCK_SVG + '</div>' +
+      '<h2>' + tabLabel(k) + ' is locked</h2>' +
+      '<p>' + msg + '</p>' +
+      actions +
+      '</div>';
+  }
+
   var CREDIT = '<div class="credit">Lesson by <b>Jeff Groff</b>. Notation follows <b>OpenStax <i>College Physics 2e</i></b>, Chapter 7. The skydiver’s numbers are typical values: about 55 m/s belly-down for an 80 kg skydiver.<br>© 2026 Starlight Studio · starlightstudio.cc<br>All rights reserved. Teachers may use and print these materials with their own students.</div>';
   var INTRO = photo('kittinger') + '<p>Work is something you can calculate: a force acting over a displacement. It also tells you what is happening to energy. In this lesson, you’ll see that gravity and springs <b>convert</b> energy between kinetic and stored forms, while pushes, friction, drag, and rocket thrust <b>add or remove</b> mechanical energy. It ends with a skydiver who falls at a steady speed while energy pours through.</p>';
   var START_MSG = '<b>New here?</b> Start with Part A of the lesson.';
   var LESSON_CARD = 'Part A: work and stored energy. Part B: energy in and out, power, and the skydiver.';
-  var EXPLORE_CARD = 'The Work Bench, the Energy Track, and the Skydiver, free to play with.';
+  var EXPLORE_CARD = 'The Work Bench, the Energy Track, and the Skydiver.';
   var LAB_CARD = 'Measure a spring constant, friction’s toll, and terminal velocities.';
 
   function homePanel() {
@@ -1736,12 +1885,13 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     MODULES.forEach(function (m) { var p = modProgress(m); ok += p[0]; n += p[1]; m.steps.forEach(function (s, i) { steps++; if (LS.seen[m.id + i]) seen++; }); });
     return { ok: ok, n: n, seen: seen, steps: steps };
   }
-  function labTotals() { var ok = LAB_IDS.filter(function (id) { return st(id).ok; }).length; return { ok: ok, n: LAB_IDS.length }; }
+  function labTotals() { var ids = (window.SS_LOCKED && window.SS_LOCKED.LAB_IDS) ? window.SS_LOCKED.LAB_IDS : []; var ok = ids.filter(function (id) { return st(id).ok; }).length; return { ok: ok, n: ids.length }; }
   function resumeLabel() {
-    if (RES === 'lesson') { var m = curMod(), s = curStep(); return m && s ? '<b>Lesson</b> · ' + s.kicker + ': ' + s.title : '<b>Lesson</b> · contents'; }
-    if (RES === 'explore') return '<b>Explore</b> · ' + EX_TOOLS.filter(function (t) { return t[0] === EX.tool; })[0][1];
-    if (RES === 'lab') return '<b>Lab</b> · ' + LAB_TITLE;
-    if (RES === 'quiz') return '<b>Quiz</b>';
+    var L = window.SS_LOCKED;
+    if (RES === 'lesson') { var m = curMod(), s = curStep(); return m && s ? '<b>' + tabLabel('lesson') + '</b> · ' + s.kicker + ': ' + s.title : '<b>' + tabLabel('lesson') + '</b> · contents'; }
+    if (RES === 'explore') { var t = L && L.EX_TOOLS && L.EX_TOOLS.filter(function (x) { return x[0] === L.EX.tool; })[0]; return '<b>' + tabLabel('explore') + '</b>' + (t ? ' · ' + t[1] : ''); }
+    if (RES === 'lab') return '<b>' + tabLabel('lab') + '</b>' + (L && L.LAB_TITLE ? ' · ' + L.LAB_TITLE : '');
+    if (RES === 'quiz') return '<b>' + tabLabel('quiz') + '</b>';
     return '';
   }
   function bar(f) { return '<span class="bar"><span style="width:' + Math.round(Math.min(1, f) * 100) + '%"></span></span>'; }
@@ -1756,10 +1906,15 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     h += '<div class="sec-h">' + (LESSON_ONLY ? 'Your progress' : 'Parts of this lesson') + '</div><div class="comp-grid">';
     h += compCard('lesson', '📖', 'Lesson', LESSON_CARD, bar(L.n ? L.ok / L.n : 0) + L.ok + ' of ' + L.n + ' questions · ' + L.seen + ' of ' + L.steps + ' steps visited');
     if (!LESSON_ONLY) {
-      var nx = Object.keys(EXV).filter(function (k) { return EX_NOTE[k]; }).length, B = labTotals();
-      h += compCard('explore', '🧭', 'Explore', EXPLORE_CARD, bar(nx / EX_TOOLS.length) + nx + ' of ' + EX_TOOLS.length + (EX_TOOLS.length === 1 ? ' tool' : ' tools') + ' opened');
-      h += compCard('lab', '🔬', 'Lab', LAB_CARD, bar(B.n ? B.ok / B.n : 0) + B.ok + ' of ' + B.n + ' questions');
-      h += compCard('quiz', '✅', 'Quiz', QUIZ_GEN.length + ' questions with new numbers every time.', QB.taken ? bar(QB.best / QB.n) + 'Best score ' + QB.best + ' / ' + QB.n + ' · taken ' + QB.taken + (QB.taken === 1 ? ' time' : ' times') : bar(0) + 'Not taken yet');
+      var LK = window.SS_LOCKED;
+      var exList = LK && LK.EX_TOOLS ? LK.EX_TOOLS : null, exN = exList ? exList.length : 0;
+      var nx = LK && LK.EX_NOTE ? Object.keys(EXV).filter(function (k) { return LK.EX_NOTE[k]; }).length : Object.keys(EXV).length;
+      var B = labTotals();
+      var qCount = LK && LK.QUIZ_COUNT ? LK.QUIZ_COUNT + ' questions with new numbers every time.' : 'Practice questions with new numbers every time.';
+      var lockBadge = LK ? '' : ' <span class="tab-lock" aria-label="Locked">' + LOCK_SVG + '</span>';
+      h += compCard('explore', '🧭', tabLabel('explore') + lockBadge, EXPLORE_CARD, LK && exN ? bar(nx / exN) + nx + ' of ' + exN + (exN === 1 ? ' tool' : ' tools') + ' opened' : 'Unlocks with a license');
+      h += compCard('lab', '🔬', tabLabel('lab') + lockBadge, LAB_CARD, LK && B.n ? bar(B.ok / B.n) + B.ok + ' of ' + B.n + ' questions' : 'Unlocks with a license');
+      h += compCard('quiz', '✅', tabLabel('quiz') + lockBadge, qCount, LK ? (QB.taken ? bar(QB.best / QB.n) + 'Best score ' + QB.best + ' / ' + QB.n + ' · taken ' + QB.taken + (QB.taken === 1 ? ' time' : ' times') : bar(0) + 'Not taken yet') : 'Unlocks with a license');
     }
     h += '</div><div class="sec-h">Lesson contents</div>' + modList();
     if (OTHER) h += noteBox('<b>Companion lesson.</b> CUSTOMIZE: what it covers is in ' + OTHER + '. It is posted on its own; ask your instructor for the link.');
@@ -1812,200 +1967,9 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   }
   function lessonQs() { var s = curStep(); return s ? s.qs || [] : []; }
 
-  // =====================================================================
-  //  EXPLORE (every tool, free to play with)
-  // =====================================================================
-  var EX = { tool: 'track' };
-  var EX_TOOLS = [['bench', 'Work Bench'], ['track', 'Energy Track'], ['sky', 'Skydiver']];
-  var EX_NOTE = {
-    bench: 'A crate pulled across a floor by a rope. Change the force, the angle, the mass, the distance, and the friction, and compare each force’s work with the crate’s KE.',
-    track: 'A cart on a track. Choose the track, the starting compression or height, the mass, and the friction. Push the cart while it rolls, and switch the graph between the energy flow, the flow rates in watts, and the spring’s force.',
-    sky: 'A skydiver with a rocket booster. Change the mass, the thrust, and the body position, then jump. Try the booster at different moments, and open the parachute whenever you like.'
-  };
-  function explorePanel() {
-    var h = '<div class="toggle">' + EX_TOOLS.map(function (q) { return '<button data-act="ex-tool" data-k="' + q[0] + '" class="' + (EX.tool === q[0] ? 'active' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="hint">' + EX_NOTE[EX.tool] + '</div>';
-    if (EX.tool === 'bench') h += simBlock(benchCtl({ full: true }));
-    else if (EX.tool === 'track') h += simBlock(trackCtl({ preset: true, mu: 'slider', mass: true, push: true }));
-    else h += simBlock(skyCtl({ full: true }));
-    return h;
-  }
+  // Explore, Lab, Quiz, and Receipts live inside the locked block below.
+  var pendingEx = null, pendingLab = null;
 
-  // =====================================================================
-  //  LAB: three parts, each with hidden values. The lab has its own copies of the track and the skydiver.
-  //  Lab question ids are K1–K9, so they never clash with lesson ids (L…).
-  // =====================================================================
-  var LAB_TITLE = 'Work and Energy Lab';
-  var LAB_IDS = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9'];
-  var LAB_K = [600, 800, 1000, 1200, 1500], LAB_MU = [0.15, 0.2, 0.25, 0.3], LAB_BB = [0.22, 0.24, 0.26, 0.28];
-  var LAB = { part: 'A', k: 1000, mu: 0.2, bb: 0.26, ra: [], rb: [], rc: [] };
-  var TL = newTrack({ p: 'flat', mu: 0, graph: 'amt' }), SL = newSky({ graph: 'speed' });
-  function labPartSetup() {
-    if (LAB.part === 'A') { TL.p = 'flat'; TL.k = LAB.k; TL.mu = 0; TL.m = 2.0; if (TL.graph === 'spring') TL.graph = 'amt'; trReset(TL); }
-    else if (LAB.part === 'B') { TL.p = 'ramp'; TL.mu = LAB.mu; TL.m = 2.0; TL.h = clamp(TL.h, 1, 3.5); if (TL.graph === 'spring') TL.graph = 'amt'; trReset(TL); }
-    else { SL.bb = LAB.bb; SL.FT = SL.m * G; if (!SL.running) skReset(SL); }
-  }
-  function labNew(part) {
-    function other(arr, cur) { var v; do { v = pick(arr); } while (v === cur); return v; }
-    if (part === 'A') { LAB.k = other(LAB_K, LAB.k); LAB.ra = []; ['K1', 'K2', 'K3'].forEach(function (id) { delete ANS[id]; }); }
-    if (part === 'B') { LAB.mu = other(LAB_MU, LAB.mu); LAB.rb = []; ['K4', 'K5', 'K6'].forEach(function (id) { delete ANS[id]; }); }
-    if (part === 'C') { LAB.bb = other(LAB_BB, LAB.bb); LAB.rc = []; ['K7', 'K8', 'K9'].forEach(function (id) { delete ANS[id]; }); }
-    labPartSetup();
-  }
-  // records are made automatically when a run reaches the gate (Part A) or stops (Part B), and by a button in Part C
-  function labTick() {
-    if (LAB.part === 'A' && TL.p === 'flat' && TL.gate != null && !TL.rec) { TL.rec = true; LAB.ra = LAB.ra.filter(function (r) { return Math.abs(r.x - TL.comp) > 1e-9; }); LAB.ra.push({ x: TL.comp, v: TL.gate }); LAB.ra.sort(function (a, b) { return a.x - b.x; }); renderPanel(); save(); }
-    if (LAB.part === 'B' && TL.p === 'ramp' && TL.done && !TL.rec && TL.t > 0) { TL.rec = true; LAB.rb = LAB.rb.filter(function (r) { return Math.abs(r.h - TL.h) > 1e-9; }); LAB.rb.push({ h: TL.h, x0: TL.x0, xs: TL.x, dx: TL.x - TL.x0 }); LAB.rb.sort(function (a, b) { return a.h - b.h; }); renderPanel(); save(); }
-  }
-  function canRecordC() { return SL.running && !SL.chute && !SL.boost && SL.v > 5 && Math.abs(SL.a) < 0.02; }
-  function labRecordC() {
-    if (!canRecordC()) return;
-    LAB.rc = LAB.rc.filter(function (r) { return r.m !== SL.m; }); LAB.rc.push({ m: SL.m, v: SL.v }); LAB.rc.sort(function (a, b) { return a.m - b.m; });
-  }
-  function recC(m) { for (var i = 0; i < LAB.rc.length; i++) if (LAB.rc[i].m === m) return LAB.rc[i]; return null; }
-  var LABQ = {
-    A: [
-      NUM('K1', 'Pick one row of your table. All of the spring’s stored energy became the cart’s KE, so ½kx² = ½mv² with m = 2.00 kg. Find the spring constant k.', function () { return LAB.k; }, 'N/m',
-        'Rearrange ½kx² = ½mv² to get k = mv²/x². Example: x = 0.20 m and v = 4.0 m/s give k = (2.00)(4.0)²/(0.20)² = 800 N/m.', function () { return 'This spring’s constant is <b>' + LAB.k + ' N/m</b>.'; }, { tol: 0.03 }),
-      MC('K2', 'Look at your table. How does the launch speed v depend on the compression x?', ['v is proportional to x: double the compression, double the speed', 'v is proportional to x²', 'v is proportional to √x', 'v doesn’t depend on x'],
-        '½kx² = ½mv² gives v = x√(k/m). The speed is proportional to the compression, so a graph of v vs. x is a straight line through the origin, with slope √(k/m). (The energy is proportional to x².)',
-        { 1: 'The stored energy is proportional to x². What about the speed, since KE is proportional to v²?', 2: 'Compare two rows: when x doubles, what happens to v?', 3: 'Compare two rows of your table.' }),
-      NUM('K3', 'Predict: what compression would launch the cart through the gate at exactly 6.00 m/s? Then try it.', function () { return 6 * Math.sqrt(2 / LAB.k); }, 'm',
-        'Solve ½kx² = ½mv² for x: x = v√(m/k), with the k you found.', function () { return 'x = (6.00 m/s)√(2.00 kg ÷ ' + LAB.k + ' N/m) = <b>' + (6 * Math.sqrt(2 / LAB.k)).toFixed(3) + ' m</b>.'; }, { tol: 0.03 })
-    ],
-    B: [
-      NUM('K4', 'Use your run from a release height of 2.0 m. The cart starts and ends at rest. How much work did friction do? (Include the sign.)', -39.2, 'J',
-        'Use ' + sub('W', 'nc') + ' = ΔKE + Δ' + sub('PE', 'g') + '. KE is zero at both ends, and the height drops from 2.0 m to 0.', 'ΔKE = 0 and Δ' + sub('PE', 'g') + ' = 0 − (2.00 kg)(9.80 m/s²)(2.0 m) = −39.2 J, so ' + sub('W', 'nc') + ' = <b>−39.2 J</b>. All of the starting ' + sub('PE', 'g') + ' became thermal energy.', { tol: 0.01 }),
-      NUM('K5', 'Friction’s work here is −μk mg times the horizontal distance the cart moved. (On a slope the normal force is smaller, but the path is longer, and the two effects cancel.) Use your 2.0 m run to find μk.', function () { return LAB.mu; }, '',
-        'Set μk mg Δx = mgh, so μk = h ÷ Δx, where Δx is the horizontal distance from the release point to where the cart stopped.', function () { return 'μk = h ÷ Δx = <b>' + LAB.mu.toFixed(2) + '</b>.'; }, { tol: 0.03 }),
-      NUM('K6', 'Predict: if you release the cart from 3.0 m instead, what horizontal distance Δx will it move before stopping? Then try it.', function () { return 3 / LAB.mu; }, 'm',
-        'Δx = h ÷ μk. Doubling h would double Δx.', function () { return 'Δx = 3.0 m ÷ ' + LAB.mu.toFixed(2) + ' = <b>' + (3 / LAB.mu).toFixed(1) + ' m</b>.'; }, { tol: 0.03 })
-    ],
-    C: [
-      NUM('K7', 'Use your row for the 100 kg skydiver. At terminal velocity, at what rate does gravity convert PE<sub>g</sub> into KE?', function () { var r = recC(100); return r ? 100 * G * r.v : 100 * G * skVt(SL, 100); }, 'W',
-        'P = mgv, with m = 100 kg and v your measured terminal speed.', function () { var r = recC(100), v = r ? r.v : skVt(SL, 100); return 'P = (100 kg)(9.80 m/s²)(' + v.toFixed(1) + ' m/s) = <b>' + fmtU(100 * G * v, 'W') + '</b>. Drag removes KE at the same rate.'; }, { tol: 0.03 }),
-      MC('K8', 'Why does a heavier skydiver (same size and position) have a larger terminal velocity?', ['A larger weight needs a larger drag force to balance it, and drag grows with speed, so the speed must be higher', 'Heavier objects fall faster in a vacuum', 'Gravity does less work on a heavier skydiver', 'A heavier skydiver has less air resistance'],
-        'At terminal velocity, drag equals the weight. Drag grows as v², so a bigger weight is balanced only at a higher speed. In energy terms, gravity’s rate mgv must equal drag’s rate bv³.',
-        { 1: 'In a vacuum, all objects fall with the same acceleration. The difference here comes from air.', 2: 'Gravity’s work, mgh, is larger for a heavier diver.', 3: 'Same size and position means the same drag at the same speed.' }),
-      NUM('K9', 'Predict the 80 kg skydiver’s terminal velocity with the booster on (thrust equal to the weight, 784 N). Then try it.', function () { var r = recC(80); return (r ? r.v : skVt(SL, 80)) * Math.SQRT2; }, 'm/s',
-        'Drag must now balance the weight plus the thrust, which is twice the weight. Drag grows as v², so what happens to v?', function () { var r = recC(80), v = r ? r.v : skVt(SL, 80); return 'Drag doubles, so v² doubles: v = √2 × ' + v.toFixed(1) + ' m/s = <b>' + (v * Math.SQRT2).toFixed(1) + ' m/s</b>.'; }, { tol: 0.03 })
-    ]
-  };
-  ['A', 'B', 'C'].forEach(function (p) { LABQ[p].forEach(permQ); });
-  var LAB_READY = {
-    K1: function () { return LAB.ra.length >= 1; }, K2: function () { return LAB.ra.length >= 3; }, K3: function () { return LAB.ra.length >= 1; },
-    K4: function () { return LAB.rb.some(function (r) { return Math.abs(r.h - 2) < 1e-6; }); }, K5: function () { return LAB.rb.some(function (r) { return Math.abs(r.h - 2) < 1e-6; }); }, K6: function () { return LAB.rb.some(function (r) { return Math.abs(r.h - 2) < 1e-6; }); },
-    K7: function () { return !!recC(100); }, K8: function () { return LAB.rc.length >= 2; }, K9: function () { return !!recC(80); }
-  };
-  var LAB_LOCK = {
-    K1: 'Launch the cart through the gate at least once first.', K2: 'Record at least three different compressions first.', K3: 'Launch the cart through the gate at least once first.',
-    K4: 'Release the cart from 2.0 m and let it stop first.', K5: 'Release the cart from 2.0 m and let it stop first.', K6: 'Release the cart from 2.0 m and let it stop first.',
-    K7: 'Record the 100 kg skydiver’s terminal speed first.', K8: 'Record terminal speeds for at least two masses first.', K9: 'Record the 80 kg skydiver’s terminal speed first.'
-  };
-  function labCtlHTML() {
-    if (LAB.part === 'A') return trackCtl({ hideK: true, slow: true }) + '<div class="row-btns"><button class="btn-sm" data-act="lb-new" data-k="A">New spring</button></div>';
-    if (LAB.part === 'B') return trackCtl({}) + '<div class="row-btns"><button class="btn-sm" data-act="lb-new" data-k="B">New floor</button></div>';
-    return '<div class="grp"><div class="grp-title">Skydiver’s mass</div><div class="toggle" role="group" aria-label="Mass">' + [60, 80, 100].map(function (m) { return '<button data-act="lb-mass" data-k="' + m + '" class="' + (SL.m === m ? 'active' : '') + '"' + (SL.running ? ' disabled' : '') + '>' + m + ' kg</button>'; }).join('') + '</div></div>' +
-      skyCtl({ lab: true }) +
-      '<div class="row-btns"><button class="btn-sm primary" data-act="lb-rec"' + (canRecordC() ? '' : ' disabled') + '>Record terminal speed</button><button class="btn-sm" data-act="lb-new" data-k="C">New skydiving suit</button></div>' +
-      '<div class="hint">' + (canRecordC() ? 'The speed is steady: you can record it.' : 'Recording works once the speed is steady, with the booster off and the parachute closed.') + '</div>';
-  }
-  function labTable() {
-    if (LAB.part === 'A') return '<table class="tbl"><tr><th>Compression x (m)</th><th>Speed at the gate v (m/s)</th></tr>' + (LAB.ra.length ? LAB.ra.map(function (r) { return '<tr><td>' + r.x.toFixed(2) + '</td><td>' + r.v.toFixed(2) + '</td></tr>'; }).join('') : '<tr><td class="t" colspan="2">No data yet. Launch the cart through the gate.</td></tr>') + '</table>';
-    if (LAB.part === 'B') return '<table class="tbl"><tr><th>Release height h (m)</th><th>Start x (m)</th><th>Stop x (m)</th><th>Δx (m)</th></tr>' + (LAB.rb.length ? LAB.rb.map(function (r) { return '<tr><td>' + r.h.toFixed(1) + '</td><td>' + r.x0.toFixed(2) + '</td><td>' + r.xs.toFixed(2) + '</td><td>' + r.dx.toFixed(2) + '</td></tr>'; }).join('') : '<tr><td class="t" colspan="4">No data yet. Release the cart and let it stop.</td></tr>') + '</table>';
-    return '<table class="tbl"><tr><th>Mass m (kg)</th><th>Terminal speed v (m/s)</th></tr>' + (LAB.rc.length ? LAB.rc.map(function (r) { return '<tr><td>' + r.m + '</td><td>' + r.v.toFixed(1) + '</td></tr>'; }).join('') : '<tr><td class="t" colspan="2">No data yet.</td></tr>') + '</table>';
-  }
-  var LAB_INTRO = {
-    A: '<p><b>Part A · Find the spring constant.</b> This launcher has a spring constant you don’t know. The 2.00 kg cart rolls on a flat track with no friction, through a speed gate 5 m from the spring. Launch it with several compressions; each launch adds a row to the table. Then use your data to find k. Background: [[A4]] and [[A5]].</p>',
-    B: '<p><b>Part B · Friction’s toll.</b> The 2.00 kg cart starts from rest on a ramp and rolls onto a floor with an unknown coefficient of kinetic friction. Release it from a height of 2.0 m and let it stop; each run adds a row to the table. Then find the work friction did and μk. Background: [[B1]].</p>',
-    C: '<p><b>Part C · Terminal velocity.</b> This skydiver wears a suit with an unknown amount of drag. Jump with each mass, wait for the speed to level off, and press <b>Record terminal speed</b>. The <b>5× faster</b> button saves time. Background: [[B3]].</p>'
-  };
-  function labPanel() {
-    var h = '<div class="lesson"><div><div class="kicker">Lab</div><h2>' + LAB_TITLE + '</h2></div></div>' +
-      '<div class="toggle" role="group" aria-label="Lab part">' + [['A', 'A · Spring constant'], ['B', 'B · Friction’s toll'], ['C', 'C · Terminal velocity']].map(function (p) { return '<button data-act="lb-part" data-k="' + p[0] + '" class="' + (LAB.part === p[0] ? 'active' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="lesson">' + LAB_INTRO[LAB.part] + '</div>';
-    h += simBlock(labCtlHTML()) + labTable();
-    LABQ[LAB.part].forEach(function (q, i) { q.ready = LAB_READY[q.id]; q.lockMsg = LAB_LOCK[q.id]; h += qHTML(q, 'Question ' + (i + 1)); });
-    return h;
-  }
-  function labAct(a, k) {
-    if (a === 'lb-part') { stopSims(); LAB.part = k; labPartSetup(); return true; }
-    if (a === 'lb-new') { var has = k === 'A' ? LAB.ra.length : k === 'B' ? LAB.rb.length : LAB.rc.length; if (has && !window.confirm('Start over with a new one? Your data and answers for this part will be cleared.')) return 'stop'; stopSims(); labNew(k); return true; }
-    if (a === 'lb-mass') { if (!SL.running) { SL.m = parseInt(k, 10); SL.FT = SL.m * G; skReset(SL); } return true; }
-    if (a === 'lb-rec') { labRecordC(); return true; }
-    return false;
-  }
-
-  // =====================================================================
-  //  QUIZ: one question per generator, new numbers every time (ids start with 'z' and are not saved)
-  // =====================================================================
-  var QZ = { qs: [], i: 0, n: 0, tool: false };
-  function permRand(q) {
-    if (q.type !== 'mc') return q;
-    var order = shuffle(q.choices.map(function (_, j) { return j; }));
-    q.choices = order.map(function (j) { return q.choices[j]; });
-    var h2 = {}; if (q.hints) order.forEach(function (j, k) { if (q.hints[j]) h2[k] = q.hints[j]; });
-    q.hints = h2; q.correct = order.indexOf(q.correct); q.permuted = true; return q;
-  }
-  function r3(x) { return Number(x.toPrecision(3)); }
-  function nice(x) { return r3(x).toLocaleString('en-US'); }
-  var CONCEPTS1 = [
-    ['Which force is conservative?', ['Gravity', 'Kinetic friction', 'Air drag', 'A person’s push'], 'Gravity’s work depends only on the change in height, not the path, so its work can be stored as PE<sub>g</sub>.', { 1: 'Friction’s work depends on the path: a longer path means more negative work.', 2: 'Drag’s work depends on the path and speed, and it removes energy for good.', 3: 'A push adds energy from outside; its work depends on what the person does.' }],
-    ['A spring launcher pushes a cart. What does the spring force’s work do?', ['It converts PE<sub>s</sub> into KE', 'It adds energy from outside', 'It turns KE into thermal energy', 'Nothing, because springs are conservative'], 'The spring force is conservative, so its work converts stored PE<sub>s</sub> into KE (and back).', { 1: 'The energy was already stored in the spring.', 2: 'That is what friction does.', 3: 'Conservative forces do work; their work converts energy between kinds.' }],
-    ['Friction slows a sliding puck to a stop. What happened to its kinetic energy?', ['It became thermal energy of the puck and the ice', 'It was destroyed', 'It became gravitational PE', 'It became elastic PE'], 'Friction is nonconservative: it removes mechanical energy as thermal energy. Total energy is conserved.', { 1: 'Energy is never destroyed.', 2: 'The puck’s height didn’t change.', 3: 'Nothing was stretched or compressed and left that way.' }]
-  ];
-  var CONCEPTS2 = [
-    ['You carry a box across a level room at a steady height and speed. How much work does your upward force do on the box?', ['Zero', 'mgh', 'A positive amount equal to your effort', 'A negative amount'], 'Your force is vertical and the displacement is horizontal, so θ = 90° and W = Fd cos 90° = 0.', { 1: 'The box’s height doesn’t change.', 2: 'Effort isn’t work in physics. Use W = Fd cos θ.', 3: 'Your force isn’t opposite the motion; it’s at 90° to it.' }],
-    ['A skydiver falls at terminal velocity. What is the net work done on the skydiver?', ['Zero, because gravity’s positive work and drag’s negative work cancel', 'Positive, because gravity does work', 'Negative, because drag does work', 'It can’t be found without the height'], 'The speed is constant, so ΔKE = 0, and the work-energy theorem says the net work is zero. Gravity and drag still each do work.', { 1: 'If the net work were positive, the KE would grow.', 2: 'If the net work were negative, the KE would shrink.', 3: 'Use the work-energy theorem: what is ΔKE?' }],
-    ['A skydiver with a downward rocket booster speeds up past their usual terminal velocity. Which force adds the extra energy?', ['The thrust, a nonconservative force bringing in energy from the fuel', 'Gravity', 'Drag', 'The normal force'], 'Thrust does positive work and brings energy in from outside (the fuel). Gravity was already balanced by drag before the booster came on.', { 1: 'Gravity was balanced by drag at the old terminal velocity.', 2: 'Drag always removes KE.', 3: 'There’s no normal force on a falling skydiver.' }],
-    ['Which is a unit of energy, not power?', ['Kilowatt-hour', 'Watt', 'Horsepower', 'Joule per second'], 'A kilowatt-hour is a power (1 kW) times a time (1 h), which is energy: 3.6 × 10⁶ J.', { 1: 'A watt is one joule per second: a rate.', 2: 'One horsepower is 746 W: a rate.', 3: 'Joules per second is a rate.' }]
-  ];
-  var QUIZ_GEN = [
-    function () { var F = pick([40, 60, 80, 120]), d = pick([3, 5, 6, 8]), th = pick([20, 30, 40, 50]), W = F * d * Math.cos(th * Math.PI / 180);
-      return NUM('', 'A rope pulls a crate with a force of ' + F + ' N at ' + th + '° above the floor. The crate slides ' + d + '.0 m along the floor. How much work does the rope do?', W, 'J', 'Use W = Fd cos θ.', 'W = (' + F + ' N)(' + d + '.0 m)(cos ' + th + '°) = <b>' + nice(W) + ' J</b>.'); },
-    function () { var m = pick([2, 4, 5, 8, 10]), W = pick([40, 90, 160, 250, 360]), v = Math.sqrt(2 * W / m);
-      return NUM('', 'A ' + m + '.0 kg cart starts from rest, and the net work done on it is ' + W + ' J. How fast is it moving?', v, 'm/s', 'The cart starts with no KE, so W<sub>net</sub> = ½mv².', 'v = √(2W<sub>net</sub>/m) = √(2 × ' + W + ' ÷ ' + m + '.0) = <b>' + nice(v) + ' m/s</b>.'); },
-    function () { var m = pick([0.5, 1.5, 2, 3]), h = pick([1.2, 2.5, 3.0, 4.5]), dP = m * G * h;
-      return NUM('', 'A ' + m + ' kg rock is lifted straight up ' + h + ' m. By how much does its gravitational potential energy increase?', dP, 'J', 'ΔPE<sub>g</sub> = mgh.', 'ΔPE<sub>g</sub> = (' + m + ' kg)(9.80 m/s²)(' + h + ' m) = <b>' + nice(dP) + ' J</b>.'); },
-    function () { var k = pick([400, 800, 1200, 2000]), x = pick([0.05, 0.1, 0.15, 0.2]), E = 0.5 * k * x * x;
-      return NUM('', 'A spring with k = ' + k + ' N/m is compressed ' + x + ' m. How much elastic potential energy does it store?', E, 'J', 'PE<sub>s</sub> = ½kx².', 'PE<sub>s</sub> = ½(' + k + ' N/m)(' + x + ' m)² = <b>' + nice(E) + ' J</b>.'); },
-    function () { var h = pick([1.5, 2.0, 5.0, 8.0, 12]), v = Math.sqrt(2 * G * h);
-      return NUM('', 'A sled starts from rest at the top of a frictionless hill ' + h + ' m high. How fast is it moving at the bottom?', v, 'm/s', 'All the PE<sub>g</sub> becomes KE: mgh = ½mv², so v = √(2gh).', 'v = √(2 × 9.80 m/s² × ' + h + ' m) = <b>' + nice(v) + ' m/s</b>.'); },
-    function () { var m = pick([2, 3, 5]), h = pick([2, 3, 4]), v = pick([4, 5, 6]), W = 0.5 * m * v * v - m * G * h;
-      return NUM('', 'A ' + m + '.0 kg cart starts from rest ' + h + '.0 m up a rough ramp and reaches the bottom at ' + v + '.0 m/s. How much work did friction do? (Include the sign.)', W, 'J', 'W<sub>nc</sub> = ΔKE + ΔPE<sub>g</sub>.', 'W<sub>nc</sub> = ½(' + m + ')(' + v + ')² − (' + m + ')(9.80)(' + h + ') = ' + nice(0.5 * m * v * v) + ' J − ' + nice(m * G * h) + ' J = <b>' + nice(W) + ' J</b>.'); },
-    function () { var m = pick([50, 65, 80]), h = pick([3, 5, 6]), t = pick([4, 6, 8]), P = m * G * h / t;
-      return NUM('', 'A ' + m + ' kg hiker climbs a ' + h + '.0 m rock wall in ' + t + '.0 s. What is the average rate of work against gravity?', P, 'W', 'P = W/t, with W = mgh.', 'P = (' + m + ')(9.80)(' + h + '.0) ÷ ' + t + '.0 s = <b>' + nice(P) + ' W</b>.'); },
-    function () { var P = pick([0.8, 1.2, 1.5, 2.0]), t = pick([3, 5, 6, 10]), c = pick([0.12, 0.15, 0.2]), cost = P * t * c;
-      return NUM('', 'A ' + P + ' kW appliance runs for ' + t + '.0 h. Electricity costs $' + c.toFixed(2) + ' per kWh. How much does it cost to run, in dollars?', cost, 'dollars', 'Energy in kWh = power in kW × time in hours.', 'Energy = (' + P + ' kW)(' + t + '.0 h) = ' + r3(P * t) + ' kWh; cost = ' + r3(P * t) + ' × $' + c.toFixed(2) + ' = <b>$' + cost.toFixed(2) + '</b>.'); },
-    function () { var m = pick([60, 75, 90]), v = pick([50, 55, 60]), P = m * G * v;
-      return NUM('', 'A ' + m + ' kg skydiver falls at a terminal velocity of ' + v + ' m/s. At what rate does drag remove kinetic energy as thermal energy?', P, 'W', 'At terminal velocity, drag removes KE at the same rate gravity converts PE<sub>g</sub> into KE: mgv.', 'P = mgv = (' + m + ')(9.80)(' + v + ') = <b>' + nice(P) + ' W</b>.'); },
-    function () { var v = pick([50, 55, 60]), f = pick([1, 3, 8]), FTw = ['equal to', 'three times', 'eight times'][[1, 3, 8].indexOf(f)], v2 = v * Math.sqrt(1 + f);
-      return NUM('', 'A skydiver’s terminal velocity is ' + v + ' m/s. Drag grows as v². A downward booster adds a thrust ' + FTw + ' the skydiver’s weight. What is the new terminal velocity?', v2, 'm/s', 'Drag must balance the weight plus the thrust. Since drag is proportional to v², v is proportional to √(drag).', 'Drag must be ' + (1 + f) + ' times as large, so v = ' + v + ' × √' + (1 + f) + ' = <b>' + nice(v2) + ' m/s</b>.'); },
-    function () { var c = pick(CONCEPTS1); return MC('', c[0], c[1].slice(), c[2], c[3]); },
-    function () { var c = pick(CONCEPTS2); return MC('', c[0], c[1].slice(), c[2], c[3]); }
-  ];
-  function newQuiz() {
-    Object.keys(ANS).forEach(function (k) { if (k[0] === 'z') delete ANS[k]; });
-    QZ.n++;
-    QZ.qs = QUIZ_GEN.map(function (g, i) { var q = permRand(g()); q.id = 'z' + QZ.n + '_' + i; return q; });
-    QZ.i = 0;
-  }
-  function quizPanel() {
-    if (!QZ.qs.length) newQuiz();
-    var n = QZ.qs.length, ans = QZ.qs.filter(function (q) { return st(q.id).ok; }).length, first = QZ.qs.filter(function (q) { return st(q.id).first === true; }).length;
-    var h = '<div class="hint">' + n + ' questions, with new numbers every time. Your score counts questions answered correctly on the <b>first</b> try. Use g = 9.80 m/s².</div>';
-    h += '<div class="stepnav"><button class="btn-sm" data-act="qz-prev"' + (QZ.i === 0 ? ' disabled' : '') + '>‹</button><div class="dots">' +
-      QZ.qs.map(function (q, i) { var s = st(q.id); return '<button data-act="qz-go" data-k="' + i + '" class="' + (i === QZ.i ? 'cur ' : '') + (s.ok ? 'done' : '') + '"' + (s.ok && !s.first ? ' style="border-color:var(--warn);color:var(--warn);background:rgba(194,122,0,0.12)"' : '') + '>' + (i + 1) + '</button>'; }).join('') +
-      '</div><button class="btn-sm" data-act="qz-next"' + (QZ.i === n - 1 ? ' disabled' : '') + '>›</button></div>';
-    h += qHTML(QZ.qs[QZ.i], 'Question ' + (QZ.i + 1) + ' of ' + n);
-    if (st(QZ.qs[QZ.i].id).ok && QZ.i < n - 1) h += '<button class="btn-run" data-act="qz-next">Next question ›</button>';
-    if (ans === n && QZ.rec !== QZ.n) { QZ.rec = QZ.n; QB.taken++; QB.n = n; QB.last = first; if (QB.best == null || first > QB.best) QB.best = first; }
-    if (ans === n) h += '<div class="card"><h3>Quiz complete</h3><div class="score-big">' + first + ' / ' + n + '</div><div>correct on the first try' + (first >= n - 1 ? '. Excellent work!' : '. Review the lesson steps for the ones you missed, then try a new quiz.') + '</div><div class="row-btns"><button class="btn-sm primary" data-act="qz-new">New quiz</button></div></div>' + SSSupport.card();
-    else h += '<div class="card"><div><b>' + ans + ' of ' + n + '</b> answered · <b>' + first + '</b> right on the first try</div><div class="row-btns"><button class="btn-sm" data-act="qz-new">Start a new quiz</button></div></div>';
-    h += '<div class="try"><b>Need to test an idea?</b> The Energy Track from the lesson is here.<div class="row-btns">' + (QZ.tool ? '<button class="btn-sm" data-act="qz-tool">Hide the Energy Track</button>' : '<button class="btn-sm primary" data-act="qz-tool">▶ Open the Energy Track</button>') + '</div></div>';
-    if (QZ.tool) h += simBlock(trackCtl({ preset: true, mu: 'slider', push: true }));
-    return h;
-  }
   // =====================================================================
   //  Save / load (SAVE_KEY is this lesson's own; never change it after posting)
   // =====================================================================
@@ -2015,8 +1979,10 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   function save() {
     try {
       var a = {}; Object.keys(ANS).forEach(function (k) { if (k[0] !== 'z') a[k] = ANS[k]; });
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, res: RES, ls: LS, ans: a, ex: EX.tool, exv: EXV, qb: QB, snd: SOUND,
-        lab: { part: LAB.part, k: LAB.k, mu: LAB.mu, bb: LAB.bb, ra: LAB.ra, rb: LAB.rb, rc: LAB.rc } }));
+      var LK = window.SS_LOCKED;
+      var exVal = (LK && LK.EX) ? LK.EX.tool : (pendingEx || 'track');
+      var labVal = (LK && LK.LAB) ? { part: LK.LAB.part, k: LK.LAB.k, mu: LK.LAB.mu, bb: LK.LAB.bb, ra: LK.LAB.ra, rb: LK.LAB.rb, rc: LK.LAB.rc } : pendingLab;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, res: RES, ls: LS, ans: a, ex: exVal, exv: EXV, qb: QB, snd: SOUND, lab: labVal }));
     } catch (e) { /* storage unavailable */ }
   }
   function load() {
@@ -2028,19 +1994,11 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
       if (d.res && /^(lesson|explore|lab|quiz)$/.test(d.res)) RES = d.res;
       if (d.exv && typeof d.exv === 'object') EXV = d.exv;
       if (d.qb && typeof d.qb === 'object' && d.qb.taken) QB = d.qb;
-      if (d.ex && EX_NOTE[d.ex]) EX.tool = d.ex;
+      if (d.ex) { if (window.SS_LOCKED && window.SS_LOCKED.setEx) window.SS_LOCKED.setEx(d.ex); else pendingEx = d.ex; }
       if (d.snd === false) SOUND = false;
-      var L = d.lab;
-      if (L) {
-        if (/^[ABC]$/.test(L.part)) LAB.part = L.part;
-        if (LAB_K.indexOf(L.k) >= 0) LAB.k = L.k;
-        if (LAB_MU.indexOf(L.mu) >= 0) LAB.mu = L.mu;
-        if (LAB_BB.indexOf(L.bb) >= 0) LAB.bb = L.bb;
-        ['ra', 'rb', 'rc'].forEach(function (k) { if (Array.isArray(L[k])) LAB[k] = L[k]; });
-      }
+      if (d.lab) { if (window.SS_LOCKED && window.SS_LOCKED.restoreLab) window.SS_LOCKED.restoreLab(d.lab); else pendingLab = d.lab; }
     } catch (e) { /* bad data */ }
   }
-  function labInit() { LAB.k = pick(LAB_K); LAB.mu = pick(LAB_MU); LAB.bb = pick(LAB_BB); }
 
 
   // =====================================================================
@@ -2051,10 +2009,11 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   ON_RIGHT = pop;
   // CUSTOMIZE: which tool each tab shows (null = none)
   function view() {
+    var LK = window.SS_LOCKED;
     if (tab === 'lesson') return stepOpen() ? curStep().view : null;
-    if (tab === 'explore') return EX.tool;
-    if (tab === 'lab') return LAB.part === 'C' ? 'sky' : 'track';
-    if (tab === 'quiz') return QZ.tool ? 'track' : null;
+    if (tab === 'explore') return LK && LK.EX ? LK.EX.tool : null;
+    if (tab === 'lab') return LK && LK.LAB ? (LK.LAB.part === 'C' ? 'sky' : 'track') : null;
+    if (tab === 'quiz') return LK && LK.QZ && LK.QZ.tool ? 'track' : null;
     return null;
   }
   // the simulation picture lives in one element that moves: pinned beside the reading column on wide screens,
@@ -2085,10 +2044,16 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     return list.filter(function (e) { return !VIS.contains(e) && !CTX.contains(e); });
   }
   function panelHTML() { return addFine(panelHTML0()); }
-  function panelHTML0() { useCtx(); return xrefs(tab === 'home' ? titlePanel() : tab === 'lesson' ? lessonPanel() : tab === 'explore' ? explorePanel() : tab === 'lab' ? labPanel() : quizPanel()); }
+  function panelHTML0() {
+    useCtx();
+    if (tab === 'home') return xrefs(titlePanel());
+    if (tab === 'lesson') return xrefs(lessonPanel());
+    if (!window.SS_LOCKED) return lockCardPanel(tab);
+    return xrefs(tab === 'explore' ? window.SS_LOCKED.explorePanel() : tab === 'lab' ? window.SS_LOCKED.labPanel() : window.SS_LOCKED.quizPanel());
+  }
   function renderPanel() {
     useCtx();
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
+    syncTabButtons();
     // a focused box in the tool column fires its own change event when it is removed, which would re-enter this function mid-way; blur it first
     var fa = document.activeElement; if (fa && fa !== document.body && VCOL.contains(fa)) fa.blur();
     var y = window.scrollY, by = body.scrollTop, vy = VCOL.scrollTop;
@@ -2099,6 +2064,7 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     fillPhotos(body);
     setBottom();
     placeVisual();
+    if (isLockedTab(tab)) wireLockHold();
     window.scrollTo(0, y); body.scrollTop = by; VCOL.scrollTop = vy;
   }
   function toTop() { window.scrollTo(0, 0); body.scrollTop = 0; VCOL.scrollTop = 0; } // the reading column scrolls on its own in side-by-side mode
@@ -2156,14 +2122,14 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     renderPanel();
   });
 
-  function stopSims() { BE.running = false; TE.running = false; SE.running = false; TL.running = false; SL.running = false; }
+  function stopSims() { BE.running = false; TE.running = false; SE.running = false; var L = window.SS_LOCKED; if (L) { if (L.TL) L.TL.running = false; if (L.SL) L.SL.running = false; } }
   function chartObj(v) { return v === 'bench' ? BO : v === 'track' ? TO : v === 'sky' ? SO : null; }
   function switchTab(t) {
     if (LESSON_ONLY && t !== 'home') t = 'lesson';
     stopSims();
     tab = t; useCtx();
     if (t !== 'home') RES = t;
-    if (t === 'explore') EXV[EX.tool] = 1;
+    if (t === 'explore' && window.SS_LOCKED && window.SS_LOCKED.EX) EXV[window.SS_LOCKED.EX.tool] = 1;
     if (t === 'lesson') lessonSetup();
     renderPanel(); save();
     toTop();
@@ -2190,8 +2156,8 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     else if (a === 'prev') { enterStep(curStepI() - 1); top = true; }
     else if (a === 'step') { enterStep(parseInt(k, 10)); top = true; }
     else if (a === 'goto') { switchTab(k); return; }
-    else if (a === 'ex-tool') { stopSims(); EX.tool = k; EXV[k] = 1; }
-    else if ((la = labAct(a, k))) { if (la === 'stop') return; }
+    else if (a === 'ss-unlock') { if (window.StarlightLicense && typeof window.StarlightLicense.openUnlockModal === 'function') window.StarlightLicense.openUnlockModal(); else window.location.href = '/unlock/'; return; }
+    else if (a === 'ex-tool' || a === 'lb-part' || a === 'lb-new' || a === 'lb-rec' || a === 'qz-prev' || a === 'qz-next' || a === 'qz-go' || a === 'qz-new' || a === 'qz-tool' || a === 'rc-print' || a === 'rc-json' || a === 'rc-qr' || a === 'rc-form') { if (window.SS_LOCKED && window.SS_LOCKED.handleAct && window.SS_LOCKED.handleAct(a, k) === 'stop') return; }
     else if (a === 'q-mc') answerMC(b.dataset.q, parseInt(b.dataset.i, 10));
     else if (a === 'q-num') answerNum(b.dataset.q);
     else if (a === 'q-az') answerAZ(b.dataset.q);
@@ -2201,11 +2167,6 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
     else if (a === 'q-ord') answerOrder(b.dataset.q);
     else if (a === 'q-wshow') { var sw = st(b.dataset.q); if (wordCount(sw.val) < (QREG[b.dataset.q].minWords || 15)) sw.bad = 'short'; else { sw.bad = null; sw.sol = true; } }
     else if (a === 'q-wdone') { var sd = st(b.dataset.q); sd.ok = true; sd.first = null; pop(); }
-    else if (a === 'qz-prev') QZ.i = Math.max(0, QZ.i - 1);
-    else if (a === 'qz-next') QZ.i = Math.min(QZ.qs.length - 1, QZ.i + 1);
-    else if (a === 'qz-go') QZ.i = parseInt(k, 10);
-    else if (a === 'qz-new') newQuiz();
-    else if (a === 'qz-tool') { QZ.tool = !QZ.tool; if (!QZ.tool) stopSims(); }
     renderPanel(); save();
     if (top) toTop();
   });
@@ -2278,6 +2239,7 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   onCols('input', function (e) {
     var el = e.target;
     if (el.dataset.qin) { st(el.dataset.qin).val = el.value; return; }
+    if (el.dataset.rcName !== undefined && window.SS_LOCKED && window.SS_LOCKED.setName) { window.SS_LOCKED.setName(el.value); return; }
     if (el.dataset.qw) { st(el.dataset.qw).val = el.value; save(); return; }
     if (el.dataset.qaz) { st(el.dataset.qaz)['v' + el.dataset.k] = el.value; return; }
     if (el.type === 'range' && el.dataset.inp) { useCtx(); toolInput(el.dataset.inp, el); softRefresh(); setBottom(); }
@@ -2360,10 +2322,10 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
       mctx.setTransform(dpr * MS_K, 0, 0, dpr * MS_K, 0, 0); cctx.setTransform(dpr * CS_K, 0, 0, dpr * CS_K, 0, 0);
       var obj = chartObj(v), was = obj && obj.running;
       if (v === 'bench') { wbUpdate(dt); wbDraw(mctx, MW, MH); wbChart(cctx, CW, CH); }
-      else if (v === 'track') { trUpdate(dt); if (tab === 'lab') labTick(); trDraw(mctx, MW, MH); trChart(cctx, CW, CH); }
+      else if (v === 'track') { trUpdate(dt); if (tab === 'lab' && window.SS_LOCKED && window.SS_LOCKED.labTick) window.SS_LOCKED.labTick(); trDraw(mctx, MW, MH); trChart(cctx, CW, CH); }
       else if (v === 'sky') {
         skUpdate(dt); skDraw(mctx, MW, MH); skChart(cctx, CW, CH);
-        if (tab === 'lab') { var cr = canRecordC(); if (cr !== LAST_CR) { LAST_CR = cr; renderPanel(); } }
+        if (tab === 'lab' && window.SS_LOCKED && window.SS_LOCKED.canRecordC) { var cr = window.SS_LOCKED.canRecordC(); if (cr !== LAST_CR) { LAST_CR = cr; renderPanel(); } }
       }
       if (obj && obj.running && tab === 'lesson' && checkTasks(lessonQs())) { pop(); renderPanel(); save(); }
       if (was && !obj.running) { if (tab === 'lesson' && checkTasks(lessonQs())) pop(); renderPanel(); save(); }
@@ -2387,18 +2349,57 @@ var LESSON_PHOTOS = {"kittinger": {"cls": "mid", "alt": "A man in a pressure sui
   RO.observe(VCOL); RO.observe($('topbar')); RO.observe(body);
   window.addEventListener('resize', size);
   if (WIDE.addEventListener) WIDE.addEventListener('change', placeVisual); else if (WIDE.addListener) WIDE.addListener(placeVisual);
-  labInit();
+  function onLockedReady() {
+    var L = window.SS_LOCKED;
+    if (!L) return;
+    if (pendingEx && L.setEx) { L.setEx(pendingEx); pendingEx = null; }
+    if (pendingLab && L.restoreLab) { L.restoreLab(pendingLab); pendingLab = null; }
+    if (L.labPartSetup) L.labPartSetup();
+    syncTabButtons();
+    renderPanel();
+  }
+  window.__ssKit = {
+    fmtU: fmtU, skVt: skVt,
+    lessonId: function () { return SAVE_KEY.replace(/\.v\d+$/, ''); },
+    version: LESSON_VERSION,
+    fullTitle: function () { return FULL_TITLE; },
+    tabLabel: tabLabel, isK5: isK5,
+    ANS: function () { return ANS; }, EXV: EXV, QB: QB,
+    st: st, pick: pick, shuffle: shuffle, permQ: permQ, NUM: NUM, MC: MC,
+    qHTML: qHTML, simBlock: simBlock,
+    newTrack: newTrack, newSky: newSky,
+    benchCtl: benchCtl, trackCtl: trackCtl, skyCtl: skyCtl,
+    trReset: trReset, skReset: skReset, G: G,
+    stopSims: stopSims, checkTasks: checkTasks, pop: pop,
+    sub: sub, clamp: clamp,
+    renderPanel: renderPanel, save: save, useCtx: useCtx,
+    onLockedReady: onLockedReady
+  };
   load();
-  labPartSetup();
   if (LESSON_ONLY) { $('tabs').style.display = 'none'; if (RES) RES = 'lesson'; }
   soundBtn();
   tab = 'home';
   applySplit();
   renderPanel();
   requestAnimationFrame(frame);
-  window.__lesson = { LS: LS, LAB: LAB, QZ: QZ, BE: BE, TE: TE, SE: SE, TL: TL, SL: SL, labTick: labTick, trUpdate: trUpdate, skUpdate: skUpdate, wbUpdate: wbUpdate, setCtx: useCtx, ANS: function () { return ANS; }, st: st, view: view, MODULES: MODULES, renderPanel: renderPanel, switchTab: switchTab }; // test hook
+  window.__lesson = {
+    LS: LS,
+    get LAB() { return window.SS_LOCKED ? window.SS_LOCKED.LAB : { part: 'A', ra: [], rb: [], rc: [] }; },
+    get QZ() { return window.SS_LOCKED ? window.SS_LOCKED.QZ : { qs: [], i: 0, n: 0, tool: false }; },
+    BE: BE, TE: TE, SE: SE,
+    get TL() { return window.SS_LOCKED ? window.SS_LOCKED.TL : null; },
+    get SL() { return window.SS_LOCKED ? window.SS_LOCKED.SL : null; },
+    labTick: function () { if (window.SS_LOCKED && window.SS_LOCKED.labTick) window.SS_LOCKED.labTick(); },
+    trUpdate: trUpdate, skUpdate: skUpdate, setCtx: useCtx,
+    ANS: function () { return ANS; }, st: st, view: view, MODULES: MODULES,
+    renderPanel: renderPanel, switchTab: switchTab
+  }; // test hook
 })();
 </script>
+<div id="sl-protected-block" data-sl-payload='{"v":1,"keyId":"learn-1","iv":"fr8M7yzbFTi1IZOm","data":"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"}'></div>
+<div id="sl-gate-root"></div>
+<script>window.STARLIGHT_LICENSE_CONFIG = {"apiBase":"https://us-east4-starlight-license-manager.cloudfunctions.net/api","unlockUrl":"/unlock/","subscribeUrl":"/support/#subscribe","previewMode":true};</script>
+<script src="/shared/license-client.js"></script>
 <script>
 /* Photo viewer: tapping a lesson photo (figure.photo) shows it as large as the screen allows, with its caption.
    Tap anywhere outside the caption, press the × button, or press Escape to close it. */
