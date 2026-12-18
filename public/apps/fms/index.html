@@ -58,6 +58,11 @@
             <div class="file-menu-sep" role="separator"></div>
             <button id="btn-save-project" class="file-menu-item requires-project" type="button" role="menuitem" disabled title="Save .slfms project">Save</button>
             <button id="btn-save-as-project" class="file-menu-item requires-project" type="button" role="menuitem" title="Save farm as a new file (.slfms)">Save As…</button>
+            <div class="file-menu-sep" role="separator"></div>
+            <button id="btn-export-snapshot" class="file-menu-item requires-project unlocked-lockable" type="button" role="menuitem" title="Export read-only field snapshot (.snapshot.json)">Export Field Snapshot… <span class="unlocked-lock-badge">🔒</span></button>
+            <button id="btn-import-deltas" class="file-menu-item requires-project unlocked-lockable" type="button" role="menuitem" title="Import field update deltas (.delta.json)">Import Field Updates… <span class="unlocked-lock-badge">🔒</span></button>
+            <button id="btn-open-conflicts" class="file-menu-item requires-project unlocked-lockable" type="button" role="menuitem" title="Review field sync conflicts">Conflicts to Review <span id="conflicts-badge" hidden style="margin-left:6px;background:#b91c1c;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:700;">0</span></button>
+            <input type="file" id="file-import-deltas" accept=".json,.delta.json" multiple hidden>
           </div>
         </div>
         <button id="btn-save-icon" class="tb-btn tb-icon-btn save-icon-btn requires-project" type="button" disabled title="Save .slfms project" aria-label="Save project">
@@ -1355,10 +1360,10 @@
   <div id="unlock-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Unlock Starlight FMS</h3>
-      <p>Enter your 8-character Starlight Studio license code.</p>
+      <p>Enter your Starlight Studio license code (Educator Key or Student Key).</p>
       <div class="form-row">
         <label for="unlock-code-input">License Code</label>
-        <input id="unlock-code-input" type="text" class="form-control" placeholder="XXXX-XXXX" maxlength="12" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
+        <input id="unlock-code-input" type="text" class="form-control" placeholder="XXXX-XXXX" maxlength="20" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
       </div>
       <div id="unlock-error" style="color:var(--danger);font-size:12.5px;margin-top:6px;"></div>
       <div class="modal-actions">
@@ -1375,7 +1380,7 @@
         <div>
           <h3 style="margin:0;">Starlight FMS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 0.4.0-beta</span>
+            <span class="info-version-badge">Version 0.5.1-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -1482,6 +1487,18 @@
       <div class="modal-actions">
         <button id="btn-cancel-geojson-assign" class="btn-sm">Cancel</button>
         <button id="btn-confirm-geojson-assign" class="btn-sm primary">Apply Polygons</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Sync Conflicts Modal (Unlocked) -->
+  <div id="sync-conflicts-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:620px;">
+      <h3>Conflicts to Review</h3>
+      <p id="sync-conflicts-subtitle">These fields changed on both the desktop and a field device since the last snapshot. Choose which value to keep.</p>
+      <div id="sync-conflicts-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;"></div>
+      <div class="modal-actions">
+        <button id="btn-close-conflicts" class="btn-sm primary">Close</button>
       </div>
     </div>
   </div>

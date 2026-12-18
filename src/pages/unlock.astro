@@ -9,7 +9,7 @@ import Base from '../layouts/Base.astro';
     <div class="wrap">
       <p class="eyebrow">License &amp; Access</p>
       <h1>Starlight Studio Access</h1>
-      <p class="lead">One license unlocks all Starlight Studio apps and content on this browser, even offline.</p>
+      <p class="lead">Each subscription comes with two keys: an Educator Key just for you, and a Student Key to share with your class. Either one unlocks the apps on this browser, even offline.</p>
     </div>
   </section>
 
@@ -23,7 +23,7 @@ import Base from '../layouts/Base.astro';
 
       <div class="card sl-card" id="activate">
         <h2>Enter License Code</h2>
-        <p class="sl-muted">Have a subscription, classroom, or workshop code? Enter it once to activate this browser.</p>
+        <p class="sl-muted">Have an Educator Key, a Student Key, or a workshop code? Enter it once to activate this browser.</p>
         <form id="code-form" class="sl-row">
           <label class="sr-only" for="code-in">License code</label>
           <input id="code-in" class="sl-input sl-code" type="text" placeholder="7K9P-M4X2" autocomplete="off" required />
@@ -186,12 +186,34 @@ import Base from '../layouts/Base.astro';
           '<div class="sl-status-badge"></div>' +
           '<p class="sl-muted" style="margin:0;font-size:14px;">Offline grace valid through ' + expDate + ".</p>";
         const badge = statusBox.querySelector(".sl-status-badge");
-        if (badge) badge.textContent = st.code || "ACTIVE";
+        if (badge) badge.textContent = (st.role === "educator" ? "Educator Key · " : st.role === "student" ? "Student Key · " : "") + (st.code || "ACTIVE");
         portalWrap.hidden = false;
+        showNewKeys();
       } else {
         statusBox.innerHTML = '<p style="margin:0;font-size:15px;">Status: <strong>Not activated on this browser</strong></p>';
         portalWrap.hidden = true;
       }
+    }
+
+    // Right after checkout, show the Student Key once, with its class link.
+    function showNewKeys() {
+      const studentCode = sessionStorage.getItem("sl_new_student_code");
+      if (!studentCode || statusBox.querySelector(".sl-new-keys")) return;
+      const box = document.createElement("div");
+      box.className = "sl-new-keys";
+      box.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);";
+      const link = window.location.origin + "/unlock/#" + studentCode;
+      box.innerHTML =
+        '<p style="margin:0 0 6px;"><strong>Your Student Key:</strong> <span class="sl-status-badge"></span></p>' +
+        '<p class="sl-muted" style="margin:0 0 8px;font-size:14px;">Share it with your class. This browser uses your Educator Key, which works in one browser at a time. We emailed both keys to you.</p>' +
+        '<button type="button" class="btn btn-outline">Copy class link</button> <span class="sl-msg" aria-live="polite"></span>';
+      box.querySelector(".sl-status-badge").textContent = studentCode;
+      box.querySelector("button").addEventListener("click", function () {
+        navigator.clipboard.writeText(link).then(function () {
+          box.querySelector(".sl-msg").textContent = "Copied.";
+        });
+      });
+      statusBox.appendChild(box);
     }
 
     if (window.StarlightLicense) {
@@ -239,6 +261,7 @@ import Base from '../layouts/Base.astro';
         .then(function (res) {
           if (!res.ok) throw new Error(res.d.error || "Could not activate checkout session");
           localStorage.setItem("sl_license_code", res.d.code);
+          if (res.d.studentCode) sessionStorage.setItem("sl_new_student_code", res.d.studentCode);
           localStorage.setItem("sl_license_token", res.d.token);
           if (res.d.keys) {
             localStorage.setItem("sl_content_keys", JSON.stringify(res.d.keys));
@@ -257,20 +280,27 @@ import Base from '../layouts/Base.astro';
     }
 
     // Manual activation
-    document.getElementById("code-form").addEventListener("submit", async function (e) {
-      e.preventDefault();
+    async function activateCode(code, opts) {
       const msg = document.getElementById("code-msg");
       msg.textContent = "";
       msg.className = "sl-msg";
       try {
-        await window.StarlightLicense.activate(document.getElementById("code-in").value);
+        await window.StarlightLicense.activate(code, opts);
         msg.textContent = "Activated! All apps and content are now unlocked.";
         msg.className = "sl-msg ok";
         renderStatus();
       } catch (err) {
         msg.textContent = (err && err.message) || "Invalid code";
         msg.className = "sl-msg err";
-        if (err && err.code === "DEVICE_LIMIT_REACHED") {
+        if (err && err.code === "DEVICE_LIMIT_REACHED" && err.canTakeover) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn btn-ink";
+          b.textContent = "Move to this browser";
+          b.style.cssText = "display:block;margin-top:8px;";
+          b.addEventListener("click", function () { activateCode(code, { takeover: true }); });
+          msg.appendChild(b);
+        } else if (err && err.code === "DEVICE_LIMIT_REACHED") {
           const a = document.createElement("a");
           a.href = "#reset-devices";
           a.textContent = " Reset devices by email";
@@ -278,6 +308,11 @@ import Base from '../layouts/Base.astro';
           msg.appendChild(a);
         }
       }
+    }
+
+    document.getElementById("code-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      activateCode(document.getElementById("code-in").value);
     });
 
     // Forgot code recovery

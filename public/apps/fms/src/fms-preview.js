@@ -39,7 +39,9 @@
       farmLon: "",
       frostEstimated: false,
       locationEstimated: false,
-      schemaVersion: 3,
+      schemaVersion: 4,
+      projectId: uid("proj"),
+      sync: { processedDeltaIds: [], conflicts: [] },
       seasonStart: "2027-01-01",
       seasonEnd: "2027-12-31",
       anchorDate: "2027-04-20",
@@ -61,8 +63,14 @@
     };
   }
 
-  function uid(prefix) {
-    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  function uid(_prefix) {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
   }
 
   function addDays(isoDate, days) {
@@ -169,7 +177,69 @@
     if (btnRedo) btnRedo.disabled = !hasLoadedProject || redoStack.length === 0;
   }
 
+  const SYNC_COLLECTIONS = ["fields", "beds", "seeds", "amendments", "pesticides", "supplies", "products", "plantings", "logs", "harvests"];
+
+  function stripSyncMeta(rec) {
+    if (!rec || typeof rec !== "object") return rec;
+    const copy = {};
+    Object.keys(rec).sort().forEach((k) => {
+      if (k !== "rev" && k !== "updatedAt") copy[k] = rec[k];
+    });
+    return copy;
+  }
+
+  function buildSyncIndex(target) {
+    const idx = new Map();
+    if (!target || typeof target !== "object") return idx;
+    SYNC_COLLECTIONS.forEach((coll) => {
+      const arr = Array.isArray(target[coll]) ? target[coll] : [];
+      arr.forEach((rec) => {
+        if (rec && rec.id) {
+          idx.set(`${coll}:${rec.id}`, { sig: JSON.stringify(stripSyncMeta(rec)), rev: Number(rec.rev || 1) });
+        }
+      });
+    });
+    return idx;
+  }
+
+  function applySyncRevisions(target, prevStateObj = null) {
+    if (!target || typeof target !== "object") return;
+    if (!target.projectId) target.projectId = uid("proj");
+    if (!target.sync || typeof target.sync !== "object") target.sync = { processedDeltaIds: [], conflicts: [] };
+    if (!Array.isArray(target.sync.processedDeltaIds)) target.sync.processedDeltaIds = [];
+    if (!Array.isArray(target.sync.conflicts)) target.sync.conflicts = [];
+    const prevIdx = prevStateObj ? buildSyncIndex(prevStateObj) : null;
+    const now = new Date().toISOString();
+    SYNC_COLLECTIONS.forEach((coll) => {
+      const arr = Array.isArray(target[coll]) ? target[coll] : [];
+      arr.forEach((rec) => {
+        if (!rec || typeof rec !== "object") return;
+        if (!rec.id) rec.id = uid(coll);
+        const curRev = Number.isInteger(rec.rev) && rec.rev >= 1 ? rec.rev : 0;
+        if (!prevIdx) {
+          if (!curRev) rec.rev = 1;
+          if (!rec.updatedAt) rec.updatedAt = now;
+          return;
+        }
+        const prev = prevIdx.get(`${coll}:${rec.id}`);
+        if (!prev) {
+          rec.rev = curRev || 1;
+          if (!rec.updatedAt) rec.updatedAt = now;
+        } else {
+          const curSig = JSON.stringify(stripSyncMeta(rec));
+          if (curSig !== prev.sig) {
+            rec.rev = (prev.rev || curRev || 1) + 1;
+            rec.updatedAt = now;
+          } else if (!curRev) {
+            rec.rev = prev.rev || 1;
+          }
+        }
+      });
+    });
+  }
+
   function resetHistory() {
+    applySyncRevisions(state, null);
     undoStack = [];
     redoStack = [];
     lastSnapshotJson = JSON.stringify(state);
@@ -178,6 +248,11 @@
 
   function recordHistorySnapshot() {
     if (isApplyingHistory) return;
+    let prevObj = null;
+    if (lastSnapshotJson !== null) {
+      try { prevObj = JSON.parse(lastSnapshotJson); } catch (_) { prevObj = null; }
+    }
+    applySyncRevisions(state, prevObj);
     const currentJson = JSON.stringify(state);
     if (lastSnapshotJson === null) {
       lastSnapshotJson = currentJson;
@@ -235,14 +310,18 @@
   const NEW_SCHEMA_MSG = "This farm needs a newer version of Starlight FMS.";
 
   function migrateFarmState(raw) {
-    if (!raw || typeof raw !== "object" || raw.schemaVersion === undefined || raw.schemaVersion === null || Number(raw.schemaVersion) < 3) {
+    if (!raw || typeof raw !== "object" || raw.schemaVersion === undefined || raw.schemaVersion === null || Number(raw.schemaVersion) < 4) {
       throw new Error(OLD_SCHEMA_MSG);
     }
-    if (Number(raw.schemaVersion) > 3) {
+    if (Number(raw.schemaVersion) > 4) {
       throw new Error(NEW_SCHEMA_MSG);
     }
     const next = Object.assign(createEmptyState(), raw);
-    next.schemaVersion = 3;
+    next.schemaVersion = 4;
+    if (!next.projectId) next.projectId = uid("proj");
+    if (!next.sync || typeof next.sync !== "object") next.sync = { processedDeltaIds: [], conflicts: [] };
+    if (!Array.isArray(next.sync.processedDeltaIds)) next.sync.processedDeltaIds = [];
+    if (!Array.isArray(next.sync.conflicts)) next.sync.conflicts = [];
     next.fields = Array.isArray(next.fields) ? next.fields : [];
     next.beds = Array.isArray(next.beds) ? next.beds : [];
     next.seeds = Array.isArray(next.seeds) ? next.seeds : [];
@@ -1574,6 +1653,9 @@
 
     state = {
       schema: "starlight-fms/v1",
+      schemaVersion: 4,
+      projectId: uid("proj"),
+      sync: { processedDeltaIds: [], conflicts: [] },
       farmName: "Meadowbrook Homestead",
       seasonYear: 2027,
       farmZip: "26505",
@@ -2951,6 +3033,7 @@
     document.getElementById("plan-harvest-style")?.addEventListener("change", syncPlanKindUI);
   }
 
+
   window.__StarlightFMSCore = {
     getState: () => state,
     setState: (next) => { const validated = migrateFarmState(next); state = validated; saveAutosave(); renderAll(); },
@@ -2973,6 +3056,18 @@
     escapeHtml,
     computePlantingDates,
     migrateFarmState,
+    hasLoadedProject: () => hasLoadedProject,
+    applySyncRevisions,
+    pushUndoSnapshot: (prevJson) => {
+      undoStack.push(prevJson);
+      if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+      redoStack = [];
+      lastSnapshotJson = JSON.stringify(state);
+      syncUndoRedoButtons();
+      isDirty = true;
+      syncSaveControls();
+    },
+    setApplyingHistory: (flag) => { isApplyingHistory = Boolean(flag); },
     formatUnit,
     formatQtyUnit,
     getPlantingStageStatus,

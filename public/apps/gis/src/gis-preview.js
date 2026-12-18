@@ -143,6 +143,8 @@
 
   let map = null;
   let state = {
+    projectId: null,
+    sync: { processedDeltaIds: [], conflicts: [] },
     projectName: "Untitled Project",
     layers: [],
     activeLayerId: null,
@@ -559,8 +561,13 @@
   }
 
   function buildProjectPayload() {
+    if (!state.projectId) state.projectId = uid("proj");
+    if (!state.sync || typeof state.sync !== "object") state.sync = { processedDeltaIds: [], conflicts: [] };
     return {
-      version: 1,
+      version: 2,
+      schemaVersion: 2,
+      projectId: state.projectId,
+      sync: clone(state.sync),
       app: "StarlightGIS",
       projectName: state.projectName || "Untitled Project",
       basemap: state.basemap,
@@ -582,9 +589,96 @@
     return { layerCount: layers.length, featureCount };
   }
 
+  const OLD_GIS_SCHEMA_MSG = "This project was saved by an earlier beta of Starlight GIS and can't be opened. Please start a new project.";
+  const NEW_GIS_SCHEMA_MSG = "This project needs a newer version of Starlight GIS.";
+  let lastSyncSigMap = null;
+
+  function stripGisMeta(obj) {
+    if (!obj || typeof obj !== "object") return obj;
+    const out = {};
+    Object.keys(obj).sort().forEach((k) => {
+      if (k !== "rev" && k !== "updatedAt") out[k] = obj[k];
+    });
+    return out;
+  }
+
+  function layerMetaSig(l) {
+    const { geojson, raster, rev, updatedAt, ...meta } = l || {};
+    return JSON.stringify(stripGisMeta(meta));
+  }
+
+  function featSig(f) {
+    return JSON.stringify({
+      geometry: f?.geometry || null,
+      properties: stripGisMeta(f?.properties || {})
+    });
+  }
+
+  function buildGisSyncMap(layers) {
+    const mapOut = new Map();
+    (layers || []).forEach((l) => {
+      if (!l || !l.id) return;
+      mapOut.set(`lyr:${l.id}`, { sig: layerMetaSig(l), rev: Number(l.rev || 1) });
+      (l.geojson?.features || []).forEach((f) => {
+        const fid = f?.properties?._id;
+        if (fid) mapOut.set(`feat:${fid}`, { sig: featSig(f), rev: Number(f.rev || 1) });
+      });
+    });
+    return mapOut;
+  }
+
+  function applyGisSyncRevisions(layers, usePrevMap = true) {
+    const prev = usePrevMap ? lastSyncSigMap : null;
+    const now = new Date().toISOString();
+    (layers || []).forEach((l) => {
+      if (!l || typeof l !== "object") return;
+      if (!l.id) l.id = uid("lyr");
+      const lCurRev = Number.isInteger(l.rev) && l.rev >= 1 ? l.rev : 0;
+      const lPrev = prev?.get(`lyr:${l.id}`);
+      if (!lPrev) {
+        if (!lCurRev) l.rev = 1;
+        if (!l.updatedAt) l.updatedAt = now;
+      } else {
+        if (layerMetaSig(l) !== lPrev.sig) {
+          l.rev = (lPrev.rev || lCurRev || 1) + 1;
+          l.updatedAt = now;
+        } else if (!lCurRev) {
+          l.rev = lPrev.rev || 1;
+        }
+      }
+      (l.geojson?.features || []).forEach((f) => {
+        if (!f || typeof f !== "object") return;
+        if (!f.properties || typeof f.properties !== "object") f.properties = {};
+        if (!f.properties._id) f.properties._id = uid("feat");
+        const fCurRev = Number.isInteger(f.rev) && f.rev >= 1 ? f.rev : 0;
+        const fPrev = prev?.get(`feat:${f.properties._id}`);
+        if (!fPrev) {
+          if (!fCurRev) f.rev = 1;
+          if (!f.updatedAt) f.updatedAt = now;
+        } else {
+          if (featSig(f) !== fPrev.sig) {
+            f.rev = (fPrev.rev || fCurRev || 1) + 1;
+            f.updatedAt = now;
+          } else if (!fCurRev) {
+            f.rev = fPrev.rev || 1;
+          }
+        }
+      });
+    });
+    lastSyncSigMap = buildGisSyncMap(layers);
+  }
+
   function applyProjectData(data, fallbackName = null) {
-    if (!data || !Array.isArray(data.layers)) throw new Error("Invalid .slgis file");
+    if (!data || typeof data !== "object") throw new Error(OLD_GIS_SCHEMA_MSG);
+    const ver = Number(data.version ?? data.schemaVersion);
+    if (!Number.isFinite(ver) || ver < 2) throw new Error(OLD_GIS_SCHEMA_MSG);
+    if (ver > 2) throw new Error(NEW_GIS_SCHEMA_MSG);
+    if (!Array.isArray(data.layers)) throw new Error("Invalid .slgis file");
     const cleanFallback = fallbackName ? String(fallbackName).replace(/\.(slgis|json)$/i, "") : null;
+    state.projectId = data.projectId || uid("proj");
+    state.sync = (data.sync && typeof data.sync === "object")
+      ? { processedDeltaIds: Array.isArray(data.sync.processedDeltaIds) ? data.sync.processedDeltaIds.slice() : [], conflicts: Array.isArray(data.sync.conflicts) ? clone(data.sync.conflicts) : [] }
+      : { processedDeltaIds: [], conflicts: [] };
     state.projectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
     registerCustomCrsList(data.crs || []);
     state.layers = data.layers.map((l) =>
@@ -592,6 +686,7 @@
         ? { ...l, raster: { ...l.raster, values: new Float32Array(l.raster.values) } }
         : l
     );
+    applyGisSyncRevisions(state.layers, false);
     state.activeLayerId = data.layers[0]?.id || null;
     state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
     syncAllCrsDropdowns();
@@ -700,6 +795,7 @@
   function scheduleAutosave(markEdited = true) {
     if (!hasLoadedProject) return;
     if (markEdited) {
+      applyGisSyncRevisions(state.layers, true);
       hasUserEdited = true;
       if (!hasUnsavedFileChanges) {
         hasUnsavedFileChanges = true;
@@ -869,8 +965,14 @@
     setStatus("Cleared all selections");
   }
 
-  function uid(prefix = "id") {
-    return prefix + "_" + Math.random().toString(36).slice(2, 9);
+  function uid(_prefix = "id") {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
   }
 
   function clone(obj) {
@@ -4184,6 +4286,9 @@
         clearTimeout(autosaveTimer);
         autosaveTimer = null;
       }
+      state.projectId = uid("proj");
+      state.sync = { processedDeltaIds: [], conflicts: [] };
+      lastSyncSigMap = null;
       state.projectName = (projectName && String(projectName).trim()) || "Untitled Project";
       state.layers = [];
       state.activeLayerId = null;
@@ -4792,11 +4897,17 @@
     clearCustomCrsDefs,
     openManageCrsModal: () => document.querySelector(".btn-open-crs-manager")?.click(),
     buildProjectPayload,
+    applyProjectData,
+    hasLoadedProject: () => hasLoadedProject,
+    applyGisSyncRevisions,
+    stripGisMeta,
+    escHtml,
     setCurrentFileHandle,
     markProjectSaved,
     scheduleAutosave,
     registerProHooks
   };
+
 
   window.StarlightGISPreview = {
     init,

@@ -146,7 +146,7 @@
     document.getElementById("btn-open-unlock-modal")?.addEventListener("click", openModal);
     document.getElementById("btn-cancel-unlock")?.addEventListener("click", closeModal);
 
-    async function doUnlock() {
+    async function doUnlock(opts) {
       const code = input.value.trim();
       if (!code) {
         errEl.textContent = "Please enter your license code.";
@@ -156,11 +156,21 @@
       submitBtn.textContent = "Checking…";
       errEl.textContent = "";
       try {
-        await window.StarlightLicense.activate(code);
+        await window.StarlightLicense.activate(code, opts);
         closeModal();
       } catch (e) {
         errEl.textContent = e.message || "Could not verify license code.";
-        if (e && e.code === "DEVICE_LIMIT_REACHED") {
+        if (e && e.code === "DEVICE_LIMIT_REACHED" && e.canTakeover) {
+          // Educator Key open in another browser: offer to move it here (two-key spec).
+          const move = document.createElement("button");
+          move.type = "button";
+          move.className = "btn-sm";
+          move.textContent = "Move to this browser";
+          move.style.cssText = "display:inline-block;margin-top:6px;";
+          move.addEventListener("click", () => doUnlock({ takeover: true }));
+          errEl.appendChild(document.createElement("br"));
+          errEl.appendChild(move);
+        } else if (e && e.code === "DEVICE_LIMIT_REACHED") {
           const cfg = window.STARLIGHT_LICENSE_CONFIG || {};
           const resetUrl = (cfg.unlockUrl || "/unlock/") + "#reset-devices";
           const link = document.createElement("a");
@@ -178,7 +188,7 @@
       }
     }
 
-    submitBtn?.addEventListener("click", doUnlock);
+    submitBtn?.addEventListener("click", () => doUnlock());
     input?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") doUnlock();
     });
@@ -215,9 +225,10 @@
       const daysLeft = info.expiresAt
         ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000))
         : "?";
-      const classLinkHtml = (info.code)
+      // An Educator Key works in one browser only: share the Student Key instead (two-key spec).
+      const classLinkHtml = (info.code && info.role !== "educator")
         ? `<button type="button" id="btn-copy-class-link" class="btn-sm">Copy class link</button>`
-        : "";
+        : (info.role === "educator" ? `<p style="font-size:13px;opacity:.8;margin:6px 0 0;">To share with your class, use your Student Key's class link from your purchase email.</p>` : "");
       box.innerHTML = `
         <div class="info-status-badge unlocked">✓ Unlocked</div>
         <div class="info-license-meta">

@@ -379,6 +379,9 @@
     if (opts && (opts.auto || opts.heartbeat)) {
       body.auto = true;
     }
+    if (opts && opts.takeover) {
+      body.takeover = true;
+    }
     if (opts && typeof opts.tokenIssuedAt === "number") {
       body.tokenIssuedAt = opts.tokenIssuedAt;
     }
@@ -393,6 +396,7 @@
       const err = new Error(data.error || "License verification failed");
       err.status = res.status;
       if (data.code) err.code = data.code;
+      if (typeof data.canTakeover === "boolean") err.canTakeover = data.canTakeover;
       throw err;
     }
     setStorage(STORAGE_KEYS.LICENSE_CODE, code.trim().toUpperCase());
@@ -486,7 +490,7 @@
           removeStorage(STORAGE_KEYS.LICENSE_CODE);
           if (err.code === "DEVICE_RESET") {
             showCalmNotice(
-              "The license owner reset this code's devices. This device will return to Preview the next time you open the app."
+              "This code was reset or moved to another browser. This device will return to Preview the next time you open the app."
             );
           } else {
             showCalmNotice(
@@ -509,11 +513,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Classroom Hash Link (#XXXX-XXXX)
+  // Classroom Hash Link (#XXXX-XXXX or #EDU-XXXX-XXXX)
   // ---------------------------------------------------------------------------
   function checkClassroomHashLink() {
     if (typeof global.location === "undefined" || !global.location.hash) return;
-    const m = global.location.hash.match(/^#([A-Za-z0-9]{4}-[A-Za-z0-9]{4})$/);
+    const m = global.location.hash.match(/^#((?:EDU-)?[A-Za-z0-9]{4}-[A-Za-z0-9]{4})$/i);
     if (!m) return;
     const code = m[1].toUpperCase();
     // Strip the code from the address bar immediately
@@ -528,6 +532,14 @@
     } catch (_) {}
 
     if (typeof document === "undefined" || !document.body) return;
+
+    if (code.startsWith("EDU-")) {
+      showCalmNotice(
+        "That's an Educator Key. It works in one browser only; share the Student Key with your class.",
+        { id: "sl-edu-hash-warning" }
+      );
+      return;
+    }
 
     let modal = document.getElementById("sl-hash-prompt-modal");
     if (!modal) {
@@ -676,12 +688,31 @@
       } catch (err) {
         errEl.textContent = err.message || "Invalid license code.";
         if (err && err.code === "DEVICE_LIMIT_REACHED") {
-          const a = document.createElement("a");
-          a.href = cfg.unlockUrl + "#reset-devices";
-          a.textContent = " Reset your devices by email";
-          a.style.cssText =
-            "color:var(--accent,#2e7046);font-weight:600;text-decoration:underline;margin-left:4px;";
-          errEl.appendChild(a);
+          if (err.canTakeover) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = "Move to this browser";
+            btn.style.cssText =
+              "display:inline-block;margin-left:8px;padding:4px 10px;border:none;border-radius:6px;background:var(--accent,#2e7046);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;";
+            btn.addEventListener("click", async function () {
+              btn.disabled = true;
+              btn.textContent = "Moving…";
+              try {
+                await verifyWithServer(code, { takeover: true });
+                await unlockProtectedDom();
+              } catch (moveErr) {
+                errEl.textContent = moveErr.message || "Could not move Educator Key.";
+              }
+            });
+            errEl.appendChild(btn);
+          } else {
+            const a = document.createElement("a");
+            a.href = cfg.unlockUrl + "#reset-devices";
+            a.textContent = " Reset your devices by email";
+            a.style.cssText =
+              "color:var(--accent,#2e7046);font-weight:600;text-decoration:underline;margin-left:4px;";
+            errEl.appendChild(a);
+          }
         }
       }
     });
@@ -728,12 +759,32 @@
           } catch (err) {
             errEl.textContent = err.message || "Invalid license code.";
             if (err && err.code === "DEVICE_LIMIT_REACHED") {
-              const a = document.createElement("a");
-              a.href = cfg.unlockUrl + "#reset-devices";
-              a.textContent = " Reset your devices by email";
-              a.style.cssText =
-                "color:#2e7046;font-weight:600;text-decoration:underline;margin-left:4px;";
-              errEl.appendChild(a);
+              if (err.canTakeover) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = "Move to this browser";
+                btn.style.cssText =
+                  "display:inline-block;margin-left:8px;padding:4px 10px;border:none;border-radius:6px;background:#2e7046;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;";
+                btn.addEventListener("click", async function () {
+                  btn.disabled = true;
+                  btn.textContent = "Moving…";
+                  try {
+                    await verifyWithServer(val, { takeover: true });
+                    modal.style.display = "none";
+                    await unlockProtectedDom();
+                  } catch (moveErr) {
+                    errEl.textContent = moveErr.message || "Could not move Educator Key.";
+                  }
+                });
+                errEl.appendChild(btn);
+              } else {
+                const a = document.createElement("a");
+                a.href = cfg.unlockUrl + "#reset-devices";
+                a.textContent = " Reset your devices by email";
+                a.style.cssText =
+                  "color:#2e7046;font-weight:600;text-decoration:underline;margin-left:4px;";
+                errEl.appendChild(a);
+              }
             }
           }
         });
@@ -755,6 +806,13 @@
     return check.valid;
   }
 
+  function hasEntitlement(name) {
+    if (!currentTokenPayload || !Array.isArray(currentTokenPayload.entitlements)) {
+      return false;
+    }
+    return currentTokenPayload.entitlements.indexOf(name) !== -1;
+  }
+
   function getStatus() {
     const check = isPayloadValidOffline(currentTokenPayload);
     return {
@@ -764,6 +822,11 @@
       deviceId: getOrCreateDeviceId(),
       expiresAt: currentTokenPayload ? currentTokenPayload.exp * 1000 : null,
       keyVersion: currentTokenPayload ? currentTokenPayload.keyVersion : null,
+      role: currentTokenPayload ? currentTokenPayload.role || null : null,
+      entitlements:
+        currentTokenPayload && Array.isArray(currentTokenPayload.entitlements)
+          ? currentTokenPayload.entitlements.slice()
+          : [],
       maxDevices: currentTokenPayload
         ? currentTokenPayload.maxDevices || null
         : null,
@@ -847,6 +910,7 @@
 
   global.StarlightLicense = {
     isUnlocked: isUnlocked,
+    hasEntitlement: hasEntitlement,
     getStatus: getStatus,
     onStatusChange: function (cb) {
       listeners.add(cb);

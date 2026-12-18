@@ -18,9 +18,20 @@ Please never email us a card number. We never need it.
 
 Most of our lessons and games are free, with nothing to unlock. They save your progress in your browser, so use the same browser on the same device to pick up where you left off.
 
-Our apps, and any other locked content, are free to use in **Preview**. One license code **Unlocks** all of them.
+Our apps, and any other locked content, are free to use in **Preview**. A license code **Unlocks** all of them.
 
 A subscription, which comes with a license code, is one of two ways to [support Starlight Studio](/support/). The other is a donation, which keeps our free lessons and games free.
+
+### Your two keys
+
+Each subscription comes with two codes, and we email both to you:
+
+- **Educator Key** (starts with `EDU-`): just for you. It works in one browser at a time and will also unlock educator tools as they arrive.
+- **Student Key**: share it with your class. It works in as many browsers as the seats you bought.
+
+### Moving your Educator Key
+
+If you enter your Educator Key in a new browser while it's open in another one, tap **Move to this browser**. You can move it 3 times a day. The old browser goes back to Preview the next time it's online, or within 14 days if it stays offline.
 
 ### Using a license code
 
@@ -28,7 +39,7 @@ Open any app with locked content, go to **App Info**, tap **Get a License**, and
 
 ### Class links
 
-Teachers can share a class link instead of reading out a code. In **App Info**, tap **Copy class link**, and share it with students or print it as a QR code. Students open it and tap once to unlock.
+Teachers can share a class link instead of reading out a code. Class links use the Student Key. In **App Info** on a browser that uses the Student Key, tap **Copy class link** (your purchase email also has the link), and share it with students or print it as a QR code. Students open it and tap once to unlock.
 
 ## Seats
 
