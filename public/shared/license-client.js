@@ -852,7 +852,7 @@
       deviceId: getOrCreateDeviceId(),
       expiresAt: currentTokenPayload ? currentTokenPayload.exp * 1000 : null,
       keyVersion: currentTokenPayload ? currentTokenPayload.keyVersion : null,
-      role: currentTokenPayload ? currentTokenPayload.role || null : null,
+      role: currentTokenPayload ? currentTokenPayload.role : null,
       entitlements:
         currentTokenPayload && Array.isArray(currentTokenPayload.entitlements)
           ? currentTokenPayload.entitlements.slice()
