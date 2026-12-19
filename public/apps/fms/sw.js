@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v12";
+const CACHE_NAME = "starlight-fms-v13";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -19,12 +19,34 @@ const APP_ASSETS = [
   "./icons/favicon-48x48.png",
   "/shared/license-client.js"
 ];
+const FONTS_CSS = "https://starlightstudio.cc/fonts/fonts.css";
+const FONTS_PREFIX = "https://starlightstudio.cc/fonts/";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      await cache.addAll(APP_ASSETS);
+    } catch (_) {}
+    try {
+      const res = await fetch(FONTS_CSS, { mode: "cors" });
+      if (res.ok) {
+        const css = await res.clone().text();
+        await cache.put(FONTS_CSS, res);
+        const urls = (css.match(/url\(([^)]+)\)/g) || [])
+          .map((u) => new URL(u.slice(4, -1).trim().replace(/^['"]|['"]$/g, ""), FONTS_CSS).href)
+          .filter((u) => /\/manrope-[^/]*-latin(-ext)?\.woff2$/.test(u));
+        await Promise.all(
+          urls.map((u) =>
+            fetch(u, { mode: "cors" })
+              .then((r) => (r.ok ? cache.put(u, r) : undefined))
+              .catch(() => {})
+          )
+        );
+      }
+    } catch (_) { /* fonts get cached later, when opened online */ }
+    self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -44,10 +66,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isSameOrigin = new URL(url).origin === self.location.origin;
+  const isFonts = url.indexOf(FONTS_PREFIX) === 0;
   event.respondWith(
     fetch(event.request, isSameOrigin ? { cache: "no-cache" } : undefined)
       .then((res) => {
-        if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
+        if (res && res.status === 200 && (isFonts || res.type === "basic" || res.type === "cors")) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
