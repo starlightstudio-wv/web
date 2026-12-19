@@ -1386,7 +1386,7 @@
   <div id="unlock-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Unlock Starlight FMS</h3>
-      <p>Enter your Starlight Studio license code (Educator Key or Student Key).</p>
+      <p>Enter your Starlight Studio license code (Educator Code or Student Code).</p>
       <div class="form-row">
         <label for="unlock-code-input">License Code</label>
         <input id="unlock-code-input" type="text" class="form-control" placeholder="XXXX-XXXX" maxlength="20" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
@@ -1533,7 +1533,7 @@
     window.STARLIGHT_LICENSE_CONFIG = {
       apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8787"
-        : "https://us-east4-starlight-license-manager.cloudfunctions.net/api",
+        : "https://api.starlightstudio.cc",
       unlockUrl: "/unlock/",
       subscribeUrl: "/support/#subscribe",
       previewMode: true

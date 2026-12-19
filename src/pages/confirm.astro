@@ -1,0 +1,142 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="Confirm Action"
+  description="Confirm your Starlight Studio request."
+  noindex={true}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Confirm</p>
+      <h1 id="confirm-title">Confirm Request</h1>
+      <p id="confirm-lead" class="lead">Nothing happens until you press a button below.</p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="card sl-card" style="max-width:560px;">
+      <p id="confirm-intro" class="sl-muted">Checking link…</p>
+      <div id="confirm-actions" class="sl-actions"></div>
+      <div id="confirm-msg" class="sl-msg" aria-live="polite"></div>
+      <p class="sl-help-link"><a href="/unlock/">Go to the Unlock page</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sl-card { padding: 28px; }
+  .sl-muted { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
+  .sl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sl-msg { margin-top: 12px; font-size: 15px; min-height: 1.3em; }
+  .sl-msg.ok { color: var(--green-text); font-weight: 700; }
+  .sl-msg.err { color: var(--red-text); font-weight: 600; }
+  .sl-help-link { margin: 16px 0 0; font-size: 14px; }
+  @media (max-width: 640px) {
+    .sl-card { padding: 22px; }
+    .sl-actions .btn { width: 100%; }
+  }
+</style>
+
+<script is:inline>
+  window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+    { apiBase: "https://api.starlightstudio.cc" },
+    window.STARLIGHT_LICENSE_CONFIG || {}
+  );
+  (function () {
+    const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
+    const token = window.location.hash ? window.location.hash.slice(1).trim() : "";
+    if (window.location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+
+    const titleEl = document.getElementById("confirm-title");
+    const introEl = document.getElementById("confirm-intro");
+    const actionsEl = document.getElementById("confirm-actions");
+    const msgEl = document.getElementById("confirm-msg");
+
+    if (!token) {
+      introEl.textContent = "This link is missing its token. Check your email and open the full link.";
+      return;
+    }
+
+    function setButtonsDisabled(disabled) {
+      actionsEl.querySelectorAll("button").forEach((b) => { b.disabled = disabled; });
+    }
+
+    async function submitConfirm(action) {
+      setButtonsDisabled(true);
+      msgEl.textContent = "Working…";
+      msgEl.className = "sl-msg";
+      try {
+        const body = { token: token };
+        if (action) body.action = action;
+        const res = await fetch(apiBase + "/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not complete this request.");
+        msgEl.textContent = data.message || "Done.";
+        msgEl.className = "sl-msg ok";
+      } catch (err) {
+        msgEl.textContent = err.message || "Could not complete this request.";
+        msgEl.className = "sl-msg err";
+        setButtonsDisabled(false);
+      }
+    }
+
+    function addButton(label, cls, action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn " + cls;
+      b.textContent = label;
+      b.addEventListener("click", function () { submitConfirm(action); });
+      actionsEl.appendChild(b);
+    }
+
+    // Read-only lookup on load: never triggers any change.
+    fetch(apiBase + "/pending/view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: token }),
+    })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) {
+          introEl.textContent = (data && data.error) || "This link is invalid or has expired.";
+          return;
+        }
+        const tail = data.educatorCodeTail ? " (Educator Code ending " + data.educatorCodeTail + ")" : "";
+        if (data.purpose === "claim") {
+          titleEl.textContent = "Confirm Your Claim";
+          introEl.textContent = "Press the button below to confirm your email address and receive your codes.";
+          addButton("Confirm claim", "btn-ink", "");
+        } else if (data.purpose === "trial") {
+          titleEl.textContent = "Confirm Your Trial";
+          introEl.textContent = "Press the button below to start your 14-day Starlight Studio trial.";
+          addButton("Start trial", "btn-ink", "");
+        } else if (data.purpose === "email-change") {
+          titleEl.textContent = "Confirm Your New Email";
+          introEl.textContent = "Press the button below to confirm this new owner email" + tail + ". The current owner email will then have 7 days to approve, cancel, or replace codes.";
+          addButton("Confirm new email", "btn-ink", "");
+        } else if (data.purpose === "email-change-review") {
+          titleEl.textContent = "Review Owner Email Change";
+          introEl.textContent = "An owner email change was requested for your license" + tail + ". Choose what to do:";
+          addButton("Approve now", "btn-ink", "approve");
+          addButton("Cancel", "btn-outline", "cancel");
+          addButton("Replace codes", "btn-outline", "replace");
+        } else if (data.purpose === "replace-codes") {
+          titleEl.textContent = "Replace Codes";
+          introEl.textContent = "Press the button below to replace the codes for your license" + tail + ". Your old Educator Code and Student Code will stop working, and the new ones will be emailed to the owner email.";
+          addButton("Replace codes", "btn-ink", "");
+        } else {
+          introEl.textContent = "This link is not supported.";
+        }
+      })
+      .catch(() => {
+        introEl.textContent = "Could not check this link. Please try again.";
+      });
+  })();
+</script>

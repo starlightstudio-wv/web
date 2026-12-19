@@ -2,8 +2,8 @@
 import '../styles/global.css';
 import site from '../data/site.json';
 
-interface Props { title?: string; description?: string; image?: string }
-const { title, description = site.intro, image } = Astro.props;
+interface Props { title?: string; description?: string; image?: string; noindex?: boolean }
+const { title, description = site.intro, image, noindex = false } = Astro.props;
 // Page title: "Workshops · Starlight Studio", or on the homepage "Starlight Studio · <homepage headline>"
 // (the headline is set in Pages CMS → Site settings, so link previews always match it).
 const fullTitle = title ? `${title} · Starlight Studio` : `Starlight Studio · ${site.tagline}`;
@@ -25,6 +25,7 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={new URL(path, Astro.site)} />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

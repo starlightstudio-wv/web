@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="Claim Your License"
+  description="Enter your email address to claim a Starlight Studio license from a license group."
+  noindex={true}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">License Group</p>
+      <h1>Claim Your License</h1>
+      <p class="lead">Enter your email address and we will send you a confirm link. After you confirm, we will email your Educator Code and Student Code.</p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="card sl-card" style="max-width:560px;">
+      <h2>Your Email Address</h2>
+      <p class="sl-muted">Use an email you can check right away. The confirm link lasts 24 hours.</p>
+      <form id="claim-form" class="sl-row">
+        <label class="sr-only" for="claim-email">Email address</label>
+        <input id="claim-email" class="sl-input" type="email" placeholder="you@school.edu" autocomplete="email" required />
+        <button type="submit" id="claim-btn" class="btn btn-ink">Send Confirm Link</button>
+      </form>
+      <div id="claim-msg" class="sl-msg" aria-live="polite"></div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sl-card { padding: 28px; }
+  .sl-card h2 { font-size: var(--h-section); margin-bottom: 8px; }
+  .sl-muted { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
+  .sl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .sl-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: #fff;
+    color: var(--text);
+    font: 500 16px var(--font);
+  }
+  .sl-msg { margin-top: 12px; font-size: 15px; min-height: 1.3em; }
+  .sl-msg.ok { color: var(--green-text); font-weight: 700; }
+  .sl-msg.err { color: var(--red-text); font-weight: 600; }
+  @media (max-width: 640px) {
+    .sl-card { padding: 22px; }
+    .sl-row .btn { width: 100%; }
+  }
+</style>
+
+<script is:inline>
+  window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+    { apiBase: "https://api.starlightstudio.cc" },
+    window.STARLIGHT_LICENSE_CONFIG || {}
+  );
+  (function () {
+    const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
+    const claimToken = window.location.hash ? window.location.hash.slice(1).trim() : "";
+    if (window.location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+
+    const form = document.getElementById("claim-form");
+    const btn = document.getElementById("claim-btn");
+    const msg = document.getElementById("claim-msg");
+
+    if (!claimToken) {
+      btn.disabled = true;
+      msg.textContent = "This claim link is missing its token. Ask the license manager for the full link.";
+      msg.className = "sl-msg err";
+      return;
+    }
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      btn.disabled = true;
+      msg.textContent = "Sending…";
+      msg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/claim/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            claimToken: claimToken,
+            email: document.getElementById("claim-email").value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not start your claim.");
+        msg.textContent = data.message || "If a license is available for that email, a confirm link is on its way.";
+        msg.className = "sl-msg ok";
+      } catch (err) {
+        msg.textContent = err.message || "Could not start your claim.";
+        msg.className = "sl-msg err";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+</script>

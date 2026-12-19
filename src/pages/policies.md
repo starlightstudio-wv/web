@@ -24,11 +24,12 @@ Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonpro
 |---|---|---|---|
 | Lesson and game progress, and your work in our apps (maps, farm records, and projects) | Only in your browser, or in files you save | So you can pick up where you left off | Until you clear it or delete the files |
 | License codes and the random ID of each browser that uses one | Our license server (Google Firebase, with no analytics) | To unlock apps and count seats | While the license is active, and 12 months after it ends |
-| The email address of a license's buyer, or of the teacher or organizer it was made for | Our license server (Google Firebase) | To send lost codes, device resets, and billing links | While the license is active, and 12 months after it ends |
+| The email address of each license's owner, and of the license manager of a license group | Our license server (Google Firebase) | To send codes, confirm links, notices about the license, and billing links | While the license is active, and 12 months after it ends. After an owner email change, the old address is kept 30 days |
+| A scrambled form of the email address of anyone who has had a free trial | Our license server | So each address gets one trial | Kept, but it can't be turned back into the address |
 | Payment details, and the buyer's name, email, and billing address | Stripe, which sells our subscriptions through its Link service | To process payments and collect sales tax | Stripe keeps them under [its own privacy policy](https://stripe.com/privacy). We never see your card number. |
 | Karmakaze online games | Google Firebase | To run game rooms between players | Rooms are deleted automatically after a day without play |
-| A scrambled form of your internet (IP) address | Our license server | To block people who try to guess license codes | No more than a day |
-| Emails we send you (codes, reset links, and billing links) | Sent through Resend, our email delivery service; a copy is kept on our license server | To deliver them | Our copy is deleted after 30 days |
+| A scrambled form of your internet (IP) address, and of email addresses that ask for our emails | Our license server | To block people who try to guess codes or send too many emails | No more than a day |
+| Emails we send you (codes, confirm links, notices, and billing links) | Sent through Resend, our email delivery service; a copy is kept on our license server | To deliver them | Our copy is deleted after 30 days |
 | Emails you send us | Our email provider (Microsoft 365) | To answer you | As long as needed to help you |
 
 A browser ID is a random string of letters and numbers made the first time an app runs in that browser. It isn't tied to your name, and it isn't a fingerprint of your device.
@@ -40,7 +41,6 @@ A browser ID is a random string of letters and numbers made the first time an ap
 Like any website, our pages load some things from other services. Each of these sees your internet address and basic browser information when it's used, under its own privacy policy:
 
 - **GitHub Pages**, which hosts this website;
-- **Google Fonts**, which supplies the lettering in our lessons;
 - **Google Firebase**, for licenses and Karmakaze online games;
 - **Stripe**, when you buy or manage a subscription;
 - **map providers** in Starlight GIS (the U.S. Geological Survey, OpenFreeMap, and Esri or CARTO only if you add your own key); and
@@ -48,7 +48,7 @@ Like any website, our pages load some things from other services. Each of these 
 
 ### Children
 
-Our lessons and games are made for students of all ages. They collect no personal information from children. Licenses are bought by adults, such as parents, teachers, and schools, and only the buyer's email address is kept.
+Our lessons and games are made for students of all ages. They collect no personal information from children. Licenses are for adults, such as parents, teachers, and schools, and only the email addresses of license owners and license managers are kept.
 
 ### Your choices
 
