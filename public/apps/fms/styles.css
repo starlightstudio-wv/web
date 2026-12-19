@@ -1370,12 +1370,128 @@ body.no-project .requires-project {
   align-items: center;
 }
 
-/* R15-1: Gantt zoom, anchor line, cover crop hatched bars, perennial & completed styles */
+/* R15-1 / R20-2: Gantt real time axis, zoom, extend controls, anchor & today lines, harvest segments, clip markers */
 .gantt-wrap {
+  --gantt-label-w: 180px;
+  overflow: hidden;
+  padding: 10px 12px 12px;
+}
+.gantt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.gantt-range-label {
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.gantt-extend-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gantt-extend-btn {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.gantt-extend-step {
+  padding: 2px 6px;
+  font-size: 11.5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+.gantt-scroll {
   overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+.gantt-scroll.zoomed {
+  padding-bottom: 14px; /* keep the scrollbar off the last row */
+}
+.gantt-grid-inner {
+  min-width: 100%;
+  position: relative;
+}
+.gantt-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 12.5px;
+}
+.gantt-row:last-child { border-bottom: none; }
+.gantt-header-row {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  padding-top: 20px;
+}
+.gantt-label-col {
+  width: var(--gantt-label-w);
+  min-width: var(--gantt-label-w);
+  max-width: var(--gantt-label-w);
+  flex-shrink: 0;
+  padding-right: 10px;
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gantt-label-col strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gantt-track {
   position: relative;
+  flex: 1 0 0%;
+  min-width: 0;
+  height: 22px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  overflow: visible;
+}
+.gantt-months {
+  position: relative;
+  flex: 1 0 0%;
+  min-width: 0;
+  display: grid;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 0;
+}
+.gantt-months > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  border-left: 1px solid var(--border-light);
+  padding: 0 2px;
+}
+.gantt-months > span:first-child {
+  border-left: none;
+}
+.gantt-months > span.gantt-month-year {
+  font-weight: 700;
+  color: var(--text);
+  border-left-color: var(--border);
 }
 .gantt-anchor-line {
   position: absolute;
@@ -1383,21 +1499,100 @@ body.no-project .requires-project {
   bottom: 0;
   width: 2px;
   background: #d97706;
-  opacity: 0.7;
+  opacity: 0.78;
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
 }
 .gantt-anchor-tag {
   position: absolute;
-  top: -18px;
+  top: -19px;
   transform: translateX(-50%);
   font-size: 10px;
   font-weight: 700;
   color: #b45309;
   white-space: nowrap;
-  background: rgba(255, 251, 235, 0.9);
+  background: rgba(255, 251, 235, 0.95);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+.gantt-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #2563eb;
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: 3;
+}
+.gantt-today-tag {
+  position: absolute;
+  top: -19px;
+  transform: translateX(-50%);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+  white-space: nowrap;
+  background: rgba(239, 246, 255, 0.95);
   padding: 1px 4px;
   border-radius: 3px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+.gantt-bar {
+  position: absolute;
+  top: 2px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  z-index: 2;
+}
+.gantt-bar.gantt-clip-left {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 14px;
+}
+.gantt-bar.gantt-clip-right {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 14px;
+}
+.gantt-clip-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+.gantt-clip-marker-left { left: 0; }
+.gantt-clip-marker-right { right: 0; }
+.gantt-bar-label {
+  position: relative;
+  z-index: 2;
+}
+.gantt-harvest-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(6, 78, 59, 0.38);
+  border-left: 1px solid rgba(6, 78, 59, 0.45);
+  border-right: 1px solid rgba(6, 78, 59, 0.45);
+  pointer-events: none;
+  z-index: 1;
 }
 .gantt-bar-cover {
   background: repeating-linear-gradient(
@@ -1413,6 +1608,9 @@ body.no-project .requires-project {
 .gantt-bar-perennial {
   border-left: 3px solid #047857 !important;
   border-right: 3px dashed #047857 !important;
+}
+.gantt-bar-overwinter {
+  border-left: 3px solid #0f766e !important;
 }
 .gantt-bar-completed {
   opacity: 0.55;
@@ -1439,4 +1637,22 @@ body.no-project .requires-project {
 .gantt-swatch-perennial {
   background: #d1fae5;
   border: 1px solid #047857;
+}
+.gantt-swatch-harvest {
+  background: #065f46;
+  border: 1px solid #064e3b;
+}
+@media (max-width: 600px) {
+  .gantt-wrap {
+    --gantt-label-w: 110px;
+    padding: 8px;
+  }
+  .gantt-label-col {
+    font-size: 11.5px;
+    padding-right: 6px;
+  }
+  .gantt-controls {
+    font-size: 11px;
+    gap: 6px;
+  }
 }

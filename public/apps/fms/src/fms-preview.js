@@ -349,6 +349,12 @@
       if (typeof p.established !== "boolean") p.established = false;
       if (p.carriedFromSeason === undefined) p.carriedFromSeason = "";
       if (p.indoorDays === undefined) p.indoorDays = p.method === "transplant" ? 42 : 0;
+      if (p.seasonsInGround === undefined || p.seasonsInGround === null || p.seasonsInGround === "") {
+        p.seasonsInGround = "";
+      } else {
+        const sig = Math.floor(Number(p.seasonsInGround));
+        p.seasonsInGround = Number.isFinite(sig) && sig >= 1 ? sig : "";
+      }
     });
 
     next.harvests.forEach((h) => {
@@ -422,12 +428,111 @@
     }
   }
 
-  function dayOfYearPct(isoDate, year) {
-    if (!isoDate) return 0;
-    const d = new Date(isoDate + "T12:00:00");
-    const start = new Date(`${year}-01-01T12:00:00`);
-    const end = new Date(`${year}-12-31T12:00:00`);
-    return Math.max(0, Math.min(100, ((d - start) / (end - start)) * 100));
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function parseIsoNoon(iso) {
+    if (!iso || typeof iso !== "string") return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0, 0);
+  }
+
+  function toIsoDate(d) {
+    const y = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    const da = String(d.getDate()).padStart(2, "0");
+    return `${y}-${mo}-${da}`;
+  }
+
+  function addMonthsIso(iso, deltaMonths) {
+    const d = parseIsoNoon(iso);
+    if (!d) return iso || "";
+    const targetDay = d.getDate();
+    const base = new Date(d.getFullYear(), d.getMonth() + Number(deltaMonths || 0), 1, 12, 0, 0, 0);
+    const maxDay = new Date(base.getFullYear(), base.getMonth() + 1, 0, 12, 0, 0, 0).getDate();
+    base.setDate(Math.min(targetDay, maxDay));
+    return toIsoDate(base);
+  }
+
+  function addYearsIso(iso, deltaYears) {
+    const d = parseIsoNoon(iso);
+    if (!d) return iso || "";
+    const targetDay = d.getDate();
+    const base = new Date(d.getFullYear() + Number(deltaYears || 0), d.getMonth(), 1, 12, 0, 0, 0);
+    const maxDay = new Date(base.getFullYear(), base.getMonth() + 1, 0, 12, 0, 0, 0).getDate();
+    base.setDate(Math.min(targetDay, maxDay));
+    return toIsoDate(base);
+  }
+
+  function startOfMonthIso(iso) {
+    const d = parseIsoNoon(iso);
+    if (!d) return iso || "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  }
+
+  function endOfMonthIso(iso) {
+    const d = parseIsoNoon(iso);
+    if (!d) return iso || "";
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12, 0, 0, 0);
+    return toIsoDate(last);
+  }
+
+  function monthsBetween(startIso, endIso) {
+    const s = parseIsoNoon(startIso);
+    const e = parseIsoNoon(endIso);
+    if (!s || !e || e < s) return [];
+    const out = [];
+    let cur = new Date(s.getFullYear(), s.getMonth(), 1, 12, 0, 0, 0);
+    const endM = new Date(e.getFullYear(), e.getMonth(), 1, 12, 0, 0, 0);
+    let safety = 0;
+    while (cur <= endM && safety < 240) {
+      const y = cur.getFullYear();
+      const mIdx = cur.getMonth();
+      const iso = `${y}-${String(mIdx + 1).padStart(2, "0")}-01`;
+      const isYearStart = mIdx === 0;
+      const shortYear = `'${String(y).slice(-2)}`;
+      out.push({
+        year: y,
+        month: mIdx + 1,
+        startIso: iso,
+        label: MONTH_NAMES[mIdx],
+        isYearStart,
+        shortYear
+      });
+      cur = new Date(y, mIdx + 1, 1, 12, 0, 0, 0);
+      safety++;
+    }
+    return out;
+  }
+
+  function dateRangePct(isoDate, rangeStart, rangeEnd) {
+    const d = parseIsoNoon(isoDate);
+    const s = parseIsoNoon(rangeStart);
+    const e = parseIsoNoon(rangeEnd);
+    if (!d || !s || !e) return 0;
+    const span = e - s;
+    if (span <= 0) return 0;
+    return ((d - s) / span) * 100;
+  }
+
+  function computeGanttRange(s, view = "12m", extBefore = 0, extAfter = 0) {
+    const yr = Number(s?.seasonYear || 2027);
+    const anchor = s?.anchorDate || `${yr}-04-20`;
+    let baseStart = `${yr}-01-01`;
+    let baseEnd = `${yr}-12-31`;
+    if (view === "season") {
+      baseStart = startOfMonthIso(addMonthsIso(anchor, -2));
+      baseEnd = endOfMonthIso(addMonthsIso(baseStart, 11));
+    } else if (view === "multi") {
+      baseStart = startOfMonthIso(addMonthsIso(anchor, -2));
+      baseEnd = endOfMonthIso(addMonthsIso(baseStart, 23));
+    }
+    const before = Math.max(0, Math.floor(Number(extBefore) || 0));
+    const after = Math.max(0, Math.floor(Number(extAfter) || 0));
+    const rangeStart = before > 0 ? startOfMonthIso(addMonthsIso(baseStart, -before)) : baseStart;
+    const rangeEnd = after > 0 ? endOfMonthIso(addMonthsIso(baseEnd, after)) : baseEnd;
+    const monthCount = monthsBetween(rangeStart, rangeEnd).length || 12;
+    return { rangeStart, rangeEnd, monthCount };
   }
 
   function setStatus(msg) {
@@ -718,8 +823,12 @@
   }
 
   let ganttZoom = "12m";
+  let ganttExtendBefore = 0;
+  let ganttExtendAfter = 0;
+  let ganttExtendStep = 3;
+  let ganttZoomedIn = false;
 
-  function computePlantingDates(p, refState = null) {
+  function computePlantingDates(p, refState = null, rangeEndOverride = null) {
     const s = refState || state;
     const seed = (s.seeds || []).find((sd) => sd.id === p.seedId);
     const dtm = seed ? Number(seed.dtm || 60) : 60;
@@ -734,19 +843,112 @@
       : ((startedEv && startedEv.date) ? startedEv.date : ((p.method === "transplant" && leadDays > 0) ? addDays(plantOut, -leadDays) : ""));
     const isCover = p.plantingKind === "cover";
     if (isCover) {
-      const endDate = p.terminatedDate || addDays(plantOut, 60);
-      return { plantOut, indoorStart, harvestStart: "", harvestEnd: endDate, seed, leadDays, isCover: true };
+      const endDate = p.terminatedDate || p.completedDate || addDays(plantOut, 60);
+      return {
+        plantOut,
+        indoorStart,
+        harvestStart: "",
+        harvestEnd: endDate,
+        barEnd: endDate,
+        openEnded: false,
+        harvestWindows: [],
+        firstHarvestStart: "",
+        seed,
+        leadDays,
+        isCover: true
+      };
     }
     const curingDays = p.harvestStyle === "cured" ? Math.max(0, Number(p.curingDays || 0)) : 0;
-    let harvestStart = addDays(plantOut, dtm + curingDays);
-    // A perennial's harvest recurs every year: show this season's occurrence (Round 16 review).
+    const firstHarvestStart = addDays(plantOut, dtm + curingDays);
+    const harvestLen = p.harvestStyle === "once" ? 7 : 21;
     const seasonStart = s.seasonStart || `${s.seasonYear || 2027}-01-01`;
-    if (p.lifespan === "perennial") {
-      while (harvestStart && harvestStart < seasonStart) harvestStart = `${Number(harvestStart.slice(0, 4)) + 1}${harvestStart.slice(4)}`;
+    const isMulti = p.lifespan === "perennial" || p.lifespan === "overwinter";
+    const explicitEnd = p.terminatedDate || p.completedDate || "";
+    const sigRaw = p.seasonsInGround;
+    const sig = (sigRaw !== "" && sigRaw !== null && sigRaw !== undefined && Number.isFinite(Number(sigRaw)) && Number(sigRaw) >= 1)
+      ? Math.floor(Number(sigRaw))
+      : 0;
+
+    let openEnded = false;
+    let barEnd = "";
+    const harvestWindows = [];
+
+    if (!isMulti) {
+      barEnd = explicitEnd || addDays(firstHarvestStart, harvestLen);
+      const wEnd = explicitEnd && explicitEnd < addDays(firstHarvestStart, harvestLen) ? explicitEnd : addDays(firstHarvestStart, harvestLen);
+      if (firstHarvestStart <= barEnd) {
+        harvestWindows.push({ start: firstHarvestStart, end: wEnd >= firstHarvestStart ? wEnd : firstHarvestStart });
+      }
+      return {
+        plantOut,
+        indoorStart,
+        harvestStart: firstHarvestStart,
+        harvestEnd: barEnd,
+        barEnd,
+        openEnded: false,
+        harvestWindows,
+        firstHarvestStart,
+        seed,
+        leadDays,
+        isCover: false
+      };
     }
-    const harvestWindow = p.harvestStyle === "once" ? 7 : 21;
-    const harvestEnd = p.terminatedDate || p.completedDate || addDays(harvestStart, harvestWindow);
-    return { plantOut, indoorStart, harvestStart, harvestEnd, seed, leadDays, isCover: false };
+
+    // Perennial or overwinter: stays in the ground until terminated/completed,
+    // end of seasonsInGround, or open-ended (right edge of chart with marker).
+    if (explicitEnd) {
+      barEnd = explicitEnd;
+      openEnded = false;
+    } else if (sig > 0) {
+      barEnd = addDays(addYearsIso(plantOut, sig), -1);
+      openEnded = false;
+    } else {
+      openEnded = true;
+      const fallbackEnd = rangeEndOverride || addYearsIso(s.seasonEnd || `${s.seasonYear || 2027}-12-31`, 2);
+      barEnd = fallbackEnd > firstHarvestStart ? fallbackEnd : addDays(firstHarvestStart, harvestLen);
+    }
+
+    // Recurring annual harvest windows from maturity until bar ends.
+    let wStart = firstHarvestStart;
+    let safety = 0;
+    while (wStart && wStart <= barEnd && safety < 50) {
+      const rawEnd = addDays(wStart, harvestLen);
+      const wEnd = rawEnd > barEnd ? barEnd : rawEnd;
+      harvestWindows.push({ start: wStart, end: wEnd >= wStart ? wEnd : wStart });
+      wStart = addYearsIso(wStart, 1);
+      safety++;
+    }
+
+    // Table's Est. Harvest column: next harvest window on or after seasonStart.
+    let nextHarvest = "";
+    const inSeason = harvestWindows.find((w) => w.start >= seasonStart);
+    if (inSeason) {
+      nextHarvest = inSeason.start;
+    } else if (openEnded) {
+      let cand = firstHarvestStart;
+      let step = 0;
+      while (cand && cand < seasonStart && step < 50) {
+        cand = addYearsIso(cand, 1);
+        step++;
+      }
+      nextHarvest = cand;
+    } else {
+      nextHarvest = firstHarvestStart;
+    }
+
+    return {
+      plantOut,
+      indoorStart,
+      harvestStart: nextHarvest,
+      harvestEnd: barEnd,
+      barEnd,
+      openEnded,
+      harvestWindows,
+      firstHarvestStart,
+      seed,
+      leadDays,
+      isCover: false
+    };
   }
 
   function renderSeasonStats() {
@@ -1377,10 +1579,87 @@
       return;
     }
 
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const year = Number(state.seasonYear || 2027);
-    let rowsHtml = "";
+    const { rangeStart, rangeEnd, monthCount } = computeGanttRange(state, ganttZoom, ganttExtendBefore, ganttExtendAfter);
+    const months = monthsBetween(rangeStart, rangeEnd);
+    const labelEveryOther = monthCount > 18;
+    const todayIso = toIsoDate(new Date());
+    const anchorDate = state.anchorDate || `${year}-04-20`;
+    const anchorLabel = state.anchorLabel || "Last frost";
+    const rawAnchorPct = dateRangePct(anchorDate, rangeStart, rangeEnd);
+    const anchorInRange = rawAnchorPct >= 0 && rawAnchorPct <= 100;
+    const rawTodayPct = dateRangePct(todayIso, rangeStart, rangeEnd);
+    const todayInRange = rawTodayPct >= 0 && rawTodayPct <= 100;
 
+    const buildBarPair = (p, idx, barText, tipPrefix) => {
+      const dates = computePlantingDates(p, state, rangeEnd);
+      const { plantOut, indoorStart, barEnd, openEnded, harvestWindows } = dates;
+      const isCover = p.plantingKind === "cover";
+      const isPerennial = p.lifespan === "perennial";
+      const isOverwinter = p.lifespan === "overwinter";
+      const isDone = Boolean(p.completedDate);
+      const isEst = Boolean(p.established);
+      const st = getPlantingStageStatus(p);
+      const inCls = st.indoorStage ? `gantt-bar-stage-${st.indoorStage}` : "";
+      const outCls = [
+        isCover ? "gantt-bar-cover" : `gantt-bar-stage-${isEst ? "logged" : st.outdoorStage}`,
+        isPerennial ? "gantt-bar-perennial" : "",
+        isOverwinter ? "gantt-bar-overwinter" : "",
+        isDone ? "gantt-bar-completed" : ""
+      ].filter(Boolean).join(" ");
+      const barTop = idx * 22 + 2;
+      const inTop = idx * 22 + 5;
+
+      let indoorHtml = "";
+      if (indoorStart) {
+        const rawIn = dateRangePct(indoorStart, rangeStart, rangeEnd);
+        const rawOutForIn = dateRangePct(plantOut, rangeStart, rangeEnd);
+        if (rawOutForIn > 0 && rawIn < 100) {
+          const iLeft = Math.max(0, rawIn);
+          const iRight = Math.min(100, rawOutForIn);
+          if (iRight > iLeft) {
+            indoorHtml = `<div class="gantt-bar-indoor ${inCls}" data-plan-id="${p.id}" style="top:${inTop}px;left:${iLeft}%;width:${Math.max(1.2, iRight - iLeft)}%;" title="Indoor Start: ${indoorStart} — ${st.indoorStage} (click to edit)">${st.indoorStage === "logged" ? "✓" : ""}</div>`;
+          }
+        }
+      }
+
+      const rawStart = dateRangePct(plantOut, rangeStart, rangeEnd);
+      const rawEnd = openEnded ? 100 : dateRangePct(barEnd, rangeStart, rangeEnd);
+      if (rawEnd < 0 || rawStart > 100) {
+        return indoorHtml;
+      }
+      const clipLeft = rawStart < 0;
+      const clipRight = openEnded || rawEnd > 100;
+      const leftPct = Math.max(0, rawStart);
+      const rightPct = Math.min(100, Math.max(rawStart + 0.5, rawEnd));
+      const widthPct = Math.max(1.5, rightPct - leftPct);
+
+      let harvestSegsHtml = "";
+      if (!isCover && Array.isArray(harvestWindows) && harvestWindows.length) {
+        harvestSegsHtml = harvestWindows.map((hw) => {
+          const wS = dateRangePct(hw.start, rangeStart, rangeEnd);
+          const wE = dateRangePct(hw.end, rangeStart, rangeEnd);
+          if (wE < leftPct || wS > rightPct) return "";
+          const cS = Math.max(leftPct, wS);
+          const cE = Math.min(rightPct, Math.max(wS + 0.4, wE));
+          const relL = ((cS - leftPct) / widthPct) * 100;
+          const relW = Math.max(1.2, ((cE - cS) / widthPct) * 100);
+          return `<span class="gantt-harvest-seg" style="left:${relL.toFixed(2)}%;width:${Math.min(100 - relL, relW).toFixed(2)}%;" title="Harvest window: ${escapeHtml(hw.start)} → ${escapeHtml(hw.end)}"></span>`;
+        }).join("");
+      }
+
+      const clipCls = `${clipLeft ? " gantt-clip-left" : ""}${clipRight ? " gantt-clip-right" : ""}`;
+      const clipLeftEl = clipLeft ? `<span class="gantt-clip-marker gantt-clip-marker-left" aria-hidden="true">◀</span>` : "";
+      const clipRightEl = clipRight ? `<span class="gantt-clip-marker gantt-clip-marker-right" aria-hidden="true">▶</span>` : "";
+      const termHtml = p.terminatedDate ? `<span class="gantt-term-marker" title="Terminated ${escapeHtml(p.terminatedDate)}"></span>` : "";
+      const endLabel = openEnded ? "until removed" : barEnd;
+      const lifeTag = isPerennial ? " [Perennial]" : (isOverwinter ? " [Overwinter]" : "");
+      const tip = `${tipPrefix}${isEst ? " [Established]" : ""}${isCover ? " [Cover]" : ""}${lifeTag}${isDone ? " [Completed]" : ""}: ${plantOut} → ${endLabel} (click to edit)`;
+      const icon = isEst ? " ★" : (st.outdoorStage === "logged" && !isCover ? " ✓" : "");
+      return `${indoorHtml}<div class="gantt-bar ${outCls}${clipCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${leftPct}%;width:${widthPct}%;" title="${escapeHtml(tip)}">${harvestSegsHtml}${clipLeftEl}<span class="gantt-bar-label">${escapeHtml(barText)}${icon}</span>${termHtml}${clipRightEl}</div>`;
+    };
+
+    let rowsHtml = "";
     if (planViewMode === "bed") {
       const bedsWithPlantings = state.beds.filter((b) => visiblePlantings.some((p) => p.bedId === b.id));
       rowsHtml = bedsWithPlantings.map((bed) => {
@@ -1388,35 +1667,14 @@
         const bedPlantings = visiblePlantings.filter((p) => p.bedId === bed.id);
         const trackH = Math.max(22, bedPlantings.length * 22);
         const barsHtml = bedPlantings.map((p, idx) => {
-          const { plantOut, indoorStart, harvestEnd, seed } = computePlantingDates(p);
-          const outPct = dayOfYearPct(plantOut, year);
-          const endPct = Math.max(outPct + 4, dayOfYearPct(harvestEnd, year));
-          const inPct = indoorStart ? dayOfYearPct(indoorStart, year) : outPct;
+          const seed = state.seeds.find((sd) => sd.id === p.seedId);
           const cropLabel = seed ? seed.crop : "Crop";
-          const isCover = p.plantingKind === "cover";
-          const isPerennial = p.lifespan === "perennial";
-          const isDone = Boolean(p.completedDate);
-          const tip = `${seed ? seed.crop + " (" + seed.variety + ")" : "Crop"}${isCover ? " [Cover]" : ""}${isPerennial ? " [Perennial]" : ""}${isDone ? " [Completed]" : ""}: ${plantOut} → ${harvestEnd} (click to edit)`;
-          const st = getPlantingStageStatus(p);
-          const inCls = st.indoorStage ? `gantt-bar-stage-${st.indoorStage}` : "";
-          const isEst = Boolean(p.established);
-          const outCls = [
-            isCover ? "gantt-bar-cover" : `gantt-bar-stage-${isEst ? "logged" : st.outdoorStage}`,
-            isPerennial ? "gantt-bar-perennial" : "",
-            isDone ? "gantt-bar-completed" : ""
-          ].filter(Boolean).join(" ");
-          const termHtml = p.terminatedDate ? `<span class="gantt-term-marker" title="Terminated ${escapeHtml(p.terminatedDate)}"></span>` : "";
-          const estTag = isEst ? " (Established)" : "";
-          const barTop = idx * 22 + 2;
-          const inTop = idx * 22 + 5;
-          return `
-            ${indoorStart ? `<div class="gantt-bar-indoor ${inCls}" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} — ${st.indoorStage} (click to edit)">${st.indoorStage === "logged" ? "✓" : ""}</div>` : ""}
-            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml(tip + estTag)}">${escapeHtml(cropLabel)}${isEst ? " ★" : (st.outdoorStage === "logged" && !isCover ? " ✓" : "")}${termHtml}</div>
-          `;
+          const tipPrefix = seed ? `${seed.crop} (${seed.variety})` : "Crop";
+          return buildBarPair(p, idx, cropLabel, tipPrefix);
         }).join("");
         return `
           <div class="gantt-row">
-            <div><strong>${escapeHtml(bed.name)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(field ? field.name : (bed.zone || "Plot"))}</div></div>
+            <div class="gantt-label-col"><strong>${escapeHtml(bed.name)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(field ? field.name : (bed.zone || "Plot"))}</div></div>
             <div class="gantt-track" style="height:${trackH}px;">${barsHtml}</div>
           </div>
         `;
@@ -1435,54 +1693,75 @@
           : `${seedPlantings.length} beds`;
         const barsHtml = seedPlantings.map((p, idx) => {
           const bed = state.beds.find((b) => b.id === p.bedId);
-          const { plantOut, indoorStart, harvestEnd } = computePlantingDates(p);
-          const outPct = dayOfYearPct(plantOut, year);
-          const endPct = Math.max(outPct + 4, dayOfYearPct(harvestEnd, year));
-          const inPct = indoorStart ? dayOfYearPct(indoorStart, year) : outPct;
-          const isCover = p.plantingKind === "cover";
-          const isPerennial = p.lifespan === "perennial";
-          const isDone = Boolean(p.completedDate);
-          const st = getPlantingStageStatus(p);
-          const inCls = st.indoorStage ? `gantt-bar-stage-${st.indoorStage}` : "";
-          const isEst = Boolean(p.established);
-          const outCls = [
-            isCover ? "gantt-bar-cover" : `gantt-bar-stage-${isEst ? "logged" : st.outdoorStage}`,
-            isPerennial ? "gantt-bar-perennial" : "",
-            isDone ? "gantt-bar-completed" : ""
-          ].filter(Boolean).join(" ");
-          const termHtml = p.terminatedDate ? `<span class="gantt-term-marker" title="Terminated ${escapeHtml(p.terminatedDate)}"></span>` : "";
-          const barTop = idx * 22 + 2;
-          const inTop = idx * 22 + 5;
-          return `
-            ${indoorStart ? `<div class="gantt-bar-indoor ${inCls}" data-plan-id="${p.id}" style="top:${inTop}px;left:${inPct}%;width:${Math.max(2, outPct - inPct)}%;" title="Indoor Start: ${indoorStart} — ${st.indoorStage} (click to edit)">${st.indoorStage === "logged" ? "✓" : ""}</div>` : ""}
-            <div class="gantt-bar ${outCls}" data-plan-id="${p.id}" style="top:${barTop}px;left:${outPct}%;width:${Math.max(4, endPct - outPct)}%;" title="${escapeHtml((bed?.name || "Bed") + (isEst ? " [Established]" : "") + (isCover ? " [Cover]" : "") + (isPerennial ? " [Perennial]" : "") + ": " + plantOut + " → " + harvestEnd + " (click to edit)")}">${escapeHtml(bed?.name || "Bed")}${isEst ? " ★" : (st.outdoorStage === "logged" && !isCover ? " ✓" : "")}${termHtml}</div>
-          `;
+          const bedName = bed?.name || "Bed";
+          return buildBarPair(p, idx, bedName, bedName);
         }).join("");
         return `
           <div class="gantt-row">
-            <div><strong>${escapeHtml(seed ? `${seed.crop} (${seed.variety})` : "Crop")}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(bedSummary)}</div></div>
+            <div class="gantt-label-col"><strong>${escapeHtml(seed ? `${seed.crop} (${seed.variety})` : "Crop")}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(bedSummary)}</div></div>
             <div class="gantt-track" style="height:${trackH}px;">${barsHtml}</div>
           </div>
         `;
       }).join("");
     }
 
-    const anchorDate = state.anchorDate || `${year}-04-20`;
-    const anchorPct = dayOfYearPct(anchorDate, year);
-    const anchorLabel = state.anchorLabel || "Last frost";
-    const zoomMinW = ganttZoom === "multi" ? "1350px" : (ganttZoom === "season" ? "100%" : "860px");
+    const zoomToggleBtn = document.getElementById("gantt-zoom-toggle");
+    if (zoomToggleBtn) {
+      zoomToggleBtn.classList.toggle("active", ganttZoomedIn);
+      zoomToggleBtn.setAttribute("aria-pressed", ganttZoomedIn ? "true" : "false");
+    }
+
+    const firstM = months[0];
+    const lastM = months[months.length - 1];
+    const rangeSummary = (firstM && lastM)
+      ? `${firstM.label} ${firstM.year} – ${lastM.label} ${lastM.year} (${monthCount} mo)`
+      : `${year}`;
+    const stepOpts = [1, 2, 3, 6, 12].map((n) => `<option value="${n}"${n === ganttExtendStep ? " selected" : ""}>${n} mo</option>`).join("");
+    const gridScalePct = ganttZoomedIn ? Math.max(100, Math.round((monthCount / 6) * 100)) : 100;
+    // One column per month in the range, sized by its days, so labels line up with the bars.
+    const monthCols = months.map((m) => `${new Date(m.year, m.month, 0).getDate()}fr`).join(" ") || "repeat(12, 1fr)";
+    const monthsHtml = months.map((m, i) => {
+      const showLbl = !labelEveryOther || (i % 2 === 0) || m.isYearStart;
+      const text = showLbl ? (m.isYearStart ? (labelEveryOther ? String(m.year) : `${m.label} ${m.shortYear}`) : m.label) : "";
+      const cls = m.isYearStart ? "gantt-month-year" : "";
+      return `<span class="${cls}" title="${m.label} ${m.year}">${text}</span>`;
+    }).join("");
+
     gantt.innerHTML = `
-      <div style="min-width:${zoomMinW};position:relative;">
-        <div class="gantt-row" style="border-bottom:1px solid var(--border);padding-bottom:4px;padding-top:16px;">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);">${year} TIMELINE (${escapeHtml(ganttZoom.toUpperCase())})</div>
-          <div class="gantt-months" style="position:relative;">
-            ${months.map((m) => `<span>${m}</span>`).join("")}
-            <div class="gantt-anchor-line" style="left:${anchorPct}%;"><span class="gantt-anchor-tag">${escapeHtml(anchorLabel)}</span></div>
-          </div>
+      <div class="gantt-controls">
+        <span class="gantt-range-label">${escapeHtml(rangeSummary)}</span>
+        <div class="gantt-extend-controls">
+          <button type="button" class="gantt-extend-btn" data-gantt-extend="before" title="Extend timeline earlier">◀ −${ganttExtendStep}m</button>
+          <select id="gantt-extend-step" class="gantt-extend-step" aria-label="Extend step in months">${stepOpts}</select>
+          <button type="button" class="gantt-extend-btn" data-gantt-extend="after" title="Extend timeline later">+${ganttExtendStep}m ▶</button>
         </div>
-        ${rowsHtml}
+      </div>
+      <div class="gantt-scroll${ganttZoomedIn ? " zoomed" : ""}">
+        <div class="gantt-grid-inner" style="width:${ganttZoomedIn ? `${gridScalePct}%` : "100%"};">
+          <div class="gantt-row gantt-header-row">
+            <div class="gantt-label-col" style="font-size:11px;font-weight:700;color:var(--text-muted);">${escapeHtml(ganttZoom.toUpperCase())} TIMELINE</div>
+            <div class="gantt-months" style="position:relative;grid-template-columns:${monthCols};">
+              ${monthsHtml}
+              ${anchorInRange ? `<div class="gantt-anchor-line" style="left:${rawAnchorPct.toFixed(2)}%;"><span class="gantt-anchor-tag">${escapeHtml(anchorLabel)}</span></div>` : ""}
+              ${todayInRange ? `<div class="gantt-today-line" style="left:${rawTodayPct.toFixed(2)}%;"><span class="gantt-today-tag">Today</span></div>` : ""}
+            </div>
+          </div>
+          ${rowsHtml}
+        </div>
       </div>
     `;
+
+    gantt.querySelector("#gantt-extend-step")?.addEventListener("change", (ev) => {
+      ganttExtendStep = Math.max(1, Number(ev.target.value) || 3);
+      renderPlan();
+    });
+    gantt.querySelectorAll("[data-gantt-extend]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.ganttExtend === "before") ganttExtendBefore += ganttExtendStep;
+        else ganttExtendAfter += ganttExtendStep;
+        renderPlan();
+      });
+    });
 
     tbl.innerHTML = `
       <thead><tr><th>Bed</th><th>Crop &amp; Variety</th><th>Method</th><th>Seed Needed</th><th>Start Indoors</th><th>Plant Out</th><th>Est. Harvest</th><th>Status</th><th>Log</th></tr></thead>
@@ -1851,6 +2130,38 @@
     let fsLocEst = false;
     let nsSourceState = null;
 
+    const PRESET_ANCHOR_LABELS = ["Last frost", "Rains start"];
+    const syncAnchorLabelUI = (prefix) => {
+      const sel = document.getElementById(`${prefix}-anchor-label`);
+      const wrap = document.getElementById(`${prefix}-anchor-custom-wrap`);
+      if (wrap) wrap.classList.toggle("hidden", sel?.value !== "Custom");
+    };
+    const setAnchorLabelControls = (prefix, rawVal) => {
+      const sel = document.getElementById(`${prefix}-anchor-label`);
+      const customEl = document.getElementById(`${prefix}-anchor-custom`);
+      const val = String(rawVal || "").trim() || "Last frost";
+      if (!sel) return;
+      if (PRESET_ANCHOR_LABELS.includes(val)) {
+        sel.value = val;
+        if (customEl) customEl.value = "";
+      } else {
+        sel.value = "Custom";
+        if (customEl) customEl.value = val.slice(0, 30);
+      }
+      syncAnchorLabelUI(prefix);
+    };
+    const readAnchorLabelControls = (prefix) => {
+      const selVal = document.getElementById(`${prefix}-anchor-label`)?.value || "Last frost";
+      if (selVal === "Custom") {
+        const customText = (document.getElementById(`${prefix}-anchor-custom`)?.value || "").trim().slice(0, 30);
+        return customText || "Custom";
+      }
+      return selVal;
+    };
+    ["nf", "fs", "ns"].forEach((prefix) => {
+      document.getElementById(`${prefix}-anchor-label`)?.addEventListener("change", () => syncAnchorLabelUI(prefix));
+    });
+
     const openNewFarmModal = () => {
       nfFrostEst = false;
       nfLocEst = false;
@@ -1858,6 +2169,7 @@
       const defYr = new Date().getFullYear() || 2027;
       document.getElementById("nf-year").value = String(defYr);
       document.getElementById("nf-zip").value = "";
+      setAnchorLabelControls("nf", "Last frost");
       document.getElementById("nf-anchor-date").value = `${defYr}-04-20`;
       document.getElementById("nf-lat").value = "";
       document.getElementById("nf-lon").value = "";
@@ -1879,6 +2191,7 @@
         return;
       }
       document.getElementById(`${prefix}-anchor-date`).value = est.anchorDate;
+      setAnchorLabelControls(prefix, "Last frost");
       document.getElementById(`${prefix}-lat`).value = String(est.lat);
       document.getElementById(`${prefix}-lon`).value = String(est.lon);
       if (prefix === "nf") { nfFrostEst = true; nfLocEst = true; }
@@ -1960,6 +2273,7 @@
       next.farmName = document.getElementById("nf-name").value.trim() || "My Homestead";
       next.seasonYear = Number(document.getElementById("nf-year").value) || 2027;
       next.farmZip = document.getElementById("nf-zip").value.trim();
+      next.anchorLabel = readAnchorLabelControls("nf");
       next.anchorDate = document.getElementById("nf-anchor-date").value || `${next.seasonYear}-04-20`;
       const latVal = document.getElementById("nf-lat").value;
       const lonVal = document.getElementById("nf-lon").value;
@@ -1993,8 +2307,7 @@
       document.getElementById("fs-name").value = state.farmName || "";
       document.getElementById("fs-year").value = state.seasonYear || 2027;
       document.getElementById("fs-zip").value = state.farmZip || "";
-      const fsAnchorLbl = document.getElementById("fs-anchor-label");
-      if (fsAnchorLbl) fsAnchorLbl.value = state.anchorLabel || "Last frost";
+      setAnchorLabelControls("fs", state.anchorLabel || "Last frost");
       document.getElementById("fs-anchor-date").value = state.anchorDate || "";
       document.getElementById("fs-lat").value = state.farmLat !== "" && state.farmLat !== undefined ? state.farmLat : "";
       document.getElementById("fs-lon").value = state.farmLon !== "" && state.farmLon !== undefined ? state.farmLon : "";
@@ -2030,8 +2343,7 @@
       state.farmName = document.getElementById("fs-name").value.trim() || "My Homestead";
       state.seasonYear = Number(document.getElementById("fs-year").value) || 2027;
       state.farmZip = document.getElementById("fs-zip").value.trim();
-      const fsAnchorLblVal = document.getElementById("fs-anchor-label")?.value;
-      if (fsAnchorLblVal) state.anchorLabel = fsAnchorLblVal;
+      state.anchorLabel = readAnchorLabelControls("fs");
       state.anchorDate = document.getElementById("fs-anchor-date").value || `${state.seasonYear || 2027}-04-20`;
       const latVal = document.getElementById("fs-lat").value;
       const lonVal = document.getElementById("fs-lon").value;
@@ -2055,10 +2367,9 @@
       const swapYr = (iso) => iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${nextYr}${iso.slice(4)}` : "";
       const sStart = document.getElementById("ns-season-start");
       const sEnd = document.getElementById("ns-season-end");
-      const aLbl = document.getElementById("ns-anchor-label");
       if (sStart) sStart.value = swapYr(nsSourceState.seasonStart) || `${nextYr}-01-01`;
       if (sEnd) sEnd.value = swapYr(nsSourceState.seasonEnd) || `${nextYr}-12-31`;
-      if (aLbl) aLbl.value = nsSourceState.anchorLabel || "Last frost";
+      setAnchorLabelControls("ns", nsSourceState.anchorLabel || "Last frost");
       document.getElementById("ns-anchor-date").value = swapYr(nsSourceState.anchorDate) || `${nextYr}-04-20`;
       newSeasonModal?.classList.add("open");
     };
@@ -2093,7 +2404,7 @@
       next.locationEstimated = Boolean(src.locationEstimated);
       next.seasonStart = document.getElementById("ns-season-start")?.value || `${next.seasonYear}-01-01`;
       next.seasonEnd = document.getElementById("ns-season-end")?.value || `${next.seasonYear}-12-31`;
-      next.anchorLabel = document.getElementById("ns-anchor-label")?.value || src.anchorLabel || "Last frost";
+      next.anchorLabel = readAnchorLabelControls("ns") || src.anchorLabel || "Last frost";
       next.anchorDate = document.getElementById("ns-anchor-date").value || `${next.seasonYear}-04-20`;
       next.customActivityTypes = JSON.parse(JSON.stringify(src.customActivityTypes || []));
 
@@ -2684,6 +2995,8 @@
         document.getElementById("plan-indoor-days").value = existing.indoorDays ?? 0;
         document.getElementById("plan-packets").value = existing.packetsNeeded !== undefined ? existing.packetsNeeded : 1;
         document.getElementById("plan-lifespan").value = existing.lifespan || "annual";
+        const sigEl = document.getElementById("plan-seasons-in-ground");
+        if (sigEl) sigEl.value = existing.seasonsInGround !== undefined && existing.seasonsInGround !== null ? String(existing.seasonsInGround) : "";
         document.getElementById("plan-kind").value = existing.plantingKind || "crop";
         document.getElementById("plan-harvest-style").value = existing.harvestStyle || "repeated";
         document.getElementById("plan-curing-days").value = existing.curingDays || 0;
@@ -2711,6 +3024,8 @@
         document.getElementById("plan-indoor-days").value = 42;
         document.getElementById("plan-packets").value = 1;
         document.getElementById("plan-lifespan").value = "annual";
+        const sigEl = document.getElementById("plan-seasons-in-ground");
+        if (sigEl) sigEl.value = "";
         document.getElementById("plan-kind").value = "crop";
         document.getElementById("plan-harvest-style").value = "repeated";
         document.getElementById("plan-curing-days").value = 0;
@@ -2720,6 +3035,7 @@
       renderPlanLoggedEvents(editingPlanId);
       syncPlanIndoorVisibility();
       syncPlanDatesFromOffset();
+      document.getElementById("plan-lifespan")?.dispatchEvent(new Event("change"));
       unlockedHooks.onPlantingModalChange?.();
       updatePlantingStockHint();
       planModal.classList.add("open");
@@ -2810,6 +3126,9 @@
       const indoorDays = method === "transplant" ? Math.max(0, Math.min(365, Number(document.getElementById("plan-indoor-days").value) || 0)) : 0;
       const packetsNeeded = Math.max(0, Number(document.getElementById("plan-packets").value) || 0);
       const lifespan = document.getElementById("plan-lifespan")?.value || "annual";
+      const rawSig = document.getElementById("plan-seasons-in-ground")?.value ?? "";
+      const parsedSig = Math.floor(Number(rawSig));
+      const seasonsInGround = (lifespan === "perennial" || lifespan === "overwinter") && rawSig !== "" && Number.isFinite(parsedSig) && parsedSig >= 1 ? parsedSig : "";
       const plantingKind = document.getElementById("plan-kind")?.value || "crop";
       const harvestStyle = document.getElementById("plan-harvest-style")?.value || "repeated";
       const curingDays = harvestStyle === "cured" ? Math.max(0, Number(document.getElementById("plan-curing-days")?.value) || 0) : 0;
@@ -2825,6 +3144,7 @@
         existing.indoorDays = indoorDays;
         existing.packetsNeeded = packetsNeeded;
         existing.lifespan = lifespan;
+        existing.seasonsInGround = seasonsInGround;
         existing.plantingKind = plantingKind;
         existing.harvestStyle = harvestStyle;
         existing.curingDays = curingDays;
@@ -2840,6 +3160,7 @@
           indoorDays,
           packetsNeeded,
           lifespan,
+          seasonsInGround,
           plantingKind,
           harvestStyle,
           curingDays,
@@ -3018,10 +3339,32 @@
     document.querySelectorAll("[data-gantt-zoom]").forEach((btn) => {
       btn.addEventListener("click", () => {
         ganttZoom = btn.dataset.ganttZoom || "12m";
+        ganttExtendBefore = 0;
+        ganttExtendAfter = 0;
         document.querySelectorAll("[data-gantt-zoom]").forEach((b) => b.classList.toggle("active", b === btn));
         renderPlan();
       });
     });
+    document.getElementById("gantt-zoom-toggle")?.addEventListener("click", () => {
+      ganttZoomedIn = !ganttZoomedIn;
+      renderPlan();
+      if (ganttZoomedIn) {
+        const scroller = document.querySelector("#gantt-container .gantt-scroll");
+        const anchorLine = document.querySelector("#gantt-container .gantt-anchor-line");
+        if (scroller && anchorLine) {
+          const anchorRect = anchorLine.getBoundingClientRect();
+          const scrollerRect = scroller.getBoundingClientRect();
+          const target = scroller.scrollLeft + (anchorRect.left - scrollerRect.left) - (scroller.clientWidth / 2);
+          scroller.scrollLeft = Math.max(0, target);
+        }
+      }
+    });
+    const syncPlanLifespanUI = () => {
+      const lf = document.getElementById("plan-lifespan")?.value || "annual";
+      const show = lf === "perennial" || lf === "overwinter";
+      document.getElementById("plan-seasons-in-ground-wrap")?.classList.toggle("hidden", !show);
+    };
+    document.getElementById("plan-lifespan")?.addEventListener("change", syncPlanLifespanUI);
     const syncPlanKindUI = () => {
       const isCover = document.getElementById("plan-kind")?.value === "cover";
       document.getElementById("plan-harvest-style-wrap")?.classList.toggle("hidden", isCover);
@@ -3055,6 +3398,9 @@
     uid,
     escapeHtml,
     computePlantingDates,
+    computeGanttRange,
+    dateRangePct,
+    monthsBetween,
     migrateFarmState,
     hasLoadedProject: () => hasLoadedProject,
     applySyncRevisions,

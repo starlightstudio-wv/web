@@ -154,6 +154,7 @@
               <button type="button" id="gantt-zoom-season" class="lens-btn" data-gantt-zoom="season">1 Season</button>
               <button type="button" id="gantt-zoom-12m" class="lens-btn active" data-gantt-zoom="12m">12 Months</button>
               <button type="button" id="gantt-zoom-multi" class="lens-btn" data-gantt-zoom="multi">Multi-year</button>
+              <button type="button" id="gantt-zoom-toggle" class="lens-btn" aria-pressed="false" title="Zoom to ~6 months with horizontal scrolling">🔍 Zoom</button>
             </div>
             <div class="season-field">
               <label for="plan-field-filter">Field:</label>
@@ -166,6 +167,7 @@
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-overdue"></span> Overdue</span>
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-cover"></span> Cover crop</span>
             <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-perennial"></span> Perennial</span>
+            <span class="gantt-legend-item"><span class="gantt-swatch gantt-swatch-harvest"></span> Harvest window</span>
           </div>
           <div id="gantt-container" class="gantt-wrap"></div>
           <div class="data-table-wrap">
@@ -441,9 +443,23 @@
           <button type="button" id="btn-nf-estimate" class="btn-sm" style="white-space:nowrap;">Estimate from ZIP</button>
         </div>
       </div>
-      <div class="form-row">
-        <label for="nf-anchor-date">Season Anchor Date</label>
-        <input id="nf-anchor-date" type="date" class="form-control" value="2027-04-20" />
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="nf-anchor-label">Anchor Label</label>
+          <select id="nf-anchor-label" class="form-control">
+            <option value="Last frost">Last frost</option>
+            <option value="Rains start">Rains start</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="nf-anchor-date">Season Anchor Date</label>
+          <input id="nf-anchor-date" type="date" class="form-control" value="2027-04-20" />
+        </div>
+      </div>
+      <div id="nf-anchor-custom-wrap" class="form-row hidden">
+        <label for="nf-anchor-custom">Your label</label>
+        <input id="nf-anchor-custom" type="text" maxlength="30" class="form-control" placeholder="e.g., Monsoon ends" />
       </div>
       <div id="nf-frost-hint" class="form-hint">Enter a US ZIP code to estimate frost dates, or set them manually.</div>
       <div class="form-grid-2" style="margin-top:8px;">
@@ -499,6 +515,10 @@
           <label for="fs-anchor-date">Season Anchor Date</label>
           <input id="fs-anchor-date" type="date" class="form-control" />
         </div>
+      </div>
+      <div id="fs-anchor-custom-wrap" class="form-row hidden">
+        <label for="fs-anchor-custom">Your label</label>
+        <input id="fs-anchor-custom" type="text" maxlength="30" class="form-control" placeholder="e.g., Monsoon ends" />
       </div>
       <div id="fs-frost-hint" class="form-hint"></div>
       <div class="form-grid-2" style="margin-top:8px;">
@@ -578,6 +598,10 @@
           <label for="ns-anchor-date">Season Anchor Date</label>
           <input id="ns-anchor-date" type="date" class="form-control" />
         </div>
+      </div>
+      <div id="ns-anchor-custom-wrap" class="form-row hidden">
+        <label for="ns-anchor-custom">Your label</label>
+        <input id="ns-anchor-custom" type="text" maxlength="30" class="form-control" placeholder="e.g., Monsoon ends" />
       </div>
       <div class="drawer-section" style="padding:10px 12px;background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:8px;margin-bottom:8px;">
         <div class="drawer-section-title">Carry Forward</div>
@@ -749,6 +773,10 @@
             <option value="cover">Cover Crop (Non-harvest)</option>
           </select>
         </div>
+      </div>
+      <div id="plan-seasons-in-ground-wrap" class="form-row hidden">
+        <label for="plan-seasons-in-ground">Seasons in the ground <span style="font-weight:400;color:var(--text-muted);">(optional — blank = until I remove it)</span></label>
+        <input id="plan-seasons-in-ground" type="number" min="1" step="1" class="form-control" placeholder="Until I remove it" />
       </div>
       <div id="plan-harvest-style-wrap" class="form-grid-2">
         <div class="form-row">
@@ -1378,7 +1406,7 @@
         <div>
           <h3 style="margin:0;">Starlight FMS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 0.5.2-beta</span>
+            <span class="info-version-badge">Version 0.5.3-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
