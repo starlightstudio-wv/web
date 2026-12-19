@@ -31,13 +31,19 @@ Each license comes with two codes, and we email both to the license's owner:
 
 ### Getting a license
 
-- **Free trial:** on the [unlock page](/unlock/), tap **Try Starlight free** and enter your email. Confirm it from the email we send, and we'll email your codes. A trial lasts 14 days, has 30 student seats, and is limited to one per email address.
+- **Free trial:** on the [unlock page](/unlock/), tap **Try Starlight Studio free** and enter your email. Confirm it from the email we send, and we'll email your codes. A trial lasts 14 days, has 30 student seats, and is limited to one per email address.
 - **From a school or workshop:** whoever bought the licenses can send you a claim link. Open it, enter your email, and confirm it from the email we send. We'll email your codes.
 - **Subscriptions** open soon, on the [support page](/support/).
 
 ### Using a code
 
 Open any app with locked content, go to **App Info**, tap **Get a License**, and enter your code. You can also enter it on the [unlock page](/unlock/). That browser is now unlocked. It works offline too, and checks in with our server whenever it's online.
+
+### Class links
+
+A class link fills in your Student Code for your students, so they don't have to type it. In the browser that has your Educator Code, open the [unlock page](/unlock/) or **App Info** in an app, and tap **Copy class link**. Then share the link with your class, for example in your class page.
+
+Students open the link and tap **Unlock**. Anyone with the link can use a student seat, so share it only with your class. If it spreads, use **Replace codes**, and the old link stops working.
 
 ### Moving your Educator Code
 

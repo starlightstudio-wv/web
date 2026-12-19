@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base
+  title="Thank You"
+  description="Your Starlight Studio order is confirmed."
+  noindex={true}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Order Received</p>
+      <h1>Thank you!</h1>
+      <p class="lead">We&#39;re emailing your group page link to the email you used at checkout. It can take a minute.</p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="card" style="max-width:560px;padding:28px;">
+      <p style="margin:0 0 14px;">Open the link in that email to see your licenses, share your claim link, or manage billing.</p>
+      <p style="margin:0;color:var(--muted);font-size:15px;">Don&#39;t see it after a few minutes? Check your spam folder, or visit <a href="/help/">Help</a>.</p>
+    </div>
+  </section>
+</Base>

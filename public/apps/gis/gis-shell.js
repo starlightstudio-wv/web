@@ -289,10 +289,24 @@
         ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000))
         : "?";
       const expDate = info.expiresAt ? new Date(info.expiresAt).toLocaleDateString() : "";
+      const isEducator = info.role === "educator";
+      const classLink = isEducator && window.StarlightLicense?.getClassLink
+        ? window.StarlightLicense.getClassLink()
+        : null;
+      const classLinkHtml = isEducator
+        ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#d9d1bf);background:var(--surface-2,rgba(0,0,0,0.03));">
+            <div style="font-weight:600;margin-bottom:4px;">Class link</div>
+            ${classLink
+              ? `<div id="info-class-link-text" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all;overflow-wrap:anywhere;margin-bottom:6px;">${classLink}</div>
+                 <button type="button" id="btn-info-copy-class-link" class="btn-sm">Copy class link</button>`
+              : `<div style="font-size:12px;opacity:0.85;">Go online to get your class link.</div>`}
+          </div>`
+        : "";
       box.innerHTML = `
         <div class="info-status-badge unlocked">✓ Unlocked</div>
         <div class="info-license-meta">
           <div>Code: <code>${info.code || "Active"}</code></div>
+          ${classLinkHtml}
           <div>Offline grace remaining: <strong>~${daysLeft} days</strong>${expDate ? ` (until ${expDate})` : ""}</div>
           ${deviceHtml}
         </div>
@@ -304,6 +318,27 @@
         <div id="info-license-msg" class="info-license-msg hidden"></div>
       `;
       wireCopyDeviceBtn();
+      document.getElementById("btn-info-copy-class-link")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const link = window.StarlightLicense?.getClassLink?.();
+        if (!link) return;
+        try {
+          await navigator.clipboard.writeText(link);
+        } catch (_) {
+          const textEl = document.getElementById("info-class-link-text");
+          if (textEl) {
+            try {
+              const range = document.createRange();
+              range.selectNodeContents(textEl);
+              const sel = window.getSelection();
+              sel?.removeAllRanges();
+              sel?.addRange(range);
+            } catch (_) {}
+          }
+        }
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy class link"; }, 1600);
+      });
 
 
       document.getElementById("btn-info-refresh")?.addEventListener("click", async (e) => {

@@ -25,6 +25,7 @@ import Base from '../layouts/Base.astro';
       <div class="card sl-card" id="activate">
         <h2>Enter a Code</h2>
         <p class="sl-muted">Type your Educator Code or Student Code to unlock this browser.</p>
+        <div id="class-link-fill-msg" class="sl-msg ok" hidden style="margin:0 0 12px;">Your teacher&#39;s code is filled in. Tap <strong>Unlock</strong> to start.</div>
         <form id="code-form" class="sl-row">
           <label class="sr-only" for="code-in">Code</label>
           <input id="code-in" class="sl-input sl-code" type="text" placeholder="7K9P-M4X2" autocomplete="off" required />
@@ -36,6 +37,14 @@ import Base from '../layouts/Base.astro';
 
       <div class="card sl-card" id="free-seats" hidden>
         <h2>Educator Code Controls</h2>
+        <div class="sl-class-link-box" id="class-link-box">
+          <h3>Class link</h3>
+          <p id="class-link-text" class="sl-class-link-url"></p>
+          <div class="sl-row">
+            <button type="button" id="btn-copy-class-link" class="btn btn-ink" hidden>Copy class link</button>
+          </div>
+          <p class="sl-action-note">Students open this link and tap Unlock. Anyone with the link can use a student seat, so share it only with your class. If it spreads, choose Replace codes.</p>
+        </div>
         <div id="free-seats-stats" class="sl-stats"></div>
         <div id="free-seats-box" aria-live="polite">
           <p class="sl-muted" style="margin:0;">Signs out every browser using your Student Code. Each student enters the Student Code again to get a seat.</p>
@@ -74,12 +83,12 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="card sl-card" id="trial-card" hidden>
-        <h2>Try Starlight free</h2>
+        <h2>Try Starlight Studio free</h2>
         <p class="sl-muted">Start a 14-day trial with 30 student seats. We&#39;ll email a link to confirm your address.</p>
         <form id="trial-form" class="sl-row">
           <label class="sr-only" for="trial-email-in">Email address</label>
           <input id="trial-email-in" class="sl-input" type="email" placeholder="you@school.org" autocomplete="email" required />
-          <button type="submit" id="btn-trial" class="btn btn-ink">Try Starlight free</button>
+          <button type="submit" id="btn-trial" class="btn btn-ink">Try Starlight Studio free</button>
         </form>
         <div id="trial-msg" class="sl-msg" aria-live="polite"></div>
       </div>
@@ -164,6 +173,22 @@ import Base from '../layouts/Base.astro';
     background: var(--green-tint);
     color: var(--green-text);
   }
+  .sl-class-link-box {
+    margin: 0 0 18px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1px solid var(--line-2);
+  }
+  .sl-class-link-url {
+    margin: 0 0 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink);
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
   .sl-stats {
     display: flex;
     flex-wrap: wrap;
@@ -225,10 +250,41 @@ import Base from '../layouts/Base.astro';
     const freeSeatsStats = document.getElementById("free-seats-stats");
     const freeSeatsBtn = document.getElementById("btn-free-seats");
     const freeSeatsMsg = document.getElementById("free-seats-msg");
+    const activateCard = document.getElementById("activate");
     const trialCard = document.getElementById("trial-card");
     const replaceConfirm = document.getElementById("replace-codes-confirm");
     const replaceMsg = document.getElementById("replace-codes-msg");
+    const classLinkFillMsg = document.getElementById("class-link-fill-msg");
+    const classLinkText = document.getElementById("class-link-text");
+    const copyClassLinkBtn = document.getElementById("btn-copy-class-link");
     let lockNoticeText = "";
+    let trialsOpen = false;
+    let classLinkScrolled = false;
+    let classCodeFilled = false;
+
+    function normalizeCodeKey(val) {
+      return String(val || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function parseClassLinkHash() {
+      const rawHash = window.location.hash ? window.location.hash.slice(1) : "";
+      if (!rawHash) return null;
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch (_) {}
+      let decoded = "";
+      try {
+        decoded = decodeURIComponent(rawHash).trim().toUpperCase();
+      } catch (_) {
+        return null;
+      }
+      if (!decoded || decoded.startsWith("EDU")) return null;
+      const clean = decoded.replace(/[^A-Z0-9]/g, "");
+      if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/.test(clean)) return null;
+      return clean.slice(0, 4) + "-" + clean.slice(4, 8);
+    }
+
+    let pendingClassCode = parseClassLinkHash();
 
     function wireHoldButton(btn, onConfirm) {
       let timer = null;
@@ -265,12 +321,36 @@ import Base from '../layouts/Base.astro';
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
     }
 
+    function selectElementText(el) {
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch (_) {}
+    }
+
     function renderEducatorStats(st) {
       if (!st || !st.unlocked || st.role !== "educator") {
         freeSeatsCard.hidden = true;
         return;
       }
       freeSeatsCard.hidden = false;
+      const link = window.StarlightLicense && typeof window.StarlightLicense.getClassLink === "function"
+        ? window.StarlightLicense.getClassLink()
+        : null;
+      if (classLinkText && copyClassLinkBtn) {
+        if (link) {
+          classLinkText.textContent = link;
+          copyClassLinkBtn.hidden = false;
+        } else {
+          classLinkText.textContent = "Go online to get your class link.";
+          copyClassLinkBtn.hidden = true;
+        }
+      }
       const used = st.seatsUsed !== null && st.seatsUsed !== undefined ? st.seatsUsed : "—";
       const size = st.size !== null && st.size !== undefined ? st.size : "—";
       const moves = st.movesLeft !== null && st.movesLeft !== undefined ? st.movesLeft : "—";
@@ -285,11 +365,20 @@ import Base from '../layouts/Base.astro';
       if (!window.StarlightLicense) return;
       const st = window.StarlightLicense.getStatus();
       if (st.unlocked) {
+        if (activateCard) activateCard.hidden = true;
+        if (classLinkFillMsg) classLinkFillMsg.hidden = true;
+        trialCard.hidden = true;
         lockNoticeText = "";
         const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
+        const differentClassCode = Boolean(
+          pendingClassCode && normalizeCodeKey(st.code) !== normalizeCodeKey(pendingClassCode)
+        );
         statusBox.innerHTML =
           '<span class="sl-status-pill">Unlocked on this browser</span><br>' +
           '<div class="sl-status-badge"></div>' +
+          (differentClassCode
+            ? '<p class="sl-msg" style="margin:0 0 10px;">This browser is already unlocked. To use the code from this link, first lock this browser.</p>'
+            : "") +
           '<p class="sl-muted" style="margin:0;font-size:14px;">Offline pass good through ' + expDate + ".</p>" +
           '<button type="button" id="btn-lock-browser" class="btn btn-outline ssg-hold" aria-describedby="lock-browser-hint">' +
           '<span class="ssg-hold-fill" aria-hidden="true"></span>' +
@@ -311,6 +400,24 @@ import Base from '../layouts/Base.astro';
           });
         }
       } else {
+        if (activateCard) activateCard.hidden = false;
+        trialCard.hidden = !trialsOpen;
+        if (pendingClassCode) {
+          if (!classCodeFilled) {
+            const codeInput = document.getElementById("code-in");
+            if (codeInput) codeInput.value = pendingClassCode;
+            classCodeFilled = true;
+          }
+          if (classLinkFillMsg) classLinkFillMsg.hidden = false;
+          if (activateCard && !classLinkScrolled) {
+            classLinkScrolled = true;
+            window.requestAnimationFrame(function () {
+              activateCard.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }
+        } else if (classLinkFillMsg) {
+          classLinkFillMsg.hidden = true;
+        }
         if (lockNoticeText) {
           statusBox.innerHTML = '<p class="sl-msg ok" style="margin:0;"></p>';
           statusBox.querySelector(".sl-msg").textContent = lockNoticeText;
@@ -321,12 +428,31 @@ import Base from '../layouts/Base.astro';
       renderEducatorStats(st);
     }
 
+    if (copyClassLinkBtn) {
+      copyClassLinkBtn.addEventListener("click", async function () {
+        const link = window.StarlightLicense && typeof window.StarlightLicense.getClassLink === "function"
+          ? window.StarlightLicense.getClassLink()
+          : null;
+        if (!link) return;
+        try {
+          await navigator.clipboard.writeText(link);
+        } catch (_) {
+          if (classLinkText) selectElementText(classLinkText);
+        }
+        copyClassLinkBtn.textContent = "Copied!";
+        window.setTimeout(function () {
+          copyClassLinkBtn.textContent = "Copy class link";
+        }, 1600);
+      });
+    }
+
     async function loadCatalog() {
       try {
         const res = await fetch(apiBase + "/catalog");
         if (!res.ok) return;
         const data = await res.json();
-        trialCard.hidden = !data.trialsOpen;
+        trialsOpen = Boolean(data.trialsOpen);
+        renderStatus();
       } catch (_) {}
     }
 
@@ -463,6 +589,8 @@ import Base from '../layouts/Base.astro';
       msg.className = "sl-msg";
       try {
         await window.StarlightLicense.activate(code, opts);
+        pendingClassCode = null;
+        if (classLinkFillMsg) classLinkFillMsg.hidden = true;
         msg.textContent = "Unlocked! All apps and lessons for this code are ready.";
         msg.className = "sl-msg ok";
         renderStatus();

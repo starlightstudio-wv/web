@@ -14,6 +14,7 @@
  *   StarlightLicense.freeSeats()
  *   StarlightLicense.startEmailChange(newEmail)
  *   StarlightLicense.replaceCodes()
+ *   StarlightLicense.getClassLink()
  *   StarlightLicense.getDeviceId()
  *   StarlightLicense.requestPersistentStorage()
  *   StarlightLicense.openUnlockModal()
@@ -50,6 +51,7 @@
   const listeners = new Set();
   let currentPassPayload = null;
   let lastSeatInfo = null; // { seatsUsed, size, endsAt, movesLeft, freesLeft }
+  let currentStudentCode = null; // memory only (never stored in localStorage)
   let initialized = false;
   let checkTimer = null;
   let lastCheckAt = 0;
@@ -371,6 +373,16 @@
     setStorage(STORAGE_KEYS.PASS, data.pass);
     setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
     currentPassPayload = decodePassPayload(data.pass);
+    if (
+      currentPassPayload &&
+      currentPassPayload.role === "educator" &&
+      typeof data.studentCode === "string" &&
+      data.studentCode.trim()
+    ) {
+      currentStudentCode = data.studentCode.trim().toUpperCase();
+    } else {
+      currentStudentCode = null;
+    }
     if (data.contentKeys) {
       mergeStoredKeys(data.contentKeys);
     }
@@ -414,6 +426,7 @@
     removeStorage(STORAGE_KEYS.CONTENT_KEYS);
     currentPassPayload = null;
     lastSeatInfo = null;
+    currentStudentCode = null;
     notifyListeners();
     if (!code || !cfg.apiBase) return { ok: true, offline: false };
     const payload = { code, deviceId };
@@ -530,6 +543,9 @@
       setStorage(STORAGE_KEYS.PASS, data.pass);
       currentPassPayload = decodePassPayload(data.pass);
     }
+    if (typeof data.studentCode === "string" && data.studentCode.trim()) {
+      currentStudentCode = data.studentCode.trim().toUpperCase();
+    }
     setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
     lastSeatInfo = {
       seatsUsed: typeof data.seatsUsed === "number" ? data.seatsUsed : 0,
@@ -553,6 +569,7 @@
     } catch (err) {
       if (err && (err.status === 403 || err.status === 404)) {
         removeStorage(STORAGE_KEYS.PASS);
+        currentStudentCode = null;
         if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
           removeStorage(STORAGE_KEYS.CODE);
         }
@@ -788,6 +805,23 @@
     return false;
   }
 
+  function getClassLink() {
+    if (
+      !currentPassPayload ||
+      currentPassPayload.role !== "educator" ||
+      !isUnlocked() ||
+      !currentStudentCode
+    ) {
+      return null;
+    }
+    let base = String(cfg.unlockUrl || "/unlock/").trim();
+    if (!/^https?:\/\//i.test(base)) {
+      base = "https://starlightstudio.cc" + (base.startsWith("/") ? base : "/" + base);
+    }
+    if (!base.endsWith("/")) base += "/";
+    return base + "#" + currentStudentCode;
+  }
+
   function getStatus() {
     const check = isPassValidOffline(currentPassPayload);
     return {
@@ -847,6 +881,7 @@
               removeStorage(STORAGE_KEYS.CODE);
             }
             currentPassPayload = null;
+            currentStudentCode = null;
             check = isPassValidOffline(null);
           }
         }
@@ -886,6 +921,7 @@
     freeSeats,
     startEmailChange,
     replaceCodes,
+    getClassLink,
     getDeviceId: getOrCreateDeviceId,
     requestPersistentStorage,
     openUnlockModal,

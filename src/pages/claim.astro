@@ -15,25 +15,27 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section class="wrap section">
-    <div class="card sl-card" style="max-width:560px;">
-      <h2>Your Email Address</h2>
-      <p class="sl-muted">Use an email you can check right away. The confirm link lasts 24 hours.</p>
-      <form id="claim-form" class="sl-row">
-        <label class="sr-only" for="claim-email">Email address</label>
-        <input id="claim-email" class="sl-input" type="email" placeholder="you@school.edu" autocomplete="email" required />
-        <button type="submit" id="claim-btn" class="btn btn-ink">Send Confirm Link</button>
-      </form>
-      <div id="claim-msg" class="sl-msg" aria-live="polite"></div>
+    <div class="claim-wrap">
+      <div class="card sl-card" style="max-width:560px;">
+        <h2 id="claim-heading">Your Email Address</h2>
+        <p id="claim-lead" class="sl-muted">Use an email you can check right away. The confirm link lasts 24 hours.</p>
+        <form id="claim-form" class="sl-row" hidden>
+          <label class="sr-only" for="claim-email">Email address</label>
+          <input id="claim-email" class="sl-input" type="email" placeholder="you@school.edu" autocomplete="email" required />
+          <button type="submit" id="claim-btn" class="btn btn-ink">Send Confirm Link</button>
+        </form>
+        <div id="claim-msg" class="sl-msg" aria-live="polite">Checking claim link…</div>
+      </div>
     </div>
   </section>
 </Base>
 
-<style>
-  .sl-card { padding: 28px; }
-  .sl-card h2 { font-size: var(--h-section); margin-bottom: 8px; }
-  .sl-muted { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
-  .sl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-  .sl-input {
+<style is:global>
+  .claim-wrap .sl-card { padding: 28px; }
+  .claim-wrap .sl-card h2 { font-size: var(--h-section); margin-bottom: 8px; }
+  .claim-wrap .sl-muted { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
+  .claim-wrap .sl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .claim-wrap .sl-input {
     flex: 1 1 220px;
     min-width: 0;
     min-height: 48px;
@@ -44,12 +46,12 @@ import Base from '../layouts/Base.astro';
     color: var(--text);
     font: 500 16px var(--font);
   }
-  .sl-msg { margin-top: 12px; font-size: 15px; min-height: 1.3em; }
-  .sl-msg.ok { color: var(--green-text); font-weight: 700; }
-  .sl-msg.err { color: var(--red-text); font-weight: 600; }
+  .claim-wrap .sl-msg { margin-top: 12px; font-size: 15px; min-height: 1.3em; }
+  .claim-wrap .sl-msg.ok { color: var(--green-text); font-weight: 700; }
+  .claim-wrap .sl-msg.err { color: var(--red-text); font-weight: 600; }
   @media (max-width: 640px) {
-    .sl-card { padding: 22px; }
-    .sl-row .btn { width: 100%; }
+    .claim-wrap .sl-card { padding: 22px; }
+    .claim-wrap .sl-row .btn { width: 100%; }
   }
 </style>
 
@@ -66,14 +68,52 @@ import Base from '../layouts/Base.astro';
     }
 
     const form = document.getElementById("claim-form");
+    const heading = document.getElementById("claim-heading");
+    const lead = document.getElementById("claim-lead");
     const btn = document.getElementById("claim-btn");
     const msg = document.getElementById("claim-msg");
 
-    if (!claimToken) {
-      btn.disabled = true;
-      msg.textContent = "This claim link is missing its token. Ask the license manager for the full link.";
+    function showClosed(text) {
+      form.hidden = true;
+      heading.hidden = true;
+      lead.hidden = true;
+      msg.textContent = text;
       msg.className = "sl-msg err";
-      return;
+    }
+
+    async function checkLink() {
+      if (!claimToken) {
+        showClosed("This claim link is no longer active. Ask the person who sent it for a new one.");
+        return;
+      }
+      try {
+        const res = await fetch(apiBase + "/claim/view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ claimToken: claimToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429) {
+          showClosed(data.error || "Too many requests. Please wait a minute and try again.");
+          return;
+        }
+        if (!res.ok) {
+          if (data.code === "INVALID_LINK" || res.status === 404) {
+            showClosed("This claim link is no longer active. Ask the person who sent it for a new one.");
+          } else {
+            showClosed(data.error || "We couldn't check this link right now. Please reload the page.");
+          }
+          return;
+        }
+        if (!data.open) {
+          showClosed("All licenses from this link have been claimed.");
+          return;
+        }
+        form.hidden = false;
+        msg.textContent = "";
+      } catch (_) {
+        showClosed("We couldn't check this link. Check your internet connection, then reload the page.");
+      }
     }
 
     form.addEventListener("submit", async function (e) {
@@ -101,5 +141,7 @@ import Base from '../layouts/Base.astro';
         btn.disabled = false;
       }
     });
+
+    checkLink();
   })();
 </script>

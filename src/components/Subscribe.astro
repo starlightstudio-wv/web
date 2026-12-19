@@ -1,8 +1,227 @@
 ---
-// Subscribe form for /support/#subscribe. License v2 Round 3 (orders) rebuilds it
-// with /catalog and /checkout. Until then support.astro keeps SUBSCRIBE_OPEN false.
+// Subscribe component for /support/#subscribe (License system v2 · Round 3)
 ---
-<section class="wrap section" id="subscribe">
-  <h2 class="section-title">Subscribe</h2>
-  <p>Subscriptions open soon.</p>
-</section>
+<div class="subscribe-wrap" id="subscribe">
+  <div class="card sub-card">
+    <h2>Subscribe to Unlocked</h2>
+    <p class="sub-lead">Each license gives you one Educator Code (just for you) and one Student Code (to share with your class) with the student seat limit you choose.</p>
+
+    <div id="sub-sold-out" class="sub-sold-out" hidden>
+      <p style="margin:0;font-weight:700;">Unlocked is full right now. Check back soon.</p>
+    </div>
+
+    <form id="sub-form" class="sub-form" hidden>
+      <div class="sub-grid">
+        <label class="sub-field">
+          <span>Student seats per license</span>
+          <select id="sub-size" class="sub-input"></select>
+        </label>
+
+        <label class="sub-field">
+          <span>Billing</span>
+          <select id="sub-billing" class="sub-input">
+            <option value="month">Monthly</option>
+            <option value="year">Yearly (save 2 months)</option>
+            <option value="once">Yearly, paid once</option>
+          </select>
+        </label>
+
+        <label class="sub-field">
+          <span>How many licenses</span>
+          <input id="sub-count" class="sub-input" type="number" min="1" max="100" value="1" required />
+        </label>
+      </div>
+
+      <div class="sub-summary" aria-live="polite">
+        <div>
+          <strong id="sub-total">—</strong>
+          <span id="sub-total-detail" class="sub-muted"></span>
+        </div>
+        <button type="submit" id="sub-submit" class="btn btn-ink">Continue to checkout</button>
+      </div>
+    </form>
+
+    <div id="sub-msg" class="sub-msg" aria-live="polite">Loading prices…</div>
+  </div>
+</div>
+
+<style is:global>
+  .subscribe-wrap { max-width: 760px; }
+  .subscribe-wrap .sub-card { padding: 28px; }
+  .subscribe-wrap h2 { font-size: var(--h-section); margin: 0 0 8px; }
+  .subscribe-wrap .sub-lead { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+  .subscribe-wrap .sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .subscribe-wrap .sub-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .subscribe-wrap .sub-input {
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: #fff;
+    color: var(--text);
+    font: 600 16px var(--font);
+  }
+  .subscribe-wrap .sub-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1.5px solid var(--line-2);
+  }
+  .subscribe-wrap #sub-total { display: block; font-size: 24px; color: var(--ink); }
+  .subscribe-wrap .sub-muted { font-size: 14px; color: var(--muted); }
+  .subscribe-wrap .sub-sold-out {
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1.5px solid var(--line-2);
+    color: var(--text);
+  }
+  .subscribe-wrap .sub-msg { margin-top: 12px; font-size: 15px; color: var(--muted); min-height: 1.3em; }
+  .subscribe-wrap .sub-msg.err { color: var(--red-text); font-weight: 600; }
+  @media (max-width: 640px) {
+    .subscribe-wrap .sub-card { padding: 20px; }
+    .subscribe-wrap #sub-submit { width: 100%; }
+  }
+</style>
+
+<script is:inline>
+  window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+    { apiBase: "https://api.starlightstudio.cc" },
+    window.STARLIGHT_LICENSE_CONFIG || {}
+  );
+  (function () {
+    const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
+    const form = document.getElementById("sub-form");
+    const soldOut = document.getElementById("sub-sold-out");
+    const sizeSel = document.getElementById("sub-size");
+    const billingSel = document.getElementById("sub-billing");
+    const countIn = document.getElementById("sub-count");
+    const totalEl = document.getElementById("sub-total");
+    const totalDetailEl = document.getElementById("sub-total-detail");
+    const submitBtn = document.getElementById("sub-submit");
+    const msg = document.getElementById("sub-msg");
+
+    let catalogSizes = [];
+
+    function fmtMoney(cents, currency) {
+      const code = String(currency || "usd").toUpperCase();
+      try {
+        return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(cents / 100);
+      } catch (_) {
+        return "$" + (cents / 100).toFixed(2);
+      }
+    }
+
+    function getSelection() {
+      const sizeVal = Number(sizeSel.value);
+      const billingVal = billingSel.value;
+      const countVal = Math.min(100, Math.max(1, Math.floor(Number(countIn.value) || 1)));
+      const entry = catalogSizes.find(function (s) { return s.size === sizeVal; });
+      const price = entry && entry.prices ? entry.prices[billingVal] : null;
+      return { sizeVal: sizeVal, billingVal: billingVal, countVal: countVal, entry: entry, price: price };
+    }
+
+    function updateTotal() {
+      const sel = getSelection();
+      if (!sel.price) {
+        totalEl.textContent = "—";
+        totalDetailEl.textContent = "This billing option is not available for that size.";
+        submitBtn.disabled = true;
+        return;
+      }
+      const totalCents = sel.price.amount * sel.countVal;
+      const suffix = sel.billingVal === "month" ? " / month" : sel.billingVal === "year" ? " / year" : " once for 1 year";
+      totalEl.textContent = fmtMoney(totalCents, sel.price.currency) + suffix;
+      totalDetailEl.textContent =
+        sel.countVal + " " + (sel.countVal === 1 ? "license" : "licenses") + " × " +
+        fmtMoney(sel.price.amount, sel.price.currency) +
+        " (" + sel.sizeVal + " student " + (sel.sizeVal === 1 ? "seat" : "seats") + " each)";
+      submitBtn.disabled = false;
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch(apiBase + "/catalog");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not load prices.");
+        catalogSizes = Array.isArray(data.sizes) ? data.sizes : [];
+        if (!data.forSale || catalogSizes.length === 0) {
+          form.hidden = true;
+          soldOut.hidden = false;
+          msg.textContent = "";
+          return;
+        }
+        sizeSel.innerHTML = catalogSizes
+          .map(function (s) {
+            return '<option value="' + s.size + '">' + s.size + " student " + (s.size === 1 ? "seat" : "seats") + "</option>";
+          })
+          .join("");
+        soldOut.hidden = true;
+        form.hidden = false;
+        msg.textContent = "";
+        updateTotal();
+      } catch (err) {
+        msg.textContent = (err && err.message) || "Could not load prices right now.";
+        msg.className = "sub-msg err";
+      }
+    }
+
+    sizeSel.addEventListener("change", updateTotal);
+    billingSel.addEventListener("change", updateTotal);
+    countIn.addEventListener("input", updateTotal);
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const sel = getSelection();
+      if (!sel.price) return;
+      submitBtn.disabled = true;
+      msg.textContent = "Opening checkout…";
+      msg.className = "sub-msg";
+      try {
+        const res = await fetch(apiBase + "/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ priceId: sel.price.priceId, count: sel.countVal }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data.code === "SOLD_OUT") {
+            form.hidden = true;
+            soldOut.hidden = false;
+            msg.textContent = "";
+            return;
+          }
+          throw new Error(data.error || "Could not start checkout.");
+        }
+        if (data.url) {
+          window.location.href = data.url;
+        } else {
+          throw new Error("Checkout link was missing.");
+        }
+      } catch (err) {
+        msg.textContent = (err && err.message) || "Could not start checkout.";
+        msg.className = "sub-msg err";
+        submitBtn.disabled = false;
+      }
+    });
+
+    loadCatalog();
+  })();
+</script>
