@@ -8,16 +8,38 @@ import Base from '../../layouts/Base.astro';
 >
   <section class="page-hero">
     <div class="wrap">
-      <p class="eyebrow">Order Received</p>
+      <p class="eyebrow" id="thanks-eyebrow">Order Received</p>
       <h1>Thank you!</h1>
-      <p class="lead">We&#39;re emailing your group page link to the email you used at checkout. It can take a minute.</p>
+      <p class="lead" id="thanks-lead">We&#39;re emailing your group page link to the email you used at checkout. It can take a minute.</p>
     </div>
   </section>
 
   <section class="wrap section">
-    <div class="card" style="max-width:560px;padding:28px;">
-      <p style="margin:0 0 14px;">Open the link in that email to see your licenses, share your claim link, or manage billing.</p>
-      <p style="margin:0;color:var(--muted);font-size:15px;">Don&#39;t see it after a few minutes? Check your spam folder, or visit <a href="/help/">Help</a>.</p>
+    <div class="card" style="max-width:560px;padding:28px;" id="thanks-card">
+      <p style="margin:0 0 14px;" id="thanks-body">Open the link in that email to see your licenses, share your claim link, or manage billing.</p>
+      <p style="margin:0;color:var(--muted);font-size:15px;" id="thanks-help">Don&#39;t see it after a few minutes? Check your spam folder, or visit <a href="/help/">Help</a>.</p>
     </div>
   </section>
 </Base>
+
+<script is:inline>
+  (function () {
+    const params = new URLSearchParams(window.location.search || "");
+    if (params.has("renewed")) {
+      const eyebrow = document.getElementById("thanks-eyebrow");
+      const lead = document.getElementById("thanks-lead");
+      const body = document.getElementById("thanks-body");
+      const help = document.getElementById("thanks-help");
+      if (eyebrow) eyebrow.textContent = "Renewal Received";
+      if (lead) {
+        lead.textContent = "Thank you! Your license group is renewed for another year. Your codes stay the same, so there's nothing else to do.";
+      }
+      if (body) {
+        body.textContent = "You can close this page whenever you're ready.";
+      }
+      if (help) {
+        help.innerHTML = 'Questions? Visit <a href="/help/">Help</a>.';
+      }
+    }
+  })();
+</script>

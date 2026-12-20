@@ -87,6 +87,8 @@ When a school or workshop gets several licenses together, they come as a **licen
 - **Release** a license: its codes stop working, and it can be claimed again (claiming always gives new codes); and
 - **Replace claim link**, so the old claim link stops working.
 
+For a subscription, the group page also has **Manage billing**, which opens Stripe's billing page. To change how many licenses you have, choose **Update subscription**, pick your current size again, then change the quantity. When you're done, use the **← Starlight Studio** link at the top of Stripe's page to come back.
+
 If you lose the group page link, email us and we'll send it to the license manager's email.
 
 ## Keeping your license and work safe

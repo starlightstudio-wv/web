@@ -285,6 +285,7 @@ import Base from '../layouts/Base.astro';
     }
 
     let pendingClassCode = parseClassLinkHash();
+    const openedViaClassLink = Boolean(pendingClassCode);
 
     function wireHoldButton(btn, onConfirm) {
       let timer = null;
@@ -401,7 +402,7 @@ import Base from '../layouts/Base.astro';
         }
       } else {
         if (activateCard) activateCard.hidden = false;
-        trialCard.hidden = !trialsOpen;
+        trialCard.hidden = openedViaClassLink || !trialsOpen;
         if (pendingClassCode) {
           if (!classCodeFilled) {
             const codeInput = document.getElementById("code-in");
@@ -434,12 +435,14 @@ import Base from '../layouts/Base.astro';
           ? window.StarlightLicense.getClassLink()
           : null;
         if (!link) return;
+        let copied = false;
         try {
           await navigator.clipboard.writeText(link);
+          copied = true;
         } catch (_) {
           if (classLinkText) selectElementText(classLinkText);
         }
-        copyClassLinkBtn.textContent = "Copied!";
+        copyClassLinkBtn.textContent = copied ? "Copied!" : "Press and hold to copy";
         window.setTimeout(function () {
           copyClassLinkBtn.textContent = "Copy class link";
         }, 1600);

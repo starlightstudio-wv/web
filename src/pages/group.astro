@@ -25,6 +25,7 @@ import Base from '../layouts/Base.astro';
           <button type="button" id="manage-billing-btn" class="btn btn-outline" hidden>Manage billing</button>
           <button type="button" id="renew-year-btn" class="btn btn-ink" hidden>Renew for a year</button>
         </div>
+        <p id="billing-hint" class="sl-muted" style="margin:10px 0 0;font-size:14px;" hidden>To change how many licenses you have, choose Update subscription, pick your current size again, then change the quantity. When you&#39;re done, use the &larr; Starlight Studio link at the top of Stripe&#39;s page to come back here.</p>
         <div id="new-claim-box" class="sl-claim-box" hidden>
           <p style="margin:0 0 6px;"><strong>New claim link (shown only once):</strong></p>
           <code id="new-claim-url" class="sl-claim-url"></code>
@@ -107,6 +108,7 @@ import Base from '../layouts/Base.astro';
     const list = document.getElementById("licenses-list");
     const replaceBtn = document.getElementById("replace-claim-btn");
     const billingBtn = document.getElementById("manage-billing-btn");
+    const billingHint = document.getElementById("billing-hint");
     const renewBtn = document.getElementById("renew-year-btn");
     const newClaimBox = document.getElementById("new-claim-box");
     const newClaimUrl = document.getElementById("new-claim-url");
@@ -149,6 +151,7 @@ import Base from '../layouts/Base.astro';
           '<div class="sl-stat"><strong>' + (g.hasClaimLink ? "Active" : "None") + "</strong>Claim link</div>";
 
         billingBtn.hidden = g.billing !== "subscription";
+        if (billingHint) billingHint.hidden = g.billing !== "subscription";
         const renewWindowOpen = g.billing === "once" && g.endsAt && (g.endsAt - Date.now() <= THIRTY_DAYS_MS);
         renewBtn.hidden = !renewWindowOpen;
 

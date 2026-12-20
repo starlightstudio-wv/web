@@ -322,8 +322,10 @@
         const btn = e.currentTarget;
         const link = window.StarlightLicense?.getClassLink?.();
         if (!link) return;
+        let copied = false;
         try {
           await navigator.clipboard.writeText(link);
+          copied = true;
         } catch (_) {
           const textEl = document.getElementById("info-class-link-text");
           if (textEl) {
@@ -336,7 +338,7 @@
             } catch (_) {}
           }
         }
-        btn.textContent = "Copied!";
+        btn.textContent = copied ? "Copied!" : "Press and hold to copy";
         setTimeout(() => { btn.textContent = "Copy class link"; }, 1600);
       });
 
