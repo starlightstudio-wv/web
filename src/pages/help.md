@@ -73,7 +73,7 @@ You can:
 These are on the [unlock page](/unlock/), on the browser that has your Educator Code.
 
 - **Replace codes:** makes a new Educator Code and a new Student Code, and the old ones stop working. Use it if a code was shared with people it shouldn't be. Your students will need the new Student Code.
-- **Change email:** moves the license to a new owner email. We email the new address to confirm it, then email the current address, which has 7 days to approve, cancel, or replace the codes. The change happens after 7 days, or sooner if the current address approves it.
+- **Change email:** moves the license to a new owner email. We email the new address to confirm it, then email the current address, which can approve, cancel, or replace the codes. **The change happens only if the current address approves it** within 7 days; otherwise nothing changes. If you can no longer get into the current owner email, contact us.
 
 ## Lost codes
 
@@ -83,11 +83,11 @@ On the [unlock page](/unlock/), tap **Email me my codes** and enter the license'
 
 When a school or workshop gets several licenses together, they come as a **license group**, with one license manager. The license manager gets a **group page link** by email. Keep it safe, because anyone with it can manage the group. On the group page, the license manager can:
 
-- see each license, and whether it has been claimed and by whom;
+- see each license, and whether it has been claimed and by whom (email addresses are partly hidden, such as j•••@school.org, so a leaked link doesn't reveal them);
 - **Release** a license: its codes stop working, and it can be claimed again (claiming always gives new codes); and
 - **Replace claim link**, so the old claim link stops working.
 
-For a subscription, the group page also has **Manage billing**, which opens Stripe's billing page. To change how many licenses you have, choose **Update subscription**, pick your current size again, then change the quantity. When you're done, use the **← Starlight Studio** link at the top of Stripe's page to come back.
+For a subscription, the group page also has **Manage billing**. It emails a billing link to the license manager's email, so only the manager can open Stripe's billing page. The link works for a day. To change how many licenses you have, choose **Update subscription**, pick your current size again, then change the quantity.
 
 If you lose the group page link, email us and we'll send it to the license manager's email.
 

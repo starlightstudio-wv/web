@@ -24,7 +24,7 @@ Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonpro
 |---|---|---|---|
 | Lesson and game progress, and your work in our apps (maps, farm records, and projects) | Only in your browser, or in files you save | So you can pick up where you left off | Until you clear it or delete the files |
 | License codes and the random ID of each browser that uses one | Our license server (Google Firebase, with no analytics) | To unlock apps and count seats | While the license is active, and 12 months after it ends |
-| The email address of each license's owner, and of the license manager of a license group | Our license server (Google Firebase) | To send codes, confirm links, notices about the license, and billing links | While the license is active, and 12 months after it ends. After an owner email change, the old address is kept 30 days |
+| The email address of each license's owner, and of the license manager of a license group | Our license server (Google Firebase) | To send codes, confirm links, notices about the license, and billing links | While the license is active, and 12 months after it ends |
 | A scrambled form of the email address of anyone who has had a free trial | Our license server | So each address gets one trial | Kept, but it can't be turned back into the address |
 | Payment details, and the buyer's name, email, and billing address | Stripe, which sells our subscriptions through its Link service | To process payments and collect sales tax | Stripe keeps them under [its own privacy policy](https://stripe.com/privacy). We never see your card number. |
 | Karmakaze online games | Google Firebase | To run game rooms between players | Rooms are deleted automatically after a day without play |

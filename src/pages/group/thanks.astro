@@ -40,6 +40,21 @@ import Base from '../../layouts/Base.astro';
       if (help) {
         help.innerHTML = 'Questions? Visit <a href="/help/">Help</a>.';
       }
+    } else if (params.has("billing")) {
+      const eyebrow = document.getElementById("thanks-eyebrow");
+      const lead = document.getElementById("thanks-lead");
+      const body = document.getElementById("thanks-body");
+      const help = document.getElementById("thanks-help");
+      if (eyebrow) eyebrow.textContent = "Billing";
+      if (lead) {
+        lead.textContent = "You're back from billing. Changes can take a minute to show on your group page. Open it from the link in your group page email.";
+      }
+      if (body) {
+        body.textContent = "You can close this page whenever you're ready.";
+      }
+      if (help) {
+        help.innerHTML = 'Questions? Visit <a href="/help/">Help</a>.';
+      }
     }
   })();
 </script>

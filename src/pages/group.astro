@@ -25,7 +25,6 @@ import Base from '../layouts/Base.astro';
           <button type="button" id="manage-billing-btn" class="btn btn-outline" hidden>Manage billing</button>
           <button type="button" id="renew-year-btn" class="btn btn-ink" hidden>Renew for a year</button>
         </div>
-        <p id="billing-hint" class="sl-muted" style="margin:10px 0 0;font-size:14px;" hidden>To change how many licenses you have, choose Update subscription, pick your current size again, then change the quantity. When you&#39;re done, use the &larr; Starlight Studio link at the top of Stripe&#39;s page to come back here.</p>
         <div id="new-claim-box" class="sl-claim-box" hidden>
           <p style="margin:0 0 6px;"><strong>New claim link (shown only once):</strong></p>
           <code id="new-claim-url" class="sl-claim-url"></code>
@@ -89,16 +88,9 @@ import Base from '../layouts/Base.astro';
   );
   (function () {
     const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
-    const SESSION_KEY = "sl_group_return_token";
     let groupToken = window.location.hash ? window.location.hash.slice(1).trim() : "";
     if (window.location.hash && window.history && window.history.replaceState) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-    if (!groupToken) {
-      try {
-        groupToken = sessionStorage.getItem(SESSION_KEY) || "";
-        if (groupToken) sessionStorage.removeItem(SESSION_KEY);
-      } catch (_) {}
     }
 
     const msg = document.getElementById("group-msg");
@@ -108,7 +100,6 @@ import Base from '../layouts/Base.astro';
     const list = document.getElementById("licenses-list");
     const replaceBtn = document.getElementById("replace-claim-btn");
     const billingBtn = document.getElementById("manage-billing-btn");
-    const billingHint = document.getElementById("billing-hint");
     const renewBtn = document.getElementById("renew-year-btn");
     const newClaimBox = document.getElementById("new-claim-box");
     const newClaimUrl = document.getElementById("new-claim-url");
@@ -151,7 +142,6 @@ import Base from '../layouts/Base.astro';
           '<div class="sl-stat"><strong>' + (g.hasClaimLink ? "Active" : "None") + "</strong>Claim link</div>";
 
         billingBtn.hidden = g.billing !== "subscription";
-        if (billingHint) billingHint.hidden = g.billing !== "subscription";
         const renewWindowOpen = g.billing === "once" && g.endsAt && (g.endsAt - Date.now() <= THIRTY_DAYS_MS);
         renewBtn.hidden = !renewWindowOpen;
 
@@ -224,7 +214,7 @@ import Base from '../layouts/Base.astro';
 
     billingBtn.addEventListener("click", async function () {
       billingBtn.disabled = true;
-      msg.textContent = "Opening billing portal…";
+      msg.textContent = "Sending billing link…";
       msg.className = "sl-msg";
       try {
         const res = await fetch(apiBase + "/group/billing", {
@@ -233,12 +223,13 @@ import Base from '../layouts/Base.astro';
           body: JSON.stringify({ groupToken: groupToken }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Could not open billing portal.");
-        try { sessionStorage.setItem(SESSION_KEY, groupToken); } catch (_) {}
-        window.location.href = data.url;
+        if (!res.ok) throw new Error(data.error || "Could not send billing link.");
+        msg.textContent = data.message || "We emailed a billing link to the license manager's email.";
+        msg.className = "sl-msg ok";
       } catch (err) {
-        msg.textContent = err.message || "Could not open billing portal.";
+        msg.textContent = err.message || "Could not send billing link.";
         msg.className = "sl-msg err";
+      } finally {
         billingBtn.disabled = false;
       }
     });

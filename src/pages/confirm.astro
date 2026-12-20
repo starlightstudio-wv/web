@@ -78,6 +78,10 @@ import Base from '../layouts/Base.astro';
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Could not complete this request.");
+        if (data.purpose === "billing" && data.url) {
+          window.location.href = data.url;
+          return;
+        }
         msgEl.textContent = data.message || "Done.";
         msgEl.className = "sl-msg ok";
       } catch (err) {
@@ -119,11 +123,11 @@ import Base from '../layouts/Base.astro';
           addButton("Start trial", "btn-ink", "");
         } else if (data.purpose === "email-change") {
           titleEl.textContent = "Confirm Your New Email";
-          introEl.textContent = "Press the button below to confirm this new owner email" + tail + ". The current owner email will then have 7 days to approve, cancel, or replace codes.";
+          introEl.textContent = "Press the button below to confirm this new owner email" + tail + ". The current owner email must approve this change within 7 days. Nothing changes unless they do.";
           addButton("Confirm new email", "btn-ink", "");
         } else if (data.purpose === "email-change-review") {
           titleEl.textContent = "Review Owner Email Change";
-          introEl.textContent = "An owner email change was requested for your license" + tail + ". Choose what to do:";
+          introEl.textContent = "An owner email change was requested for your license" + tail + ". Nothing changes unless you approve it. Choose what to do:";
           addButton("Approve now", "btn-ink", "approve");
           addButton("Cancel", "btn-outline", "cancel");
           addButton("Replace codes", "btn-outline", "replace");
@@ -131,6 +135,10 @@ import Base from '../layouts/Base.astro';
           titleEl.textContent = "Replace Codes";
           introEl.textContent = "Press the button below to replace the codes for your license" + tail + ". Your old Educator Code and Student Code will stop working, and the new ones will be emailed to the owner email.";
           addButton("Replace codes", "btn-ink", "");
+        } else if (data.purpose === "billing") {
+          titleEl.textContent = "Open Billing";
+          introEl.textContent = "To change how many licenses you have, choose Update subscription, pick your current size again, then change the quantity.";
+          addButton("Open billing", "btn-ink", "");
         } else {
           introEl.textContent = "This link is not supported.";
         }
