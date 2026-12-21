@@ -1,5 +1,5 @@
-// Lemonade & Zombies offline worker. Built 2026-12-18 18:27, version a67e541eb9 (a new version replaces the old copy).
-const VERSION = 'a67e541eb9';
+// Lemonade & Zombies offline worker. Built 2026-12-21 11:07, version 0772d7848c (a new version replaces the old copy).
+const VERSION = '0772d7848c';
 const CACHE = 'lemon-zombies-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const FONTS_CSS = 'https://starlightstudio.cc/fonts/fonts.css';

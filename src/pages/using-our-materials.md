@@ -6,7 +6,7 @@ summary: Our lessons and games are free to use, and teachers may use and print t
 
 Starlight Studio's lessons and games are free for everyone to use on our website. Teachers, students, families, and libraries are all welcome.
 
-Unless a lesson or game says otherwise, it's © Starlight Studio, **all rights reserved**, with one permission: **teachers may use and print our lessons and games with their own students.**
+Our lessons, games, and apps are © Jeff Groff, who created them, and licensed exclusively to Starlight Studio. Unless one says otherwise, each is **all rights reserved**, with one permission: **teachers may use and print our lessons and games with their own students.**
 
 ## You're welcome to
 
@@ -23,7 +23,7 @@ Unless a lesson or game says otherwise, it's © Starlight Studio, **all rights r
 
 ## Other uses
 
-Want to use something in a way that isn't covered here? Write to support@starlightstudio.cc. We're glad to talk.
+Want to use something in a way that isn't covered here? Write to support@starlightstudio.cc. Starlight Studio can give permission in writing, and we're glad to talk.
 
 ## Things made by others
 
@@ -31,4 +31,4 @@ Some lessons include material from other people, such as photographs, which keep
 
 ## Who we are
 
-Starlight Studio is a registered d/b/a of the Groff Family Foundation, a 501(c)(3) nonprofit. Our lessons and games are created by Jeff Groff unless another creator is named.
+Starlight Studio is a registered d/b/a of the Groff Family Foundation, a 501(c)(3) nonprofit. Our lessons, games, and apps are created by Jeff Groff, who holds their copyright and licenses them exclusively to Starlight Studio.

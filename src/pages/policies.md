@@ -4,7 +4,7 @@ title: Privacy and terms
 summary: What we collect (very little), and the terms for using our lessons, games, and apps.
 ---
 
-*Last updated: December 16, 2026*
+*Last updated: December 21, 2026*
 
 Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit in the Eastern Panhandle of West Virginia. In this page, "we" means Starlight Studio. Questions about anything here go to **[support@starlightstudio.cc](mailto:support@starlightstudio.cc)**.
 
@@ -60,10 +60,11 @@ By using our website, lessons, games, or apps, you agree to these terms.
 
 ### What you may do with our work
 
-- **Lessons and games** are © Starlight Studio, all rights reserved, unless they say otherwise. Teachers may use and print them with their own students. [Using our materials](/using-our-materials/) explains what that allows.
+- **Lessons and games** are © Jeff Groff, licensed exclusively to Starlight Studio, all rights reserved, unless they say otherwise. Teachers may use and print them with their own students. [Using our materials](/using-our-materials/) explains what that allows.
 - **Items inside a lesson or game**, such as photos, maps, and diagrams, may have their own licenses. Each one's license is shown with it, and that license applies to that item.
 - **Class resources** made by Jeff Groff are © Jeff Groff, all rights reserved, unless they say otherwise. Teachers may use and print them with their own students.
-- **Apps** (Starlight GIS, Starlight FMS, and future apps) are © Starlight Studio, all rights reserved. Anyone may use the Preview tier for free. The Unlocked tier is licensed to subscribers under these terms. You may not copy, sell, or redistribute the apps.
+- **Apps** (Starlight GIS, Starlight FMS, and future apps) are © Jeff Groff, licensed exclusively to Starlight Studio, all rights reserved. Anyone may use the Preview tier for free. The Unlocked tier is licensed to subscribers under these terms. You may not copy, sell, or redistribute the apps.
+- **The website itself** (its pages, news, and design) is © Starlight Studio.
 - **Our names and logos** aren't part of these licenses. You may say a lesson or game came from Starlight Studio, but please don't use our names or logos on your own work or in a way that suggests we made or endorse it.
 
 ### Unlocked licenses

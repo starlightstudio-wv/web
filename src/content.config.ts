@@ -62,7 +62,7 @@ const resources = defineCollection({
     buttonLabel: z.string().optional(),
     // Who made it, and how others may use it (see the Using our materials page)
     creator: z.string().optional(),
-    license: z.enum(['CC BY-NC-SA 4.0', 'All rights reserved']).default('All rights reserved'),
+    license: z.enum(['All rights reserved']).default('All rights reserved'),
     // Optional second button, e.g. "Get the app"
     secondUrl: z.string().optional(),
     secondLabel: z.string().optional(),
@@ -107,7 +107,7 @@ const courses = defineCollection({
     image: z.string().optional(),
     imageCredit: z.string().optional(),
     creator: z.string().optional(),
-    license: z.enum(['CC BY-NC-SA 4.0', 'All rights reserved']).default('All rights reserved'),
+    license: z.enum(['All rights reserved']).default('All rights reserved'),
     order: z.number().default(10),
     lessons: z.array(z.object({ title: z.string(), summary: z.string().optional(), url: z.string() })).default([]),
     draft: z.boolean().default(false),

@@ -189,7 +189,7 @@ content:
         default: All rights reserved
         description: All rights reserved, with teachers allowed to use and print it with their own students. See the Using our materials page.
         options:
-          values: [CC BY-NC-SA 4.0, All rights reserved]
+          values: [All rights reserved]
       - name: secondUrl
         label: Second button link
         type: string
@@ -261,7 +261,7 @@ content:
         type: select
         default: All rights reserved
         options:
-          values: [CC BY-NC-SA 4.0, All rights reserved]
+          values: [All rights reserved]
       - name: order
         type: number
         default: 10
