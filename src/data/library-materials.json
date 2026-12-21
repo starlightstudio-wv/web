@@ -1,0 +1,16 @@
+{
+  "momentumLesson": [
+    {
+      "id": "momentum-teacher-guide",
+      "title": "Teacher Guide",
+      "kind": "pdf",
+      "file": "/library/momentumLesson/momentum-teacher-guide.pdf.enc.json"
+    },
+    {
+      "id": "momentum-class-deck",
+      "title": "Momentum Class Deck",
+      "kind": "deck",
+      "file": "/library/momentumLesson/momentum-class-deck.sldeck.enc.json"
+    }
+  ]
+}

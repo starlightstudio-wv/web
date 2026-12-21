@@ -1,0 +1,312 @@
+/**
+ * Starlight Educator — Unencrypted Shell (educator-shell.js)
+ *
+ * Boots Preview mode immediately. When unlocked with an Educator Code,
+ * decrypts and boots educator-unlocked.enc.json (key ID edu-1).
+ * © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio.
+ */
+(function () {
+  "use strict";
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  }
+
+  var unlockedBooted = false;
+
+  function setupTabs() {
+    var tabs = document.querySelectorAll(".nav-tab");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var target = tab.dataset.tab;
+        tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+        document.querySelectorAll(".tab-panel").forEach(function (panel) {
+          panel.classList.toggle("hidden", panel.id !== "tab-" + target);
+        });
+      });
+    });
+  }
+
+  function setupFileMenu() {
+    var btn = document.getElementById("btn-file-menu");
+    var dd = document.getElementById("file-menu-dropdown");
+    if (!btn || !dd) return;
+
+    var close = function () {
+      dd.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    };
+
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = dd.hidden;
+      dd.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    dd.addEventListener("click", function () { close(); });
+    document.addEventListener("click", function (e) {
+      if (!dd.hidden && !dd.contains(e.target) && e.target !== btn) close();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") close();
+    });
+  }
+
+  function setupUnlockModal() {
+    var modal = document.getElementById("unlock-modal");
+    var input = document.getElementById("unlock-code-input");
+    var errEl = document.getElementById("unlock-error");
+    var submitBtn = document.getElementById("btn-submit-unlock");
+
+    var openModal = function () {
+      errEl.textContent = "";
+      input.value = "";
+      modal.classList.add("open");
+      setTimeout(function () { input.focus(); }, 50);
+    };
+    var closeModal = function () { modal.classList.remove("open"); };
+
+    document.getElementById("btn-open-unlock-modal")?.addEventListener("click", openModal);
+    document.getElementById("btn-cancel-unlock")?.addEventListener("click", closeModal);
+    modal?.addEventListener("click", function (e) {
+      if (e.target === modal) closeModal();
+    });
+
+    async function doUnlock(opts) {
+      var code = input.value.trim();
+      if (!code) {
+        errEl.textContent = "Please enter your Educator Code.";
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Checking…";
+      errEl.textContent = "";
+      try {
+        await window.StarlightLicense.activate(code, opts);
+        var st = window.StarlightLicense.getStatus ? window.StarlightLicense.getStatus() : {};
+        if (st.role === "student") {
+          errEl.textContent = "Starlight Educator requires an Educator Code. Student codes cannot unlock this app.";
+          if (window.StarlightLicense.release) {
+            try { await window.StarlightLicense.release(); } catch (_) {}
+          }
+          return;
+        }
+        closeModal();
+      } catch (e) {
+        errEl.textContent = e.message || "Could not verify Educator Code.";
+        if (e && e.code === "DEVICE_LIMIT_REACHED" && e.canMove) {
+          var move = document.createElement("button");
+          move.type = "button";
+          move.className = "btn-sm";
+          move.textContent = "Move to this browser";
+          move.style.cssText = "display:inline-block;margin-top:6px;";
+          move.addEventListener("click", function () { doUnlock({ move: true }); });
+          errEl.appendChild(document.createElement("br"));
+          errEl.appendChild(move);
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock";
+      }
+    }
+
+    submitBtn?.addEventListener("click", function () { doUnlock(); });
+    input?.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") doUnlock();
+    });
+
+    return { openModal: openModal };
+  }
+
+  function renderInfoModal(openUnlockModal) {
+    var box = document.getElementById("info-license-section");
+    if (!box) return;
+    var unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    var info = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
+    var cfg = window.STARLIGHT_LICENSE_CONFIG || {};
+    var subscribeUrl = cfg.subscribeUrl || "/support/#subscribe";
+    var fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
+    var shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
+    var deviceHtml = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This browser: <code>dev_…' + shortDeviceId + '</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>';
+
+    var supportLink = document.getElementById("link-support-page");
+    if (supportLink && cfg.supportUrl) supportLink.href = cfg.supportUrl;
+
+    var wireCopyDeviceBtn = function () {
+      document.getElementById("btn-copy-device-id")?.addEventListener("click", async function (e) {
+        var btn = e.currentTarget;
+        if (!fullDeviceId) return;
+        try {
+          await navigator.clipboard.writeText(fullDeviceId);
+          btn.textContent = "Copied!";
+          setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+        } catch (_) {
+          prompt("Browser ID:", fullDeviceId);
+        }
+      });
+    };
+
+    if (unlocked) {
+      var daysLeft = info.expiresAt ? Math.max(0, Math.ceil((info.expiresAt - Date.now()) / 86400000)) : "?";
+      var expDate = info.expiresAt ? new Date(info.expiresAt).toLocaleDateString() : "";
+      var isEducator = info.role === "educator";
+      var classLink = isEducator && window.StarlightLicense?.getClassLink ? window.StarlightLicense.getClassLink() : null;
+      var classLinkHtml = isEducator
+        ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">' +
+          '<div style="font-weight:600;margin-bottom:4px;">Class link</div>' +
+          (classLink
+            ? '<div id="info-class-link-text" style="font-family:var(--mono);font-size:12px;word-break:break-all;margin-bottom:6px;">' + classLink + '</div>' +
+              '<button type="button" id="btn-info-copy-class-link" class="btn-sm">Copy class link</button>'
+            : '<div style="font-size:12px;opacity:0.85;">Go online to get your class link.</div>') +
+          "</div>"
+        : "";
+      box.innerHTML =
+        '<div class="info-status-badge unlocked">✓ Unlocked</div>' +
+        '<div class="info-license-meta">' +
+        '<div>Code: <code>' + (info.code || "Active") + "</code></div>" +
+        classLinkHtml +
+        '<div>Offline grace remaining: <strong>~' + daysLeft + " days</strong>" + (expDate ? " (until " + expDate + ")" : "") + "</div>" +
+        deviceHtml +
+        "</div>" +
+        '<div class="info-license-actions">' +
+        '<button type="button" id="btn-info-refresh" class="btn-sm">Refresh License</button>' +
+        '<button type="button" id="btn-info-switch" class="btn-sm">Switch Code</button>' +
+        '<button type="button" id="btn-info-lock" class="btn-sm danger">Lock / Deactivate</button>' +
+        "</div>" +
+        '<div id="info-license-msg" class="muted hidden" style="margin-top:8px;"></div>';
+      wireCopyDeviceBtn();
+
+      document.getElementById("btn-info-copy-class-link")?.addEventListener("click", async function (e) {
+        var btn = e.currentTarget;
+        var link = window.StarlightLicense?.getClassLink?.();
+        if (!link) return;
+        try {
+          await navigator.clipboard.writeText(link);
+          btn.textContent = "Copied!";
+        } catch (_) {
+          btn.textContent = "Press and hold to copy";
+        }
+        setTimeout(function () { btn.textContent = "Copy class link"; }, 1600);
+      });
+
+      document.getElementById("btn-info-refresh")?.addEventListener("click", async function (e) {
+        var btn = e.currentTarget;
+        if (!info.code) return;
+        btn.disabled = true;
+        btn.textContent = "Refreshing…";
+        try {
+          await window.StarlightLicense.activate(info.code);
+          renderInfoModal(openUnlockModal);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Refresh License";
+          var msg = document.getElementById("info-license-msg");
+          if (msg) {
+            msg.textContent = err.message || "Could not refresh license online.";
+            msg.classList.remove("hidden");
+          }
+        }
+      });
+
+      document.getElementById("btn-info-switch")?.addEventListener("click", function () {
+        document.getElementById("info-modal")?.classList.remove("open");
+        openUnlockModal();
+      });
+
+      document.getElementById("btn-info-lock")?.addEventListener("click", async function () {
+        if (!confirm("Lock Starlight Educator and free this browser's license slot?")) return;
+        try {
+          if (window.StarlightLicense?.release) await window.StarlightLicense.release();
+        } catch (_) {}
+        window.location.reload();
+      });
+    } else {
+      box.innerHTML =
+        '<div class="info-status-badge locked">🔒 Preview Mode</div>' +
+        '<div class="info-license-meta">You are viewing the sample class tour. Enter an Educator Code to create your own classes, import student work, and manage assignments.' + deviceHtml + "</div>" +
+        '<div class="info-license-actions">' +
+        '<button type="button" id="btn-info-unlock" class="btn-sm primary">Enter Educator Code</button>' +
+        '<a href="' + subscribeUrl + '" class="btn-sm">Get a License ↗</a>' +
+        "</div>";
+      wireCopyDeviceBtn();
+      document.getElementById("btn-info-unlock")?.addEventListener("click", function () {
+        document.getElementById("info-modal")?.classList.remove("open");
+        openUnlockModal();
+      });
+    }
+  }
+
+  function setupInfoModal(openUnlockModal) {
+    var modal = document.getElementById("info-modal");
+    var open = function () {
+      renderInfoModal(openUnlockModal);
+      modal?.classList.add("open");
+    };
+    var close = function () { modal?.classList.remove("open"); };
+    document.getElementById("btn-app-info")?.addEventListener("click", open);
+    document.getElementById("btn-close-info-modal")?.addEventListener("click", close);
+    document.getElementById("btn-done-info-modal")?.addEventListener("click", close);
+    modal?.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  }
+
+  async function bootIfUnlocked() {
+    var unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
+    var info = window.StarlightLicense && window.StarlightLicense.getStatus ? window.StarlightLicense.getStatus() : {};
+    var banner = document.getElementById("preview-banner");
+
+    if (!unlocked || info.role === "student") {
+      document.body.classList.add("is-locked");
+      banner?.classList.remove("hidden");
+      document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = true; });
+      if (window.StarlightEducatorPreview?.onLockStateChange) {
+        window.StarlightEducatorPreview.onLockStateChange(false);
+      }
+      return;
+    }
+
+    document.body.classList.remove("is-locked");
+    banner?.classList.add("hidden");
+    document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = false; });
+    if (window.StarlightEducatorPreview?.onLockStateChange) {
+      window.StarlightEducatorPreview.onLockStateChange(true);
+    }
+
+    if (unlockedBooted) return;
+    unlockedBooted = true;
+
+    try {
+      document.getElementById("status-msg").textContent = "Decrypting Starlight Educator…";
+      await window.StarlightLicense.loadEncryptedBundle("./educator-unlocked.enc.json");
+      if (window.StarlightEducatorUnlocked && typeof window.StarlightEducatorUnlocked.init === "function") {
+        window.StarlightEducatorUnlocked.init();
+      } else {
+        throw new Error("StarlightEducatorUnlocked entry point missing");
+      }
+    } catch (err) {
+      unlockedBooted = false;
+      console.error("Failed to boot unlocked Starlight Educator:", err);
+      document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    setupTabs();
+    setupFileMenu();
+    var unlockApi = setupUnlockModal();
+    setupInfoModal(unlockApi.openModal);
+
+    if (window.StarlightEducatorPreview?.init) {
+      window.StarlightEducatorPreview.init();
+    }
+
+    if (window.StarlightLicense) {
+      window.StarlightLicense.onStatusChange(function () {
+        bootIfUnlocked();
+        if (document.getElementById("info-modal")?.classList.contains("open")) {
+          renderInfoModal(unlockApi.openModal);
+        }
+      });
+      bootIfUnlocked();
+    }
+  });
+})();

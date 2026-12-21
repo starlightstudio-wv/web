@@ -1,0 +1,4 @@
+Starlight Studio Internal QR Encoder (vendor/qr-encoder.js)
+Source: dev/learn/lesson-kit/starter-template.html (Starlight Studio)
+Copyright © 2026 Starlight Studio, a 501(c)(3) nonprofit. All rights reserved.
+Reused internally across Starlight Studio apps with zero third-party dependencies.

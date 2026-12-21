@@ -27,8 +27,9 @@ Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonpro
 | The email address of each license's owner, and of the license manager of a license group | Our license server (Google Firebase) | To send codes, confirm links, notices about the license, and billing links | While the license is active, and 12 months after it ends |
 | A scrambled form of the email address of anyone who has had a free trial | Our license server | So each address gets one trial | Kept, but it can't be turned back into the address |
 | Payment details, and the buyer's name, email, and billing address | Stripe, which sells our subscriptions through its Link service | To process payments and collect sales tax | Stripe keeps them under [its own privacy policy](https://stripe.com/privacy). We never see your card number. |
+| Starlight Live class sessions: the screens a teacher sends, and students' answers and hand-ins | Our class relay server (Google Firebase), locked with keys that only the teacher's and students' browsers hold, so we can't read them | To pass them between a teacher and their class | Each answer or hand-in is deleted as soon as the teacher's Educator app saves it. A session ends at most 12 hours after it starts, and what's left of it is deleted within a day after that |
 | Karmakaze online games | Google Firebase | To run game rooms between players | Rooms are deleted automatically after a day without play |
-| A scrambled form of your internet (IP) address, and of email addresses that ask for our emails | Our license server | To block people who try to guess codes, send too many emails, or hold too many licenses in unfinished checkouts | Usually no more than a day; up to 3 days for a checkout left unfinished |
+| A scrambled form of your internet (IP) address, and of email addresses that ask for our emails | Our license server and class relay server | To block people who try to guess codes, send too many emails, or hold too many licenses in unfinished checkouts | Usually no more than a day; up to 3 days for a checkout left unfinished |
 | Emails we send you (codes, confirm links, notices, and billing links) | Sent through Resend, our email delivery service; a copy is kept on our license server | To deliver them | Our copy is deleted after 30 days |
 | Emails you send us | Our email provider (Microsoft 365) | To answer you | As long as needed to help you |
 
@@ -41,14 +42,14 @@ A browser ID is a random string of letters and numbers made the first time an ap
 Like any website, our pages load some things from other services. Each of these sees your internet address and basic browser information when it's used, under its own privacy policy:
 
 - **GitHub Pages**, which hosts this website;
-- **Google Firebase**, for licenses and Karmakaze online games. We've turned off Google's request logs for our license server, so Google doesn't keep a record of your address there for us;
+- **Google Firebase**, for licenses, Starlight Live class sessions, and Karmakaze online games. We've turned off Google's request logs for our license server, so Google doesn't keep a record of your address there for us;
 - **Stripe**, when you buy or manage a subscription;
 - **map providers** in Starlight GIS (the U.S. Geological Survey, OpenFreeMap, and Esri or CARTO only if you add your own key); and
 - **the National Weather Service**, for weather in Starlight FMS.
 
 ### Children
 
-Our lessons and games are made for students of all ages. They collect no personal information from children. Licenses are for adults, such as parents, teachers, and schools, and only the email addresses of license owners and license managers are kept.
+Our lessons and games are made for students of all ages. They collect no personal information from children. In Starlight Live, a student's answers, and any name they type on a hand-in, go only to their own teacher, locked so that only the teacher's Educator app can read them. Licenses are for adults, such as parents, teachers, and schools, and only the email addresses of license owners and license managers are kept.
 
 ### Your choices
 

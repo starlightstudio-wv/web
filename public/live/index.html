@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlight Live</title>
+  <!-- Starlight Live, a Starlight Studio app by Jeff Groff. https://starlightstudio.cc © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio. -->
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Starlight Live" />
+  <link rel="stylesheet" href="https://starlightstudio.cc/fonts/fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="live-shell">
+    <header class="live-header">
+      <div class="brand">
+        <div class="brand-badge">
+          <img src="./icons/star.png" alt="" width="24" height="24" />
+        </div>
+        <span><strong class="brand-starlight">starlight</strong> <span class="brand-app">Live</span></span>
+      </div>
+      <button id="btn-live-leave" class="big-btn ghost hidden" type="button" style="min-height:44px;padding:6px 14px;font-size:15px;">Leave</button>
+    </header>
+
+    <main id="live-root" class="live-main"></main>
+
+    <footer class="live-footer">
+      © 2026 Jeff Groff · Licensed exclusively to Starlight Studio · starlightstudio.cc. All rights reserved.
+    </footer>
+  </div>
+
+  <script>
+    window.STARLIGHT_LICENSE_CONFIG = {
+      apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? "http://localhost:8787"
+        : "https://api.starlightstudio.cc",
+      unlockUrl: "/unlock/",
+      subscribeUrl: "/support/#subscribe",
+      supportUrl: "/help/"
+    };
+    window.STARLIGHT_EDU_CONFIG = {
+      eduApiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? "http://localhost:8788"
+        : "https://edu.starlightstudio.cc"
+    };
+  </script>
+  <script src="/shared/license-client.js"></script>
+  <script src="/shared/edu-protocol.js"></script>
+  <script src="/shared/edu-math.js"></script>
+  <script src="/shared/edu-screens.js"></script>
+  <script src="/shared/qr-scan.js"></script>
+  <script src="./live.js"></script>
+</body>
+</html>

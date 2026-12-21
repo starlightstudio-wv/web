@@ -19,6 +19,7 @@
  *   StarlightLicense.requestPersistentStorage()
  *   StarlightLicense.openUnlockModal()
  *   StarlightLicense.loadEncryptedBundle(url)
+ *   StarlightLicense.getFreshPass()
  *   StarlightLicense.checkNow()
  *   StarlightLicense.init()
  */
@@ -246,7 +247,7 @@
   // ---------------------------------------------------------------------------
   // Web Crypto AES-256-GCM Decryption
   // ---------------------------------------------------------------------------
-  async function decryptPayload(encObj, contentKeyHex) {
+  async function decryptPayloadBytes(encObj, contentKeyHex) {
     if (!encObj || !encObj.iv || !encObj.data) {
       throw new Error("Invalid encrypted payload");
     }
@@ -265,7 +266,12 @@
       cryptoKey,
       combined
     );
-    return new TextDecoder().decode(plainBuf);
+    return new Uint8Array(plainBuf);
+  }
+
+  async function decryptPayload(encObj, contentKeyHex) {
+    const plainBytes = await decryptPayloadBytes(encObj, contentKeyHex);
+    return new TextDecoder().decode(plainBytes);
   }
 
   // ---------------------------------------------------------------------------
@@ -556,6 +562,25 @@
     };
     notifyListeners();
     return data;
+  }
+
+  async function getFreshPass() {
+    const code = getStorage(STORAGE_KEYS.CODE);
+    if (!code) {
+      const err = new Error("Enter your code first.");
+      err.code = "NOT_UNLOCKED";
+      throw err;
+    }
+    const data = await checkWithServer(code);
+    const payload = decodePassPayload(data.pass);
+    return {
+      pass: data.pass,
+      deviceId: getOrCreateDeviceId(),
+      studentCode:
+        payload && payload.role === "educator" && typeof data.studentCode === "string" && data.studentCode.trim()
+          ? data.studentCode.trim().toUpperCase()
+          : null,
+    };
   }
 
   async function autoCheck() {
@@ -854,6 +879,17 @@
     return true;
   }
 
+  async function loadEncryptedBytes(url) {
+    if (!isUnlocked()) {
+      throw new Error("A code is required to load this file.");
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Failed to fetch encrypted file.");
+    const encObj = await res.json();
+    const keyHex = await resolveKeyForPayload(encObj);
+    return decryptPayloadBytes(encObj, keyHex);
+  }
+
   async function init() {
     if (initialized) return;
     initialized = true;
@@ -926,6 +962,8 @@
     requestPersistentStorage,
     openUnlockModal,
     loadEncryptedBundle,
+    loadEncryptedBytes,
+    getFreshPass,
     checkNow: autoCheck,
     init,
   };
