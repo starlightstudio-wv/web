@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-live-v12";
+const CACHE_NAME = "starlight-live-v13";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

@@ -46,6 +46,7 @@
     sessionKey: null,
     keyVersion: 0,
     slot: 1,
+    anonSlots: {}, // one random recipe number per anonymous screen, so its answers can be checked but not traced
     joinId: null,
     joinToken: null,
     matchWords: [],
@@ -240,6 +241,7 @@
         matchWords: state.matchWords,
         keyVersion: state.keyVersion,
         slot: state.slot,
+        anonSlots: state.anonSlots,
         sessionKey: state.sessionKey ? P.bytesToBase64(await P.exportAesKeyRaw(state.sessionKey)) : null,
         view: state.view === "in" ? "in" : "waiting",
         // So a reload still shows what was already submitted.
@@ -271,6 +273,7 @@
       state.matchWords = Array.isArray(data.matchWords) ? data.matchWords : await P.computeMatchWords(state.devicePubBytes);
       state.keyVersion = Number(data.keyVersion || 0);
       state.slot = Number(data.slot || 1);
+      state.anonSlots = data.anonSlots || {};
       if (data.sessionKey) {
         state.sessionKey = await P.importAesKeyRaw(P.base64ToBytes(data.sessionKey));
       }
@@ -310,6 +313,7 @@
     state.sessionKey = null;
     state.keyVersion = 0;
     state.slot = 1;
+    state.anonSlots = {};
     state.joinId = null;
     state.joinToken = null;
     state.matchWords = [];
@@ -845,6 +849,14 @@
     }
   }
 
+  function anonSlotFor(screenId) {
+    if (!state.anonSlots[screenId]) {
+      state.anonSlots[screenId] = crypto.getRandomValues(new Uint32Array(1))[0] + 1;
+      saveSessionState(); // A reload keeps the same numbers.
+    }
+    return state.anonSlots[screenId];
+  }
+
   async function submitAnswer(screenId, screenEntry, askId, answer, meta) {
     var anon = Boolean(screenEntry[2] & 2);
     var k = localAskKey(screenId, askId);
@@ -857,6 +869,11 @@
       sub: P.bytesToBase64Url(subBytes),
       answer: answer,
     };
+    // Different numbers on an anonymous screen: send the recipe number, so Educator can work out the same ones.
+    var ansSpec = (meta && meta.block && meta.block.answer) || {};
+    if (anon && Array.isArray(ansSpec.vars) && ansSpec.vars.length && !ansSpec.sameNumbers) {
+      header.slot = anonSlotFor(screenId);
+    }
     var rawTrailer = null;
     if (meta && meta.attach && meta.attach.bytes) {
       rawTrailer = meta.attach.bytes;
@@ -1441,7 +1458,7 @@
     });
 
     await S.render(host, screen, {
-      slot: screen.anonymous ? 1 : state.slot,
+      slot: screen.anonymous ? anonSlotFor(entry[0]) : state.slot,
       screenKey: P.base64UrlToBytes(entry[1]),
       parts: state.screenPartsCache[entry[0]] || [],
       origin: window.location.origin,

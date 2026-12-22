@@ -366,6 +366,7 @@
           studentAns.units = Array.isArray(ans.units) ? ans.units.map(String) : [];
           studentAns.angles = ans.angles === "rad" ? "rad" : "deg";
           studentAns.newValuesEachTry = Boolean(ans.newValuesEachTry);
+          studentAns.sameNumbers = Boolean(ans.sameNumbers);
           if (keepKey) {
             studentAns.formula = String(ans.formula || "");
             studentAns.tolerance = ans.tolerance
@@ -454,7 +455,8 @@
     if (!spec || spec.kind !== "number" || !Array.isArray(spec.vars) || spec.vars.length === 0) {
       return {};
     }
-    const effectiveTry = spec.newValuesEachTry ? Math.max(1, Number(tryNo) || 1) : 1;
+    if (spec.sameNumbers) { slot = 1; tryNo = 1; } // The teacher chose the same numbers for everyone.
+    const effectiveTry = spec.newValuesEachTry && !spec.sameNumbers ? Math.max(1, Number(tryNo) || 1) : 1;
     if (!screenKeyRaw) {
       const fallback = {};
       for (const v of spec.vars) fallback[v.name] = Number(v.min);
