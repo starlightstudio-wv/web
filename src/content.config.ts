@@ -56,6 +56,8 @@ const resources = defineCollection({
     title: z.string(),
     type: z.enum(['Lesson', 'Game', 'Tool', 'Course']),
     subject: z.string(),
+    // Lessons only: the Library folder in Starlight Educator, e.g. "Mechanics" or "Mechanics > Momentum".
+    topic: z.string().optional(),
     grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
     summary: z.string(),
     url: z.string(),
@@ -109,7 +111,7 @@ const courses = defineCollection({
     creator: z.string().optional(),
     license: z.enum(['All rights reserved']).default('All rights reserved'),
     order: z.number().default(10),
-    lessons: z.array(z.object({ title: z.string(), summary: z.string().optional(), url: z.string() })).default([]),
+    lessons: z.array(z.object({ title: z.string(), summary: z.string().optional(), url: z.string(), topic: z.string().optional() })).default([]),
     draft: z.boolean().default(false),
   }),
 });

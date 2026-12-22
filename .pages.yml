@@ -163,6 +163,10 @@ content:
         type: string
         required: true
         description: 'For example: Physics, STEAM, or Strategy (for games). Use the same spelling each time so filters group them. Physics cards are blue, STEAM cards are orange, Strategy cards are purple, and Environmental Science cards are green; other subjects are gray.'
+      - name: topic
+        label: Topic (optional, lessons only)
+        type: string
+        description: "The lesson's folder in Starlight Educator's Library, under its subject. For example: Mechanics. For a folder inside a folder, use >, as in Mechanics > Momentum. Use the same spelling each time."
       - name: grades
         label: Grade level
         type: select
@@ -282,6 +286,10 @@ content:
             type: string
             required: true
             description: 'For example: /learn/gis/coordinates-lesson.html'
+          - name: topic
+            label: Topic (optional)
+            type: string
+            description: "Also lists the lesson in this folder in Starlight Educator's Library, outside the course. For example: Mechanics, or Mechanics > Momentum. Leave empty to list it only in its course. If the lesson has its own Resources card with a topic, that one is used."
       - name: draft
         type: boolean
         default: false

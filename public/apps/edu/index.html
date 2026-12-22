@@ -65,7 +65,7 @@
       </div>
 
       <div class="spacer"></div>
-      <button id="btn-topbar-library" class="tb-btn" type="button" title="Open Lesson Library" aria-pressed="false">Library</button>
+      <button id="btn-topbar-library" class="tb-btn" type="button" title="Open Lesson Library" aria-expanded="false" aria-controls="tab-library">Library</button>
       <button id="btn-topbar-projector" class="tb-btn unlocked-only" type="button" title="Open projector window" disabled>Projector</button>
       <button id="btn-app-info" class="tb-btn tb-icon-btn" type="button" title="App Info, License &amp; Support" aria-label="App Info, License &amp; Support">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -96,16 +96,18 @@
       <button class="nav-tab" data-tab="grades" type="button">Grades</button>
     </nav>
 
-    <!-- Workspace -->
-    <main class="workspace">
-      <section id="tab-start" class="tab-panel hidden"></section>
-      <section id="tab-roster" class="tab-panel"></section>
-      <section id="tab-decks" class="tab-panel hidden"></section>
-      <section id="tab-live" class="tab-panel hidden"></section>
-      <section id="tab-results" class="tab-panel hidden"></section>
-      <section id="tab-grades" class="tab-panel hidden"></section>
-      <section id="tab-library" class="tab-panel hidden"></section>
-    </main>
+    <!-- Workspace + Library Drawer -->
+    <div class="workspace-layout">
+      <main class="workspace">
+        <section id="tab-start" class="tab-panel hidden"></section>
+        <section id="tab-roster" class="tab-panel"></section>
+        <section id="tab-decks" class="tab-panel hidden"></section>
+        <section id="tab-live" class="tab-panel hidden"></section>
+        <section id="tab-results" class="tab-panel hidden"></section>
+        <section id="tab-grades" class="tab-panel hidden"></section>
+      </main>
+      <aside id="tab-library" class="library-drawer hidden" tabindex="-1" aria-label="Lesson Library"></aside>
+    </div>
 
     <!-- Footer Statusbar -->
     <footer class="statusbar">
@@ -217,6 +219,7 @@
   <script src="./vendor/qr-encoder.js"></script>
   <script src="./src/zip-reader.js"></script>
   <script src="./src/zip-writer.js"></script>
+  <script src="./library-panel.js"></script>
   <script src="./src/educator-preview.js"></script>
   <script src="./educator-shell.js"></script>
 </body>

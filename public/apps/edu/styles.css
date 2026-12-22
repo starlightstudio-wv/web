@@ -419,40 +419,6 @@ table.data-table tbody tr:hover { background: #f8fafc; }
 .qr-scanner-box video { width: 100%; max-width: 360px; border-radius: 6px; background: #000; }
 
 /* Library */
-.course-group { margin-bottom: 18px; }
-.course-group:last-child { margin-bottom: 0; }
-.course-title {
-  margin: 0 0 8px;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.lesson-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
-}
-.lesson-item {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: var(--surface);
-}
-.lesson-item a {
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 13px;
-  text-decoration: none;
-  flex: 1;
-}
-.lesson-item a:hover { text-decoration: underline; }
-
 /* Recent Classes */
 .recent-list { display: flex; flex-direction: column; gap: 8px; }
 .recent-item {
@@ -1436,3 +1402,293 @@ table.grades-grid td:last-child {
 }
 /* No class open: no dots around an empty term. */
 .class-sep:has(+ #disp-class-term:empty), #disp-class-term:empty + .class-sep { display: none; }
+
+/* Round 6C: Shared Library side panel / full-screen drawer */
+.workspace-layout {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+}
+.workspace-layout > .workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.library-drawer {
+  flex: 0 0 420px;
+  width: 420px;
+  max-width: 100%;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 10px;
+  /* Fits between the top bar and the status bar, so it never slides over either. */
+  max-height: calc(100vh - 88px);
+  position: sticky;
+  top: 52px;
+  overflow-y: auto;
+  z-index: 30;
+}
+@media (max-width: 1099px) {
+  .library-drawer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    flex: none;
+    max-height: 100vh;
+    border-left: none;
+    z-index: 80;
+    padding: 14px 14px 28px;
+  }
+}
+.library-drawer:focus { outline: none; }
+.library-drawer { padding-top: 0; }
+/* The title, search, and messages stay put while the list scrolls. */
+.lib-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 12px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.library-drawer > .lib-panel-head { padding-top: 12px; }
+.lib-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lib-panel-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.lib-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lib-courses-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.lib-feedback {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: #701a75;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lib-error-box {
+  border: 1px solid #fecaca;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lib-error-box p { margin: 0; font-weight: 600; }
+.lib-tree,
+.lib-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lib-folder {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.lib-grade {
+  border-color: var(--border-strong);
+}
+.lib-folder-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  font-weight: 600;
+  font-size: 13.5px;
+  user-select: none;
+  border-radius: var(--radius-sm);
+}
+.lib-folder-summary::-webkit-details-marker { display: none; }
+.lib-folder-summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 0 2px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+  transition: transform 0.12s;
+}
+.lib-folder[open] > .lib-folder-summary::before {
+  transform: rotate(45deg);
+}
+.lib-folder-summary:hover,
+.lib-folder-summary:focus-visible {
+  background: var(--surface-2);
+}
+.lib-grade-summary {
+  background: var(--surface-2);
+  font-weight: 700;
+}
+.lib-folder-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.lib-course-mark {
+  color: var(--accent);
+  font-size: 13px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.lib-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 1px 7px;
+  flex-shrink: 0;
+}
+.lib-grade-summary .lib-count {
+  background: var(--surface);
+}
+.lib-folder-body {
+  padding: 6px 8px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+}
+.lib-course-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.lib-course-link {
+  align-self: flex-start;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.lib-course-link:hover { text-decoration: underline; }
+.lib-lesson-row {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface);
+}
+.lib-lesson-row:focus { outline: 2px solid var(--accent); }
+.lib-lesson-row.lib-highlight {
+  outline: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.lib-lesson-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lib-lesson-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lib-lesson-path {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.lib-part-of {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.lib-jump-course {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.lib-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.lib-materials {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.lib-material-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.lib-material-name {
+  overflow-wrap: anywhere;
+}
+.lib-material-locked {
+  color: var(--text-muted);
+}
+.lib-material-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (pointer: coarse) {
+  .lib-folder-summary,
+  .lib-lesson-row .btn-sm,
+  .lib-close-btn,
+  .lib-courses-toggle {
+    min-height: 44px;
+  }
+  .lib-close-btn { min-width: 44px; }
+}

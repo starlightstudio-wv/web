@@ -113,49 +113,12 @@
     }
   };
 
-  var libraryData = null;
   var unlockedActive = false;
 
-  async function loadLibrary() {
-    if (libraryData) return libraryData;
-    try {
-      var res = await fetch("/library/index.json");
-      if (res.ok) {
-        libraryData = await res.json();
-        return libraryData;
-      }
-    } catch (_) {}
-    libraryData = { schemaVersion: 1, courses: [] };
-    return libraryData;
-  }
-
-  function renderLibraryInto(el) {
-    if (!el) return;
-    loadLibrary().then(function (data) {
-      var courses = (data && data.courses) || [];
-      if (!courses.length) {
-        el.innerHTML = '<div class="card"><div class="empty-state">No lessons found in /library/index.json.</div></div>';
-        return;
-      }
-      var html = '<div class="card"><div class="section-head"><div><h2>Starlight Lesson Library</h2><p class="muted" style="margin:2px 0 0;">Open any lesson in a new tab to preview or share with students.</p></div></div>';
-      courses.forEach(function (c) {
-        html += '<div class="course-group">';
-        html += '<h3 class="course-title">' + esc(c.title) + (c.grades ? ' <span class="pill pill-excused">' + esc(c.grades) + '</span>' : '') + '</h3>';
-        html += '<div class="lesson-list">';
-        (c.lessons || []).forEach(function (lesson) {
-          // Only lesson pages on our own site, under /learn/.
-          if (!lesson || typeof lesson.url !== "string" || !/^\/learn\/[A-Za-z0-9/_.-]+\.html$/.test(lesson.url) || lesson.url.indexOf("..") !== -1) return;
-          var hasMaterials = Array.isArray(lesson.materials) && lesson.materials.length > 0;
-          html += '<div class="lesson-item" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
-            '<a href="' + esc(lesson.url) + '" target="_blank" rel="noopener noreferrer">' + esc(lesson.title) + ' ↗</a>' +
-            (hasMaterials ? '<span class="muted" style="font-size:0.85em;">Teacher materials come with Educator Unlocked.</span>' : '') +
-            '</div>';
-        });
-        html += "</div></div>";
-      });
-      html += "</div>";
-      el.innerHTML = html;
-    });
+  function renderLibrary() {
+    var el = document.getElementById("tab-library");
+    if (!el || !root.StarlightLibraryPanel) return;
+    root.StarlightLibraryPanel.mount(el, { mode: "preview" });
   }
 
   function renderSampleTour() {
@@ -232,15 +195,11 @@
         '<div class="card"><div class="section-head"><div><h2>Live Sessions</h2><p class="muted" style="margin:2px 0 0;">Unlock Starlight EDU with an Educator Code to start a live session for your class.</p></div></div>' +
         '<div class="empty-state">Preview mode does not connect to Live. Enter an Educator Code to start a session, project a join code, and admit students.</div></div>';
     }
-
-    // Library panel (live in Preview and Unlocked)
-    renderLibraryInto(document.getElementById("tab-library"));
   }
 
   var api = {
     SAMPLE_CLASS: SAMPLE_CLASS,
-    loadLibrary: loadLibrary,
-    renderLibraryInto: renderLibraryInto,
+    renderLibrary: renderLibrary,
     init: function () {
       renderSampleTour();
     },

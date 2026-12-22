@@ -1,20 +1,21 @@
-// Builds /library/index.json, the lesson list Starlight Educator reads (Library tab and the
-// lesson picker). It comes from the same files as the site, so it never needs editing by hand:
-//  - each course in src/content/courses, with its lessons in order;
-//  - each Lesson card in src/content/resources that isn't already in a course, grouped by
-//    subject and grade band;
+// Builds /library/index.json, the list Starlight Educator's Library and lesson picker read. It
+// comes from the same files as the site, so it never needs editing by hand:
+//  - lessons: every lesson once, from the courses and the Lesson cards. A lesson's card decides
+//    its title, subject, grade level, and topic; without a card, its first course does.
+//  - courses: src/content/courses, each listing its lesson ids in order;
 //  - teacher materials from src/data/library-materials.json (written by the materials build
 //    script; the files themselves are encrypted under public/library/<lesson id>/).
+// A topic is typed as text, with ">" between levels ("Mechanics > Momentum").
 // A lesson's id is its save key without the version (momentumLesson.v1 → momentumLesson), read
 // from the published lesson file, because that is the id its receipts carry.
 // Plain TypeScript with no Astro imports, so it can be tested with Node on its own.
 
-export type CourseIn = { id: string; title: string; subject: string; grades: string; lessons: { title: string; url: string }[] };
-export type ResourceIn = { title: string; type: string; subject: string; grades: string; url: string };
+export type CourseIn = { id: string; title: string; subject: string; grades: string; lessons: { title: string; url: string; topic?: string }[] };
+export type ResourceIn = { title: string; type: string; subject: string; grades: string; url: string; topic?: string };
 export type MaterialIn = { id: string; title: string; kind: string; file: string };
 export type Material = MaterialIn & { bytes: number };
-export type Lesson = { id: string; title: string; url: string; materials?: Material[] };
-export type Course = { id: string; title: string; subject?: string; grades?: string; url: string; lessons: Lesson[] };
+export type Lesson = { id: string; title: string; url: string; subject: string; grades: string; topic?: string[]; materials?: Material[] };
+export type Course = { id: string; title: string; subject: string; grades: string; url: string; lessons: string[] };
 
 export type LibraryInput = {
   courses: CourseIn[];
@@ -30,18 +31,34 @@ const LESSON_URL = /^\/learn\/[A-Za-z0-9/_.-]+\.html$/;
 const MATERIAL_FILE = /^\/library\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+\.enc\.json$/;
 const SAVE_KEY = /SAVE_KEY = '([A-Za-z][A-Za-z0-9_]*)\.v\d+'/;
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const topicPath = (s?: string) => (s ?? '').split('>').map((t) => t.trim()).filter(Boolean);
 
 export function buildLibraryIndex(input: LibraryInput) {
   const { warn } = input;
 
-  function lesson(title: string, url: string): Lesson | null {
+  const lessons = new Map<string, Lesson>(); // by id
+  const byUrl = new Map<string, Lesson | null>(); // every address already looked at, skipped ones too
+
+  // Adds a lesson the first time its address is seen, and returns it (or null if it was skipped).
+  function add(title: string, url: string, subject: string, grades: string, topic?: string): Lesson | null {
+    if (!byUrl.has(url)) {
+      const l = read(title, url, subject, grades, topic);
+      byUrl.set(url, l);
+      if (l) lessons.set(l.id, l);
+    }
+    return byUrl.get(url)!;
+  }
+
+  function read(title: string, url: string, subject: string, grades: string, topic?: string): Lesson | null {
     if (!LESSON_URL.test(url) || url.includes('..')) { warn(`Library: skipped "${title}": ${url} isn't a /learn/ lesson page.`); return null; }
     const html = input.readLesson(url);
     if (html === null) { warn(`Library: skipped "${title}": public${url} isn't published.`); return null; }
     const m = SAVE_KEY.exec(html);
     if (!m) { warn(`Library: skipped "${title}": public${url} has no SAVE_KEY.`); return null; }
-    const out: Lesson = { id: m[1], title, url };
+    // Educator keys everything by lesson id, so a repeated id is a mistake in the files.
+    if (lessons.has(m[1])) { warn(`Library: skipped a second "${m[1]}" (${url}).`); return null; }
+    const out: Lesson = { id: m[1], title, url, subject, grades };
+    if (topicPath(topic).length) out.topic = topicPath(topic);
     const mats: Material[] = [];
     for (const mat of input.materials[out.id] ?? []) {
       const ok = mat && typeof mat.id === 'string' && typeof mat.title === 'string' && (mat.kind === 'pdf' || mat.kind === 'deck') &&
@@ -54,36 +71,19 @@ export function buildLibraryIndex(input: LibraryInput) {
     return out;
   }
 
+  // Cards first, so a lesson that also belongs to a course keeps its card's details.
+  const courseTopic = new Map<string, string>();
+  for (const c of input.courses) for (const l of c.lessons) if (l.topic && !courseTopic.has(l.url)) courseTopic.set(l.url, l.topic);
+  for (const r of input.resources) if (r.type === 'Lesson') add(r.title, r.url, r.subject, r.grades, r.topic || courseTopic.get(r.url));
+
   const courses: Course[] = [];
-  const inCourse = new Set<string>();
   for (const c of input.courses) {
-    const lessons = c.lessons.map((l) => lesson(l.title, l.url)).filter((l): l is Lesson => !!l);
-    c.lessons.forEach((l) => inCourse.add(l.url));
-    if (lessons.length) courses.push({ id: c.id, title: c.title, subject: c.subject, grades: c.grades, url: `/courses/${c.id}/`, lessons });
+    const ids = c.lessons.map((l) => add(l.title, l.url, c.subject, c.grades, courseTopic.get(l.url))?.id).filter((id): id is string => !!id);
+    if (ids.length) courses.push({ id: c.id, title: c.title, subject: c.subject, grades: c.grades, url: `/courses/${c.id}/`, lessons: [...new Set(ids)] });
   }
 
-  // Lessons outside a course, one group per subject and grade band, in a stable order.
-  const groups = new Map<string, Course>();
-  const loose = input.resources
-    .filter((r) => r.type === 'Lesson' && !inCourse.has(r.url))
-    .sort((a, b) => a.subject.localeCompare(b.subject) || a.grades.localeCompare(b.grades) || a.title.localeCompare(b.title));
-  for (const r of loose) {
-    const l = lesson(r.title, r.url);
-    if (!l) continue;
-    const key = `${r.subject}|${r.grades}`;
-    if (!groups.has(key)) groups.set(key, { id: slug(`${r.subject} ${r.grades}`), title: r.subject, subject: r.subject, grades: r.grades, url: '/resources/', lessons: [] });
-    groups.get(key)!.lessons.push(l);
-  }
-  courses.push(...groups.values());
-
-  // Educator keys everything by lesson id, so a repeated id is a mistake in the files.
-  const seen = new Set<string>();
-  for (const c of courses) {
-    c.lessons = c.lessons.filter((l) => {
-      if (seen.has(l.id)) { warn(`Library: skipped a second "${l.id}" (${l.url}).`); return false; }
-      seen.add(l.id); return true;
-    });
-  }
-
-  return { schemaVersion: 1, updated: input.today, courses: courses.filter((c) => c.lessons.length) };
+  // Course lessons first, in teaching order, then the rest by subject and title (the lesson picker's order).
+  const rest = [...lessons.values()].sort((a, b) => a.subject.localeCompare(b.subject) || a.title.localeCompare(b.title)).map((l) => l.id);
+  const order = [...new Set([...courses.flatMap((c) => c.lessons), ...rest])];
+  return { schemaVersion: 2, updated: input.today, courses, lessons: order.map((id) => lessons.get(id)!) };
 }

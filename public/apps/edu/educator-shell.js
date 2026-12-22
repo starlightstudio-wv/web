@@ -15,21 +15,52 @@
   var unlockedBooted = false;
 
   var currentTab = "roster";
-  var tabBeforeLibrary = "roster";
+  var libraryOpen = false;
+  // Below 1100 px the Library covers the page instead of sitting beside it.
+  function libraryCoversPage() {
+    return Boolean(window.matchMedia && window.matchMedia("(max-width: 1099px)").matches);
+  }
+  function renderLibraryIfOpen() {
+    if (!libraryOpen) return;
+    if (!document.body.classList.contains("is-locked") && window.StarlightEducatorUnlocked?.renderLibraryPanel) {
+      window.StarlightEducatorUnlocked.renderLibraryPanel();
+    } else {
+      window.StarlightEducatorPreview?.renderLibrary?.();
+    }
+  }
+  function setLibraryOpen(open, restoreFocus) {
+    libraryOpen = Boolean(open);
+    var panel = document.getElementById("tab-library");
+    var libBtn = document.getElementById("btn-topbar-library");
+    if (panel) panel.classList.toggle("hidden", !libraryOpen);
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle("library-open", libraryOpen);
+    }
+    if (libBtn) {
+      libBtn.classList.toggle("active", libraryOpen);
+      libBtn.setAttribute("aria-expanded", libraryOpen ? "true" : "false");
+    }
+    if (libraryOpen) {
+      renderLibraryIfOpen();
+      if (panel && libraryCoversPage() && typeof panel.focus === "function") panel.focus();
+    } else if (restoreFocus && libBtn && typeof libBtn.focus === "function") {
+      try { libBtn.focus(); } catch (_) {}
+    }
+  }
+
   function switchTab(target) {
+    if (target === "library") {
+      setLibraryOpen(true, false);
+      return;
+    }
+    if (libraryOpen && libraryCoversPage()) setLibraryOpen(false, false);
     var prev = currentTab;
-    if (target === "library" && prev !== "library") tabBeforeLibrary = prev;
     currentTab = target;
     var tabs = document.querySelectorAll(".nav-tab");
     tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.tab === target); });
     document.querySelectorAll(".tab-panel").forEach(function (panel) {
       panel.classList.toggle("hidden", panel.id !== "tab-" + target);
     });
-    var libBtn = document.getElementById("btn-topbar-library");
-    if (libBtn) {
-      libBtn.classList.toggle("active", target === "library");
-      libBtn.setAttribute("aria-pressed", target === "library" ? "true" : "false");
-    }
     // In Preview the tabs hold the sample class, even if the unlocked app was open before.
     if (prev !== target && !document.body.classList.contains("is-locked") && window.StarlightEducatorUnlocked?.onTabChange) {
       window.StarlightEducatorUnlocked.onTabChange(target, prev);
@@ -37,7 +68,15 @@
   }
 
   function openLibrary() {
-    switchTab("library");
+    setLibraryOpen(true, false);
+  }
+
+  function closeLibrary(restoreFocus) {
+    setLibraryOpen(false, restoreFocus);
+  }
+
+  function isLibraryOpen() {
+    return libraryOpen;
   }
 
   function setupTabs() {
@@ -48,11 +87,7 @@
       });
     });
     document.getElementById("btn-topbar-library")?.addEventListener("click", function () {
-      if (currentTab === "library") {
-        switchTab(tabBeforeLibrary);
-      } else {
-        openLibrary();
-      }
+      setLibraryOpen(!libraryOpen, false);
     });
   }
 
@@ -170,6 +205,8 @@
     showClassesLockNote: showClassesLockNote,
     switchTab: switchTab,
     openLibrary: openLibrary,
+    closeLibrary: closeLibrary,
+    isLibraryOpen: isLibraryOpen,
     setTabbarVisible: setTabbarVisible,
     getCurrentTab: getCurrentTab
   };
@@ -264,7 +301,16 @@
       if (!inside) closeAllMenus(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeAllMenus(true);
+      if (e.key === "Escape") {
+        var anyMenuOpen = registeredMenus.some(function (m) { return !m.dd.hidden; });
+        closeAllMenus(true);
+        // Escape belongs to an open window or the field being edited first, then to the Library.
+        var at = document.activeElement;
+        var panel = document.getElementById("tab-library");
+        var elsewhere = at && /^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName) && !(panel && panel.contains(at));
+        var busy = e.defaultPrevented || elsewhere || document.querySelector(".modal-backdrop.open, .projector-overlay:not(.hidden)");
+        if (!anyMenuOpen && libraryOpen && !busy) closeLibrary(true);
+      }
     });
     applyClassesLockUI();
   }
@@ -534,6 +580,7 @@
       if (window.StarlightEducatorPreview?.onLockStateChange) {
         window.StarlightEducatorPreview.onLockStateChange(false);
       }
+      renderLibraryIfOpen();
       return;
     }
 
@@ -551,7 +598,10 @@
 
     if (unlockedBooted) {
       // Unlocked again after a move: put the teacher's own page back in place of the sample class.
-      if (wasLocked) window.StarlightEducatorUnlocked?.renderAll?.();
+      if (wasLocked) {
+        window.StarlightEducatorUnlocked?.renderAll?.();
+        renderLibraryIfOpen();
+      }
       return;
     }
     unlockedBooted = true;
@@ -561,6 +611,7 @@
       await window.StarlightLicense.loadEncryptedBundle("./educator-unlocked.enc.json");
       if (window.StarlightEducatorUnlocked && typeof window.StarlightEducatorUnlocked.init === "function") {
         window.StarlightEducatorUnlocked.init();
+        renderLibraryIfOpen();
       } else {
         throw new Error("StarlightEducatorUnlocked entry point missing");
       }
