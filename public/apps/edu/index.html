@@ -4,14 +4,16 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Starlight Educator</title>
+  <title>Starlight EDU</title>
   <!-- Starlight Educator, a Starlight Studio app by Jeff Groff. https://starlightstudio.cc © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio. The Preview tier is free to use; the Unlocked tier is licensed to subscribers under the Terms of Use. -->
-  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#86198f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Starlight Educator" />
+  <meta name="apple-mobile-web-app-title" content="Starlight EDU" />
   <link rel="stylesheet" href="https://starlightstudio.cc/fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -19,7 +21,7 @@
   <div class="app-root">
     <!-- Preview Mode Banner -->
     <div id="preview-banner" class="preview-banner" role="status">
-      <div>This is a sample class. Unlock Starlight Educator with an Educator Code to make your own classes.</div>
+      <div>This is a sample class. Unlock Starlight EDU with an Educator Code to make your own classes.</div>
       <div class="preview-banner-actions">
         <button id="btn-open-unlock-modal" class="tb-btn success" type="button">Enter Educator Code</button>
         <a id="link-get-license" href="/unlock/" class="tb-btn primary">Get a License</a>
@@ -30,9 +32,9 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-badge">
-          <img src="./icons/star.png" alt="" width="22" height="22" />
+          <img src="./icons/icon.svg" alt="" width="28" height="28" />
         </div>
-        <span><strong class="brand-starlight">starlight</strong> <span class="brand-app">Educator</span></span>
+        <span><strong class="brand-starlight">starlight</strong> <span class="brand-app">EDU</span></span>
       </div>
 
       <div class="tool-group file-menu-group">
@@ -57,6 +59,7 @@
       </div>
 
       <div class="spacer"></div>
+      <button id="btn-topbar-projector" class="tb-btn unlocked-only" type="button" title="Open projector window" disabled>Projector</button>
       <button id="btn-app-info" class="tb-btn tb-icon-btn" type="button" title="App Info, License &amp; Support" aria-label="App Info, License &amp; Support">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
       </button>
@@ -115,8 +118,8 @@
   <!-- Unlock Modal -->
   <div id="unlock-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Unlock Starlight Educator</h3>
-      <p>Enter your Starlight Studio Educator Code. Student codes cannot unlock Starlight Educator.</p>
+      <h3>Unlock Starlight EDU</h3>
+      <p>Enter your Starlight Studio Educator Code. Student codes cannot unlock Starlight EDU.</p>
       <div class="form-row">
         <label for="unlock-code-input">Educator Code</label>
         <input id="unlock-code-input" type="text" class="form-control" placeholder="EDU-XXXX-XXXX" maxlength="20" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:600;" />
@@ -168,12 +171,15 @@
   </div>
 
   <!-- Full-screen Projector View for Live Sessions -->
-  <div id="projector-overlay" class="projector-overlay hidden" role="dialog" aria-modal="true" aria-label="Projector join view">
+  <div id="projector-overlay" class="projector-overlay hidden" role="dialog" aria-modal="true" aria-label="Projector view">
     <div class="projector-card">
+      <div id="projector-message" class="projector-message hidden" style="font-size:22px;font-weight:700;padding:12px 18px;border:2px solid #86198f;border-radius:10px;background:#fdf4ff;color:#18181b;"></div>
       <div id="projector-qr" class="projector-qr"></div>
       <div id="projector-words" class="projector-words"></div>
+      <div id="projector-screen" class="hidden" style="width:min(820px,92vw);max-height:68vh;overflow:auto;background:#fff;color:#0f172a;border-radius:12px;padding:18px;text-align:left;"></div>
+      <div id="projector-graph" class="hidden" style="width:min(900px,92vw);max-height:68vh;overflow:auto;background:#fff;color:#0f172a;border-radius:12px;padding:18px;text-align:center;"></div>
       <div id="projector-count" class="projector-count">0 joined</div>
-      <div class="projector-hint">Go to <strong>starlightstudio.cc/live</strong> or scan the code</div>
+      <div id="projector-hint" class="projector-hint">Join at <strong>starlightstudio.cc/live</strong></div>
       <button id="btn-close-projector" class="tb-btn primary" type="button">Close projector view</button>
     </div>
   </div>

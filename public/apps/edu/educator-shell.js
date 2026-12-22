@@ -88,7 +88,7 @@
         await window.StarlightLicense.activate(code, opts);
         var st = window.StarlightLicense.getStatus ? window.StarlightLicense.getStatus() : {};
         if (st.role === "student") {
-          errEl.textContent = "Starlight Educator requires an Educator Code. Student codes cannot unlock this app.";
+          errEl.textContent = "Starlight EDU requires an Educator Code. Student codes cannot unlock this app.";
           if (window.StarlightLicense.release) {
             try { await window.StarlightLicense.release(); } catch (_) {}
           }
@@ -217,7 +217,7 @@
       });
 
       document.getElementById("btn-info-lock")?.addEventListener("click", async function () {
-        if (!confirm("Lock Starlight Educator and free this browser's license slot?")) return;
+        if (!confirm("Lock Starlight EDU and free this browser's license slot?")) return;
         try {
           if (window.StarlightLicense?.release) await window.StarlightLicense.release();
         } catch (_) {}
@@ -331,7 +331,7 @@
     unlockedBooted = true;
 
     try {
-      document.getElementById("status-msg").textContent = "Decrypting Starlight Educator…";
+      document.getElementById("status-msg").textContent = "Decrypting Starlight EDU…";
       await window.StarlightLicense.loadEncryptedBundle("./educator-unlocked.enc.json");
       if (window.StarlightEducatorUnlocked && typeof window.StarlightEducatorUnlocked.init === "function") {
         window.StarlightEducatorUnlocked.init();
@@ -340,7 +340,7 @@
       }
     } catch (err) {
       unlockedBooted = false;
-      console.error("Failed to boot unlocked Starlight Educator:", err);
+      console.error("Failed to boot unlocked Starlight EDU:", err);
       document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
     } finally {
       hideBootLoading();

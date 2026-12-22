@@ -8,9 +8,10 @@
   --text: #0f172a;
   --text-muted: #475569;
   --border: #cbd5e1;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
+  --accent: #86198f;
+  --accent-hover: #701a75;
+  --accent-soft: #fdf4ff;
+  --accent-border: #f0abfc;
   --success: #15803d;
   --success-soft: #f0fdf4;
   --warn: #b45309;
@@ -18,7 +19,7 @@
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
   --radius: 14px;
-  --font: "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -158,7 +159,7 @@ html, body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.big-input:focus { outline: 3px solid #93c5fd; border-color: var(--accent); }
+.big-input:focus { outline: 3px solid #f0abfc; border-color: var(--accent); }
 
 .picked-words {
   display: flex;
@@ -171,7 +172,7 @@ html, body {
 .picked-pill {
   background: var(--accent-soft);
   color: var(--accent);
-  border: 2px solid #bfdbfe;
+  border: 2px solid #f0abfc;
   border-radius: 999px;
   padding: 6px 14px;
   font-weight: 800;
@@ -258,8 +259,8 @@ html, body {
 }
 .match-word {
   background: var(--accent-soft);
-  color: #1e40af;
-  border: 2px solid #93c5fd;
+  color: #701a75;
+  border: 2px solid #f0abfc;
   border-radius: 12px;
   padding: 10px 20px;
   font-size: 26px;
@@ -339,8 +340,8 @@ html, body {
 }
 .edu-anon-note {
   background: var(--accent-soft);
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
+  color: #701a75;
+  border: 1px solid #f0abfc;
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 15px;
@@ -399,7 +400,7 @@ html, body {
 .edu-choice-btn.selected {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: #1e40af;
+  color: #701a75;
   font-weight: 700;
 }
 .edu-choice-btn:disabled {
@@ -583,7 +584,7 @@ html, body {
 .edu-read-aloud-btn.is-speaking {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: #1e40af;
+  color: #701a75;
 }
 .edu-picture-block {
   margin: 0 0 14px;
@@ -772,3 +773,24 @@ body:has(> .live-page-overlay:not([style*="none"])) > [id^="sl-"][role="status"]
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+/* Option 2 brand header */
+.brand {
+  font-family: 'Manrope', var(--font);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.brand-starlight { font-weight: 700; }
+.brand-app { font-weight: 400; }
+.brand-badge {
+  background: transparent;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.brand-badge img { display: block; width: 28px; height: 28px; }

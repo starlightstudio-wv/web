@@ -229,7 +229,7 @@
     var liveEl = document.getElementById("tab-live");
     if (liveEl) {
       liveEl.innerHTML =
-        '<div class="card"><div class="section-head"><div><h2>Live Sessions</h2><p class="muted" style="margin:2px 0 0;">Unlock Starlight Educator with an Educator Code to start a live session for your class.</p></div></div>' +
+        '<div class="card"><div class="section-head"><div><h2>Live Sessions</h2><p class="muted" style="margin:2px 0 0;">Unlock Starlight EDU with an Educator Code to start a live session for your class.</p></div></div>' +
         '<div class="empty-state">Preview mode does not connect to Live. Enter an Educator Code to start a session, project a join code, and admit students.</div></div>';
     }
 

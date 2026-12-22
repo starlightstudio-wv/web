@@ -1441,7 +1441,7 @@
     });
 
     await S.render(host, screen, {
-      slot: state.slot,
+      slot: screen.anonymous ? 1 : state.slot,
       screenKey: P.base64UrlToBytes(entry[1]),
       parts: state.screenPartsCache[entry[0]] || [],
       origin: window.location.origin,

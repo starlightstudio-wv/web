@@ -1,14 +1,29 @@
 {
   "name": "Starlight Educator",
-  "short_name": "Educator",
-  "description": "Starlight Educator — local-first class rosters, student progress imports, results, assignments, and lesson library.",
+  "short_name": "Starlight EDU",
+  "description": "Starlight EDU — local-first class rosters, student progress imports, results, assignments, and lesson library.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "theme_color": "#86198f",
   "icons": [
+    {
+      "src": "./icons/favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
@@ -20,6 +35,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icons/apple-touch-icon.png",

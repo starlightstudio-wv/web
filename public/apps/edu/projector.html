@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlight EDU · Projector</title>
+  <!-- Starlight Educator Projector, a Starlight Studio app by Jeff Groff. https://starlightstudio.cc © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio. -->
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <meta name="theme-color" content="#86198f" />
+  <link rel="stylesheet" href="https://starlightstudio.cc/fonts/fonts.css" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #86198f;
+      --accent-soft: #fdf4ff;
+      --accent-border: #f0abfc;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+    }
+    .proj-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 28px 20px;
+      gap: 14px;
+    }
+    .proj-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Manrope', var(--font);
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 28px; height: 28px; display: block; }
+    .brand-starlight { font-weight: 700; }
+    .brand-app { font-weight: 400; color: var(--accent); }
+    .proj-count {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 4px 16px;
+      white-space: nowrap;
+    }
+    .proj-msg {
+      padding: 12px 18px;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: clamp(20px, 2.2vw, 30px);
+      font-weight: 700;
+      text-align: center;
+    }
+    .proj-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: 0;
+    }
+    .proj-join-qr {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .proj-join-qr svg {
+      height: min(46vh, 420px);
+      width: min(46vh, 420px);
+      max-width: 85vw;
+      display: block;
+    }
+    .proj-words {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      max-width: 1180px;
+    }
+    .proj-word-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 2px solid var(--accent-border);
+      background: var(--accent-soft);
+      min-width: 130px;
+    }
+    .proj-word-text {
+      font-size: clamp(32px, 4.1vw, 56px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+    .proj-word-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .proj-hint {
+      font-size: clamp(20px, 2vw, 28px);
+      color: var(--muted);
+      text-align: center;
+    }
+    .proj-hint strong { color: #0f172a; }
+    .proj-screen {
+      width: min(980px, 94vw);
+      max-height: 76vh;
+      overflow: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      font-size: 20px;
+      line-height: 1.45;
+    }
+    /* Question parts, sized in em so the whole screen can shrink to fit. Students answer on their own devices. */
+    .proj-screen .edu-screen-title { margin: 0 0 0.5em; font-size: 1.25em; line-height: 1.2; }
+    .proj-screen p { margin: 0 0 0.5em; }
+    .proj-screen .edu-picture-block { margin: 0 0 0.6em; text-align: center; }
+    .proj-screen .edu-picture-img { width: auto; height: auto; max-width: 100%; max-height: min(34vh, 9em); border-radius: 10px; }
+    .proj-screen .edu-picture-caption { font-size: 0.75em; color: var(--muted); }
+    .proj-screen .edu-ask-prompt { font-weight: 700; }
+    .proj-screen .edu-choice-list { display: grid; gap: 0.4em; }
+    .proj-screen .edu-choice-btn {
+      font: inherit; font-weight: 500; text-align: left; color: #0f172a; background: #fff;
+      border: 2px solid var(--accent-border); border-radius: 0.45em; padding: 0.35em 0.7em; opacity: 1;
+    }
+    .proj-screen .edu-anon-note, .proj-screen .edu-page-card { color: var(--muted); }
+    .proj-screen input, .proj-screen textarea, .proj-screen select, .proj-screen button:not(.edu-choice-btn), .proj-screen .edu-ask-status { display: none; }
+    .proj-graph {
+      width: min(1040px, 94vw);
+      max-height: 76vh;
+      overflow: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 26px;
+      text-align: center;
+    }
+    .proj-graph svg {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .proj-idle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 26px;
+    }
+    .proj-idle strong {
+      display: block;
+      font-size: 38px;
+      color: #0f172a;
+      margin-bottom: 8px;
+      font-family: 'Manrope', var(--font);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="proj-shell">
+    <header class="proj-top">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" width="28" height="28" />
+        <span><strong class="brand-starlight">starlight</strong> <span class="brand-app">EDU</span></span>
+      </div>
+      <div id="proj-count" class="proj-count hidden"></div>
+    </header>
+
+    <div id="proj-msg" class="proj-msg hidden" role="status"></div>
+
+    <main class="proj-main">
+      <section id="proj-idle" class="proj-idle">
+        <strong>Starlight EDU</strong>
+        <div>Waiting for the class screen…</div>
+      </section>
+
+      <section id="proj-join" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:18px;">
+        <div id="proj-qr" class="proj-join-qr"></div>
+        <div id="proj-words" class="proj-words"></div>
+        <div class="proj-hint">Join at <strong>starlightstudio.cc/live</strong></div>
+      </section>
+
+      <section id="proj-screen" class="proj-screen hidden"></section>
+      <section id="proj-graph" class="proj-graph hidden"></section>
+    </main>
+  </div>
+
+  <script src="/shared/edu-math.js"></script>
+  <script src="/shared/edu-screens.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var origin = window.location.origin;
+      var lastKey = null;
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Use the largest text that fits, so nobody has to scroll the projector.
+      function fitScreen() {
+        var el = document.getElementById("proj-screen");
+        for (var size = 34; size >= 16; size -= 2) {
+          el.style.fontSize = size + "px";
+          if (el.scrollHeight <= el.clientHeight) break;
+        }
+      }
+      window.addEventListener("resize", fitScreen);
+      document.getElementById("proj-screen").addEventListener("load", fitScreen, true); // pictures arrive a moment later
+
+      function renderState(msg) {
+        if (!msg || typeof msg !== "object") return;
+        var idleEl = document.getElementById("proj-idle");
+        var joinEl = document.getElementById("proj-join");
+        var screenEl = document.getElementById("proj-screen");
+        var graphEl = document.getElementById("proj-graph");
+        var countEl = document.getElementById("proj-count");
+        var msgEl = document.getElementById("proj-msg");
+
+        var mode = msg.mode || "idle";
+        idleEl.classList.toggle("hidden", mode !== "idle");
+        joinEl.classList.toggle("hidden", mode !== "join");
+        screenEl.classList.toggle("hidden", mode !== "screen");
+        graphEl.classList.toggle("hidden", mode !== "graph");
+
+        if (msg.countText) {
+          countEl.textContent = String(msg.countText);
+          countEl.classList.remove("hidden");
+        } else {
+          countEl.classList.add("hidden");
+        }
+
+        if (msg.message) {
+          msgEl.textContent = String(msg.message).slice(0, 200);
+          msgEl.classList.remove("hidden");
+        } else {
+          msgEl.textContent = "";
+          msgEl.classList.add("hidden");
+        }
+
+        if (msg.key && msg.key === lastKey) return; // Only the count or message changed.
+        lastKey = msg.key;
+        if (mode === "join") {
+          var qrEl = document.getElementById("proj-qr");
+          qrEl.innerHTML = msg.qrSvg ? String(msg.qrSvg) : "";
+          var words = Array.isArray(msg.words) ? msg.words : [];
+          var titles = Array.isArray(msg.wordTitles) ? msg.wordTitles : ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
+          document.getElementById("proj-words").innerHTML = words.map(function (w, i) {
+            return '<span class="proj-word-pill">' +
+              '<span class="proj-word-text">' + esc(w) + "</span>" +
+              '<span class="proj-word-title">' + esc(titles[i] || "") + "</span>" +
+              "</span>";
+          }).join("");
+        } else if (mode === "screen") {
+          screenEl.innerHTML = "";
+          var S = window.StarlightEduScreens;
+          if (S && msg.screen) {
+            S.render(screenEl, msg.screen, { readOnly: true, parts: msg.parts }).then(fitScreen);
+          }
+        } else if (mode === "graph") {
+          graphEl.innerHTML = "";
+          if (msg.graphTitle) {
+            var h = document.createElement("h2");
+            h.textContent = String(msg.graphTitle);
+            h.style.cssText = "margin:0 0 12px;font-size:24px;color:#0f172a;";
+            graphEl.appendChild(h);
+          }
+          var holder = document.createElement("div");
+          holder.innerHTML = msg.graphSvg ? String(msg.graphSvg) : "";
+          graphEl.appendChild(holder);
+          if (msg.graphNote) {
+            var p = document.createElement("p");
+            p.textContent = String(msg.graphNote);
+            p.style.cssText = "margin:10px 0 0;font-size:18px;color:#475569;";
+            graphEl.appendChild(p);
+          }
+        }
+      }
+
+      window.addEventListener("message", function (event) {
+        if (event.origin !== origin) return;
+        if (!window.opener || event.source !== window.opener) return;
+        var data = event.data;
+        if (!data || data.channel !== "starlight-edu-projector") return;
+        if (data.type === "projector-state") {
+          renderState(data.payload);
+        }
+      });
+
+      if (window.opener && typeof window.opener.postMessage === "function") {
+        var tell = function (type) {
+          try { window.opener.postMessage({ channel: "starlight-edu-projector", type: type }, origin); } catch (_e) {}
+        };
+        tell("projector-ready");
+        // If Educator is reloaded, this lets it find this window again.
+        setInterval(function () { if (window.opener) tell("projector-hello"); }, 3000);
+      }
+    })();
+  </script>
+</body>
+</html>
