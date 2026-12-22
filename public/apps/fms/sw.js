@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v19";
+const CACHE_NAME = "starlight-fms-v20";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -49,10 +49,11 @@ self.addEventListener("install", (event) => {
   })());
 });
 
+// Every app on this site shares one storage area, so touch only this app's own caches.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("starlight-fms-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -76,6 +77,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(event.request)))
   );
 });

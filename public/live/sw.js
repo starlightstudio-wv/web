@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-live-v15";
+const CACHE_NAME = "starlight-live-v16";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -26,10 +26,11 @@ self.addEventListener("install", (event) => {
   );
 });
 
+// Every app on this site shares one storage area, so touch only this app's own caches.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("starlight-live-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -41,7 +42,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.open(CACHE_NAME).then((cache) => cache.match(req)).then((cached) => {
       const fetchPromise = fetch(req)
         .then((res) => {
           if (res && res.ok) {
