@@ -42,15 +42,21 @@
           <button id="btn-file-menu" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu-dropdown">File ▾</button>
           <div id="file-menu-dropdown" class="file-menu-dropdown" role="menu" hidden>
             <button id="btn-new-class" class="file-menu-item unlocked-only" type="button" role="menuitem" disabled>New Class…</button>
-            <button id="btn-open-class" class="file-menu-item unlocked-only" type="button" role="menuitem" disabled>Open Class (.slclass)…</button>
+            <button id="btn-open-class" class="file-menu-item unlocked-only" type="button" role="menuitem" disabled>Open Class…</button>
+            <button id="btn-file-recent-toggle" class="file-menu-item unlocked-only" type="button" role="menuitem" aria-expanded="false" aria-controls="file-recent-list" data-keep-menu-open="1" disabled>Recent ▸</button>
+            <div id="file-recent-list" class="file-recent-list" hidden></div>
             <div class="file-menu-sep" role="separator"></div>
             <button id="btn-save-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Save</button>
-            <button id="btn-save-as-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Save As (.slclass)…</button>
+            <button id="btn-save-as-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Save As…</button>
             <button id="btn-save-encrypted-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Save with Passphrase…</button>
             <div class="file-menu-sep" role="separator"></div>
             <button id="btn-rename-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Rename Class…</button>
             <button id="btn-close-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Close Class</button>
           </div>
+        </div>
+        <div class="file-menu-wrap" id="classes-menu-wrap">
+          <button id="btn-classes-menu" class="tb-btn unlocked-only" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="classes-menu-dropdown" disabled>Classes ▾</button>
+          <div id="classes-menu-dropdown" class="file-menu-dropdown classes-menu-dropdown" role="menu" hidden></div>
         </div>
         <button id="btn-save-icon" class="tb-btn tb-icon-btn requires-class" type="button" disabled title="Save class (.slclass)" aria-label="Save class">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -68,6 +74,7 @@
     <!-- Active Class Info Strip -->
     <div id="class-info-bar" class="class-info-bar">
       <div class="class-info-left">
+        <button id="btn-star-class" class="star-btn hidden" type="button" aria-pressed="false" aria-label="Star class" title="Star class">☆</button>
         <strong id="disp-class-name">Sample Environmental Science</strong>
         <span class="class-sep">·</span>
         <span id="disp-class-term" class="meta-muted">Spring 2026</span>

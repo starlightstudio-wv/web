@@ -41,7 +41,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 .spacer { flex: 1 1 auto; }
 
 .app-root {
@@ -968,3 +968,157 @@ table.data-table tbody tr:hover { background: #f8fafc; }
 .live-preview-box .edu-picture-img { width: auto; height: auto; max-height: 130px; }
 /* On a phone the Live tab has its own Projector button. */
 @media (max-width: 480px) { #btn-topbar-projector { display: none; } }
+
+/* Round 6A: Recent in-place list, Classes menu, Star buttons */
+.file-menu-dropdown {
+  max-width: calc(100vw - 16px);
+}
+.file-menu-item[aria-disabled="true"],
+.tb-btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: pointer;
+}
+.file-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 4px 10px;
+  margin: 2px 0 4px 6px;
+  border-left: 2px solid var(--border);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.file-recent-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+.file-recent-row:hover { background: var(--surface-2); }
+.file-recent-empty {
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.classes-menu-dropdown {
+  min-width: 260px;
+  max-width: min(340px, calc(100vw - 16px));
+}
+.classes-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 5px;
+}
+.classes-menu-row:hover { background: var(--surface-2); }
+.classes-menu-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.classes-menu-open:disabled { opacity: 0.5; cursor: not-allowed; }
+.classes-menu-title { font-weight: 600; word-break: break-word; }
+.classes-menu-meta { font-size: 11.5px; color: var(--text-muted); word-break: break-word; }
+.classes-menu-unstar {
+  flex: 0 0 auto;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 16px;
+  line-height: 1;
+  color: #b45309;
+  cursor: pointer;
+}
+.classes-menu-unstar:hover { background: #fef3c7; }
+.classes-lock-note,
+.classes-empty-note {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.not-backed-up-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #fcd34d;
+  font-size: 11px;
+  font-weight: 700;
+}
+.star-btn {
+  appearance: none;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.star-btn[aria-pressed="true"] { color: #b45309; }
+.star-btn:hover { background: var(--surface); border-color: var(--border-strong); }
+.compare-choice-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--surface-2);
+}
+.compare-newer-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-size: 11px;
+  font-weight: 700;
+}
+.compare-warn-red {
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+@media (pointer: coarse) {
+  .star-btn,
+  .classes-menu-unstar,
+  .classes-menu-open,
+  .file-recent-row {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .classes-menu-open,
+  .file-recent-row {
+    align-items: flex-start;
+    justify-content: center;
+  }
+}

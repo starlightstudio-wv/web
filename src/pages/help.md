@@ -47,7 +47,9 @@ Students open the link and tap **Unlock**. Anyone with the link can use a studen
 
 ### Moving your Educator Code
 
-If you enter your Educator Code in a new browser while it's open in another one, tap **Move to this browser**. You can move it 3 times a day. The old browser goes back to Preview the next time it's online, or within 14 days if it stays offline.
+If you enter your Educator Code in a new browser while it's open in another one, tap **Move to this browser**. You can move it 3 times a day. The old browser goes back to Preview the next time you open a page there while online, or within 14 days if it stays offline. A page that's already open stays open, so you can finish and save your work.
+
+The old browser remembers your code. When you come back to it, tap **Move to this browser** in the bar at the bottom of the page. Moving your code doesn't move your work, so save your projects and classes to files first. On a shared computer, tap **Forget my code on this browser** instead. That doesn't delete your work.
 
 Each move sends an email to the license's owner. If you didn't move it, use the **Replace codes** link in that email.
 

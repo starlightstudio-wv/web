@@ -37,7 +37,10 @@
   };
 
   const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
-  const AWAY_CHECK_MS = 6 * 60 * 60 * 1000; // 6 hours
+  const AWAY_CHECK_MS = 6 * 60 * 60 * 1000; // 6 hours (Student Codes)
+  const EDUCATOR_AWAY_CHECK_MS = 10 * 60 * 1000; // 10 minutes (Educator Codes)
+  const MOVED_BAR_ID = "sl-moved-bar";
+  const NOTICE_STACK_ID = "sl-notice-stack";
 
   // ---------------------------------------------------------------------------
   // License Code Auto-Formatter (5A-2)
@@ -126,7 +129,39 @@
   let currentStudentCode = null; // memory only (never stored in localStorage)
   let initialized = false;
   let checkTimer = null;
-  let lastCheckAt = 0;
+  let lastCheckAt = 0; // timestamp of last check ATTEMPT (success or refusal)
+  let checkInFlight = false;
+  let movedBarDismissed = false;
+  let movedBarTimer = null;
+  let pageIsLesson = false;
+  let pageEverUnlocked = false;
+  let listenersAttached = false;
+
+  function isEducatorCode(code) {
+    return typeof code === "string" && code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").startsWith("EDU");
+  }
+
+  function isMovedError(code, err) {
+    if (!err || !isEducatorCode(code)) return false;
+    if (err.code === "DEVICE_RESET") return true;
+    if (err.code === "DEVICE_LIMIT_REACHED" && err.role === "educator") return true;
+    return false;
+  }
+
+  function codeLast4(code) {
+    const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return clean.slice(-4);
+  }
+
+  function isLessonPage() {
+    if (pageIsLesson) return true;
+    if (typeof document === "undefined") return false;
+    return !!(
+      document.getElementById("sl-protected-page") ||
+      document.getElementById("sl-protected-block") ||
+      document.getElementById("sl-gate-root")
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Storage, Device ID, Pass Decode, Clock Guard
@@ -348,8 +383,23 @@
   // ---------------------------------------------------------------------------
   // UI Notices
   // ---------------------------------------------------------------------------
+  function getNoticeStack() {
+    if (typeof document === "undefined" || !document.body) return null;
+    let stack = document.getElementById(NOTICE_STACK_ID);
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = NOTICE_STACK_ID;
+      stack.style.cssText =
+        "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10000;max-width:480px;width:calc(100% - 32px);display:flex;flex-direction:column;gap:8px;pointer-events:none;box-sizing:border-box;";
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
   function showCalmNotice(message, opts) {
     if (typeof document === "undefined" || !document.body) return;
+    const stack = getNoticeStack();
+    if (!stack) return;
     const id = (opts && opts.id) || "sl-session-notice";
     let bar = document.getElementById(id);
     if (!bar) {
@@ -357,7 +407,7 @@
       bar.id = id;
       bar.setAttribute("role", "status");
       bar.style.cssText =
-        "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10000;max-width:480px;width:calc(100% - 32px);background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border:1px solid var(--border,#d9d1bf);border-left:4px solid var(--accent,#2e7046);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.18);font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.45;display:flex;align-items:flex-start;gap:10px;";
+        "pointer-events:auto;box-sizing:border-box;width:100%;background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border:1px solid var(--border,#d9d1bf);border-left:4px solid var(--accent,#2e7046);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.18);font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.45;display:flex;align-items:flex-start;gap:10px;";
       const span = document.createElement("span");
       span.style.flex = "1";
       span.textContent = message;
@@ -366,18 +416,219 @@
       btn.textContent = "×";
       btn.setAttribute("aria-label", "Dismiss");
       btn.style.cssText =
-        "border:none;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;opacity:0.7;";
+        "border:none;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;opacity:0.7;min-width:28px;min-height:28px;";
       btn.addEventListener("click", function () {
         if (opts && typeof opts.onDismiss === "function") opts.onDismiss();
         bar.remove();
       });
       bar.appendChild(span);
       bar.appendChild(btn);
-      document.body.appendChild(bar);
+      stack.appendChild(bar);
     } else {
       const span = bar.querySelector("span");
       if (span) span.textContent = message;
     }
+  }
+
+  function removeMovedBar() {
+    if (movedBarTimer) {
+      clearTimeout(movedBarTimer);
+      movedBarTimer = null;
+    }
+    if (typeof document === "undefined") return;
+    const bar = document.getElementById(MOVED_BAR_ID);
+    if (bar) bar.remove();
+  }
+
+  function showMovedBar(opts) {
+    if (typeof document === "undefined" || !document.body) return;
+    if (movedBarDismissed && !(opts && opts.force)) return;
+    const stack = getNoticeStack();
+    if (!stack) return;
+    const code = (opts && opts.code) || getStorage(STORAGE_KEYS.CODE) || "";
+    if (!isEducatorCode(code)) return;
+    const wasUnlocked = Boolean(opts && opts.wasUnlocked);
+    const lesson = isLessonPage();
+    removeMovedBar();
+
+    const bar = document.createElement("div");
+    bar.id = MOVED_BAR_ID;
+    bar.setAttribute("role", "status");
+    bar.style.cssText =
+      "pointer-events:auto;box-sizing:border-box;width:100%;background:var(--surface,#fbf8f1);color:var(--text,#2b2a24);border:1px solid var(--border,#d9d1bf);border-left:4px solid var(--accent,#2e7046);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.18);font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;gap:8px;";
+
+    const topRow = document.createElement("div");
+    topRow.style.cssText = "display:flex;align-items:flex-start;gap:10px;";
+
+    const textCol = document.createElement("div");
+    textCol.style.cssText = "flex:1;min-width:0;";
+
+    const msgEl = document.createElement("div");
+    msgEl.style.fontWeight = "600";
+    msgEl.textContent = wasUnlocked
+      ? "Your Educator Code is now in use in another browser. You can finish and save your work here. This page will return to Preview the next time it opens."
+      : "Your Educator Code is in use in another browser.";
+    textCol.appendChild(msgEl);
+
+    if (!lesson) {
+      const subEl = document.createElement("div");
+      subEl.style.cssText = "margin-top:3px;font-size:12.5px;color:var(--text-mid,#5a574b);";
+      subEl.textContent = "Work you haven't saved to a file is still in the other browser.";
+      textCol.appendChild(subEl);
+    }
+
+    const tail = codeLast4(code);
+    if (tail) {
+      const tailEl = document.createElement("div");
+      tailEl.style.cssText = "margin-top:3px;font-size:12px;color:var(--text-mid,#5a574b);font-family:monospace;";
+      tailEl.textContent = "Code ending " + tail;
+      textCol.appendChild(tailEl);
+    }
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "×";
+    closeBtn.setAttribute("aria-label", "Not now");
+    closeBtn.title = "Not now";
+    closeBtn.style.cssText =
+      "border:none;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;opacity:0.75;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;flex-shrink:0;";
+    closeBtn.addEventListener("click", function () {
+      movedBarDismissed = true;
+      removeMovedBar();
+    });
+
+    topRow.appendChild(textCol);
+    topRow.appendChild(closeBtn);
+    bar.appendChild(topRow);
+
+    const errEl = document.createElement("div");
+    errEl.style.cssText = "font-size:12.5px;color:#b8402c;display:none;";
+    bar.appendChild(errEl);
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+
+    const moveBtn = document.createElement("button");
+    moveBtn.type = "button";
+    moveBtn.textContent = "Move to this browser";
+    moveBtn.style.cssText =
+      "min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:var(--accent,#2e7046);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;";
+
+    const forgetBtn = document.createElement("button");
+    forgetBtn.type = "button";
+    forgetBtn.textContent = "Forget my code on this browser";
+    forgetBtn.style.cssText =
+      "min-height:44px;padding:8px 10px;border:1px solid var(--border,#d9d1bf);border-radius:8px;background:transparent;color:var(--text-mid,#5a574b);font-size:12.5px;cursor:pointer;";
+
+    const confirmBox = document.createElement("div");
+    confirmBox.style.cssText = "display:none;flex-direction:column;gap:8px;font-size:12.5px;";
+    const confirmMsg = document.createElement("div");
+    confirmMsg.textContent =
+      "Remove your saved code from this browser? Your projects and class files won't be deleted.";
+    const confirmBtns = document.createElement("div");
+    confirmBtns.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;";
+    const forgetYesBtn = document.createElement("button");
+    forgetYesBtn.type = "button";
+    forgetYesBtn.textContent = "Forget code";
+    forgetYesBtn.style.cssText =
+      "min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#b8402c;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
+    const forgetCancelBtn = document.createElement("button");
+    forgetCancelBtn.type = "button";
+    forgetCancelBtn.textContent = "Cancel";
+    forgetCancelBtn.style.cssText =
+      "min-height:44px;padding:8px 12px;border:1px solid var(--border,#d9d1bf);border-radius:8px;background:transparent;color:inherit;font-size:13px;cursor:pointer;";
+    confirmBtns.appendChild(forgetYesBtn);
+    confirmBtns.appendChild(forgetCancelBtn);
+    confirmBox.appendChild(confirmMsg);
+    confirmBox.appendChild(confirmBtns);
+
+    moveBtn.addEventListener("click", async function () {
+      errEl.style.display = "none";
+      errEl.textContent = "";
+      if (global.navigator && global.navigator.onLine === false) {
+        errEl.textContent = "Connect to the internet to move your code here.";
+        errEl.style.display = "block";
+        return;
+      }
+      const savedCode = getStorage(STORAGE_KEYS.CODE) || code;
+      if (!savedCode) {
+        removeMovedBar();
+        return;
+      }
+      moveBtn.disabled = true;
+      moveBtn.textContent = "Moving…";
+      try {
+        const data = await checkWithServer(savedCode, { move: true });
+        movedBarDismissed = false;
+        if (isLessonPage() && currentPassPayload) {
+          try {
+            await unlockProtectedDom();
+          } catch (_) {}
+        }
+        const ml = typeof data.movesLeft === "number" ? data.movesLeft : null;
+        const doneMsg =
+          ml === null
+            ? "Moved."
+            : "Moved. " + ml + (ml === 1 ? " move left today." : " moves left today.");
+        actions.style.display = "none";
+        confirmBox.style.display = "none";
+        errEl.style.display = "none";
+        msgEl.textContent = doneMsg;
+        while (msgEl.nextSibling) msgEl.nextSibling.remove(); // Only the result stays.
+        movedBarTimer = setTimeout(removeMovedBar, 4000);
+      } catch (moveErr) {
+        if (global.navigator && global.navigator.onLine === false) {
+          errEl.textContent = "Connect to the internet to move your code here.";
+          errEl.style.display = "block";
+          moveBtn.disabled = false;
+          moveBtn.textContent = "Try again";
+        } else if (moveErr && moveErr.code === "MOVE_LIMIT_REACHED") {
+          errEl.textContent = moveErr.message || "You've reached the daily move limit.";
+          errEl.style.display = "block";
+          moveBtn.disabled = true;
+          moveBtn.textContent = "Move to this browser";
+        } else {
+          errEl.textContent = (moveErr && moveErr.message) || "Could not move Educator Code.";
+          errEl.style.display = "block";
+          moveBtn.disabled = false;
+          moveBtn.textContent = "Try again";
+        }
+      }
+    });
+
+    forgetBtn.addEventListener("click", function () {
+      actions.style.display = "none";
+      confirmBox.style.display = "flex";
+    });
+
+    forgetCancelBtn.addEventListener("click", function () {
+      confirmBox.style.display = "none";
+      actions.style.display = "flex";
+    });
+
+    forgetYesBtn.addEventListener("click", function () {
+      // No server call: this browser no longer holds the seat.
+      removeStorage(STORAGE_KEYS.CODE);
+      removeStorage(STORAGE_KEYS.PASS);
+      removeStorage(STORAGE_KEYS.CONTENT_KEYS);
+      currentStudentCode = null;
+      if (!pageEverUnlocked) {
+        currentPassPayload = null;
+        lastSeatInfo = null;
+      }
+      movedBarDismissed = false;
+      removeMovedBar();
+      showCalmNotice(
+        "Code removed from this browser. Your projects and class files weren't deleted.",
+        { id: "sl-forget-notice" }
+      );
+    });
+
+    actions.appendChild(moveBtn);
+    actions.appendChild(forgetBtn);
+    bar.appendChild(actions);
+    bar.appendChild(confirmBox);
+    stack.appendChild(bar);
   }
 
   function maybeShowIosHomeScreenTip() {
@@ -430,11 +681,18 @@
       body.passIssuedAt = opts.passIssuedAt;
     }
 
-    const res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    lastCheckAt = Date.now();
+    checkInFlight = true;
+    let res;
+    try {
+      res = await fetch(cfg.apiBase.replace(/\/+$/, "") + "/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } finally {
+      checkInFlight = false;
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || "Could not check code.");
@@ -450,6 +708,9 @@
     setStorage(STORAGE_KEYS.PASS, data.pass);
     setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
     currentPassPayload = decodePassPayload(data.pass);
+    if (isPassValidOffline(currentPassPayload).valid) {
+      pageEverUnlocked = true;
+    }
     if (
       currentPassPayload &&
       currentPassPayload.role === "educator" &&
@@ -470,6 +731,9 @@
       movesLeft: typeof data.movesLeft === "number" ? data.movesLeft : null,
       freesLeft: typeof data.freesLeft === "number" ? data.freesLeft : null,
     };
+    if (opts && opts.move) {
+      movedBarDismissed = false;
+    }
     requestPersistentStorage();
     notifyListeners();
     return data;
@@ -642,7 +906,16 @@
       err.code = "NOT_UNLOCKED";
       throw err;
     }
-    const data = await checkWithServer(code);
+    const wasUnlocked = isUnlocked();
+    let data;
+    try {
+      data = await checkWithServer(code);
+    } catch (err) {
+      if (isMovedError(code, err)) {
+        showMovedBar({ code, wasUnlocked, force: true });
+      }
+      throw err;
+    }
     const payload = decodePassPayload(data.pass);
     return {
       pass: data.pass,
@@ -657,15 +930,30 @@
   async function autoCheck() {
     const code = getStorage(STORAGE_KEYS.CODE);
     if (!code || !cfg.apiBase || !(global.navigator && global.navigator.onLine)) return;
+    const wasUnlocked = isUnlocked();
     try {
       await checkWithServer(code, {
         auto: true,
         passIssuedAt: getStoredPassIssuedAt(),
       });
+      if (typeof document !== "undefined" && document.getElementById(MOVED_BAR_ID)) {
+        movedBarDismissed = false;
+        removeMovedBar();
+      }
+      if (isLessonPage() && currentPassPayload) {
+        try {
+          await unlockProtectedDom();
+        } catch (_) {}
+      }
     } catch (err) {
       if (err && (err.status === 403 || err.status === 404)) {
         removeStorage(STORAGE_KEYS.PASS);
         currentStudentCode = null;
+        if (isMovedError(code, err)) {
+          // Keep saved Educator Code and show the Move bar; do not reload/redraw unlocked page.
+          showMovedBar({ code, wasUnlocked });
+          return;
+        }
         if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
           removeStorage(STORAGE_KEYS.CODE);
         }
@@ -686,22 +974,81 @@
     }
   }
 
-  function startCheckTimer() {
-    if (checkTimer || typeof global.setInterval !== "function") return;
-    checkTimer = global.setInterval(function () {
-      if (global.navigator && global.navigator.onLine) {
-        autoCheck();
-      }
-    }, CHECK_INTERVAL_MS);
+  function maybeCheckOnReturn() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    if (checkInFlight) return;
+    const code = getStorage(STORAGE_KEYS.CODE);
+    if (!code || !cfg.apiBase || !(global.navigator && global.navigator.onLine)) return;
+    const threshold = isEducatorCode(code) ? EDUCATOR_AWAY_CHECK_MS : AWAY_CHECK_MS;
+    if (Date.now() - lastCheckAt >= threshold) {
+      autoCheck();
+    }
+  }
 
-    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-      document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible") {
-          if (Date.now() - lastCheckAt >= AWAY_CHECK_MS && global.navigator && global.navigator.onLine) {
+  async function onStorageSync(e) {
+    if (!e || !e.key) return;
+    if (e.key === STORAGE_KEYS.PASS && e.newValue) {
+      const payload = decodePassPayload(e.newValue);
+      const check = isPassValidOffline(payload);
+      if (check.valid) {
+        const wasUnlocked = isUnlocked();
+        currentPassPayload = payload;
+        pageEverUnlocked = true;
+        movedBarDismissed = false;
+        removeMovedBar();
+        if (!wasUnlocked) {
+          if (isLessonPage()) {
+            try {
+              await unlockProtectedDom();
+            } catch (_) {}
+          }
+          notifyListeners();
+        }
+      }
+    } else if (e.key === STORAGE_KEYS.CODE && !e.newValue) {
+      currentStudentCode = null;
+      movedBarDismissed = false;
+      removeMovedBar();
+      if (!pageEverUnlocked) {
+        currentPassPayload = null;
+        lastSeatInfo = null;
+      }
+    }
+  }
+
+  function startCheckTimer() {
+    if (!checkTimer && typeof global.setInterval === "function") {
+      checkTimer = global.setInterval(function () {
+        if (global.navigator && global.navigator.onLine) {
+          autoCheck();
+        }
+      }, CHECK_INTERVAL_MS);
+    }
+
+    if (!listenersAttached) {
+      listenersAttached = true;
+      if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") {
+            maybeCheckOnReturn();
+          }
+        });
+      }
+      if (typeof global.addEventListener === "function") {
+        global.addEventListener("focus", function () {
+          maybeCheckOnReturn();
+        });
+        global.addEventListener("online", function () {
+          flushPendingRelease();
+          const savedCode = getStorage(STORAGE_KEYS.CODE);
+          if (savedCode && isEducatorCode(savedCode) && !getStorage(STORAGE_KEYS.PASS) && !checkInFlight) {
             autoCheck();
           }
-        }
-      });
+        });
+        global.addEventListener("storage", function (e) {
+          onStorageSync(e);
+        });
+      }
     }
   }
 
@@ -967,8 +1314,10 @@
     if (initialized) return;
     initialized = true;
 
+    pageIsLesson = isLessonPage();
     currentPassPayload = decodePassPayload(getStorage(STORAGE_KEYS.PASS));
     let check = isPassValidOffline(currentPassPayload);
+    if (check.valid) pageEverUnlocked = true;
 
     if (global.navigator && global.navigator.onLine && cfg.apiBase) {
       flushPendingRelease();
@@ -983,15 +1332,18 @@
             passIssuedAt: getStoredPassIssuedAt(),
           });
           check = isPassValidOffline(currentPassPayload);
+          if (check.valid) pageEverUnlocked = true;
         } catch (err) {
           if (err && (err.status === 403 || err.status === 404)) {
             removeStorage(STORAGE_KEYS.PASS);
-            if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
-              removeStorage(STORAGE_KEYS.CODE);
-            }
             currentPassPayload = null;
             currentStudentCode = null;
             check = isPassValidOffline(null);
+            if (isMovedError(savedCode, err)) {
+              showMovedBar({ code: savedCode, wasUnlocked: false });
+            } else if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
+              removeStorage(STORAGE_KEYS.CODE);
+            }
           }
         }
       } else {

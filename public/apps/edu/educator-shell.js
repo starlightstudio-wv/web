@@ -27,29 +27,203 @@
     });
   }
 
-  function setupFileMenu() {
-    var btn = document.getElementById("btn-file-menu");
-    var dd = document.getElementById("file-menu-dropdown");
-    if (!btn || !dd) return;
+  var classesBlocked = false;
+  var classesBlockedMsg = "";
+  var OPEN_LOCK_MSG_FEATURE = "Starred classes need Chrome or Edge on a computer, so a star always opens your latest file. Here, use <strong>File &gt; Open</strong>.";
+  var OPEN_LOCK_MSG_BLOCKED = "This computer's settings don't let Educator open your files directly. Use <strong>File &gt; Open</strong>.";
 
-    var close = function () {
-      dd.hidden = true;
-      btn.setAttribute("aria-expanded", "false");
-    };
+  function hasFileHandleSupport() {
+    return (
+      typeof window.showOpenFilePicker === "function" &&
+      typeof window.showSaveFilePicker === "function" &&
+      typeof window.FileSystemFileHandle === "function" &&
+      window.FileSystemFileHandle.prototype &&
+      typeof window.FileSystemFileHandle.prototype.createWritable === "function"
+    );
+  }
 
-    btn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      var open = dd.hidden;
-      dd.hidden = !open;
-      btn.setAttribute("aria-expanded", String(open));
+  function isClassesLocked() {
+    return classesBlocked || !hasFileHandleSupport();
+  }
+
+  function getClassesLockMessage() {
+    if (classesBlocked) return classesBlockedMsg || OPEN_LOCK_MSG_BLOCKED;
+    if (!hasFileHandleSupport()) return OPEN_LOCK_MSG_FEATURE;
+    return "";
+  }
+
+  function applyClassesLockUI() {
+    var btn = document.getElementById("btn-classes-menu");
+    var starBtn = document.getElementById("btn-star-class");
+    var locked = isClassesLocked();
+    var isPreview = document.body.classList.contains("is-locked");
+    if (btn) {
+      if (isPreview) {
+        btn.disabled = true;
+        btn.removeAttribute("aria-disabled");
+        btn.textContent = "Classes ▾";
+      } else if (locked) {
+        btn.disabled = false;
+        btn.setAttribute("aria-disabled", "true");
+        btn.textContent = "🔒 Classes";
+      } else {
+        btn.disabled = false;
+        btn.removeAttribute("aria-disabled");
+        btn.textContent = "Classes ▾";
+      }
+    }
+    if (starBtn && locked) {
+      starBtn.classList.add("hidden");
+    }
+  }
+
+  function lockClassesForSession(msg) {
+    classesBlocked = true;
+    classesBlockedMsg = msg || OPEN_LOCK_MSG_BLOCKED;
+    applyClassesLockUI();
+    closeAllMenus(false);
+    var starBtns = document.querySelectorAll(".start-star-btn");
+    starBtns.forEach(function (el) { el.classList.add("hidden"); });
+  }
+
+  function showClassesLockNote() {
+    var dd = document.getElementById("classes-menu-dropdown");
+    var btn = document.getElementById("btn-classes-menu");
+    if (!dd || !btn) return;
+    dd.innerHTML = '<div class="classes-lock-note" role="note">' + getClassesLockMessage() + '</div>';
+    dd.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    positionMenuWithinViewport(dd);
+  }
+
+  function positionMenuWithinViewport(dd) {
+    if (!dd || dd.hidden) return;
+    dd.style.left = "";
+    dd.style.right = "";
+    var rect = dd.getBoundingClientRect();
+    var maxRight = document.documentElement.clientWidth - 8;
+    if (rect.right > maxRight) {
+      var shift = Math.min(rect.right - maxRight, Math.max(0, rect.left - 8));
+      dd.style.left = (-shift) + "px";
+    }
+  }
+
+  var registeredMenus = [];
+  function closeAllMenus(restoreFocus) {
+    registeredMenus.forEach(function (m) {
+      if (!m.dd.hidden) {
+        m.dd.hidden = true;
+        m.btn.setAttribute("aria-expanded", "false");
+        if (restoreFocus) {
+          try { m.btn.focus(); } catch (_) {}
+        }
+      }
     });
-    dd.addEventListener("click", function () { close(); });
+  }
+
+  window.StarlightEducatorShell = {
+    hasFileHandleSupport: hasFileHandleSupport,
+    isClassesLocked: isClassesLocked,
+    getClassesLockMessage: getClassesLockMessage,
+    lockClassesForSession: lockClassesForSession,
+    applyClassesLockUI: applyClassesLockUI,
+    closeAllMenus: function () { closeAllMenus(false); },
+    showClassesLockNote: showClassesLockNote
+  };
+
+  function setupMenus() {
+    var defs = [
+      { btn: document.getElementById("btn-file-menu"), dd: document.getElementById("file-menu-dropdown"), name: "file" },
+      { btn: document.getElementById("btn-classes-menu"), dd: document.getElementById("classes-menu-dropdown"), name: "classes" }
+    ];
+    registeredMenus = defs.filter(function (d) { return d.btn && d.dd; });
+
+    function getFocusableItems(dd) {
+      return Array.prototype.slice.call(dd.querySelectorAll("button, a[href], [tabindex='0']")).filter(function (el) {
+        return !el.disabled && el.offsetParent !== null && !el.closest("[hidden]");
+      });
+    }
+
+    registeredMenus.forEach(function (m) {
+      var btn = m.btn;
+      var dd = m.dd;
+
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        var willOpen = dd.hidden;
+        closeAllMenus(false);
+        if (!willOpen) return;
+
+        if (m.name === "classes" && isClassesLocked()) {
+          showClassesLockNote();
+          return;
+        }
+        if (m.name === "classes" && window.StarlightEducatorUnlocked?.renderClassesMenu) {
+          window.StarlightEducatorUnlocked.renderClassesMenu();
+        }
+        if (m.name === "file" && window.StarlightEducatorUnlocked?.renderFileRecentList) {
+          window.StarlightEducatorUnlocked.renderFileRecentList();
+        }
+        dd.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        positionMenuWithinViewport(dd);
+      });
+
+      btn.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (dd.hidden) btn.click();
+          var items = getFocusableItems(dd);
+          if (items.length) items[0].focus();
+        }
+      });
+
+      dd.addEventListener("click", function (e) {
+        var keep = e.target && e.target.closest ? e.target.closest("[data-keep-menu-open='1']") : null;
+        if (keep) {
+          e.stopPropagation();
+          setTimeout(function () { positionMenuWithinViewport(dd); }, 0);
+          return;
+        }
+        var lockNote = e.target && e.target.closest ? e.target.closest(".classes-lock-note") : null;
+        if (lockNote) {
+          e.stopPropagation();
+          return;
+        }
+        closeAllMenus(false);
+      });
+
+      dd.addEventListener("keydown", function (e) {
+        var items = getFocusableItems(dd);
+        if (!items.length) return;
+        var idx = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          items[(idx + 1) % items.length].focus();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          items[(idx - 1 + items.length) % items.length].focus();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          items[0].focus();
+        } else if (e.key === "End") {
+          e.preventDefault();
+          items[items.length - 1].focus();
+        }
+      });
+    });
+
     document.addEventListener("click", function (e) {
-      if (!dd.hidden && !dd.contains(e.target) && e.target !== btn) close();
+      var inside = registeredMenus.some(function (m) {
+        return !m.dd.hidden && (m.dd.contains(e.target) || e.target === m.btn);
+      });
+      if (!inside) closeAllMenus(false);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") closeAllMenus(true);
     });
+    applyClassesLockUI();
   }
 
   function setupUnlockModal() {
@@ -311,6 +485,7 @@
       document.body.classList.add("is-locked");
       banner?.classList.remove("hidden");
       document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = true; });
+      applyClassesLockUI();
       if (window.StarlightEducatorPreview?.onLockStateChange) {
         window.StarlightEducatorPreview.onLockStateChange(false);
       }
@@ -323,6 +498,7 @@
     document.body.classList.remove("is-locked");
     banner?.classList.add("hidden");
     document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = false; });
+    applyClassesLockUI();
     if (window.StarlightEducatorPreview?.onLockStateChange) {
       window.StarlightEducatorPreview.onLockStateChange(true);
     }
@@ -349,7 +525,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     setupTabs();
-    setupFileMenu();
+    setupMenus();
     var unlockApi = setupUnlockModal();
     setupInfoModal(unlockApi.openModal);
 
