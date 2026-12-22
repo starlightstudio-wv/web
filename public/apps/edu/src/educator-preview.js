@@ -167,20 +167,30 @@
     document.getElementById("class-stats").textContent =
       SAMPLE_CLASS.students.length + " students · " + SAMPLE_CLASS.activities.length + " activities";
 
-    // Classes tab
-    var classesEl = document.getElementById("tab-classes");
+    // Roster tab
+    var rosterEl = document.getElementById("tab-roster");
     var stRows = SAMPLE_CLASS.students.map(function (st) {
       var codeFmt = st.cardSecret.slice(0, 5) + "-" + st.cardSecret.slice(5);
       return "<tr><td><strong>" + esc(st.displayName) + "</strong></td><td>" + esc(st.codeName) + "</td><td>" + esc(st.gradebookId) + "</td><td><code>" + esc(codeFmt) + "</code></td></tr>";
     }).join("");
-    classesEl.innerHTML =
-      '<div class="card">' +
-      '<div class="section-head"><div><h2>Sample Class Roster</h2><p class="muted" style="margin:2px 0 0;">Read-only tour. Unlock with an Educator Code to create classes, manage students, and print QR class cards.</p></div></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Display Name</th><th>Code Name</th><th>Gradebook ID</th><th>Card Code</th></tr></thead><tbody>' +
-      stRows + "</tbody></table></div></div>";
+    if (rosterEl) {
+      rosterEl.innerHTML =
+        '<div class="card">' +
+        '<div class="section-head"><div><h2>Sample Class Roster</h2><p class="muted" style="margin:2px 0 0;">Read-only tour. Unlock with an Educator Code to create classes, manage students, and print QR class cards.</p></div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Display Name</th><th>Code Name</th><th>Gradebook ID</th><th>Card Code</th></tr></thead><tbody>' +
+        stRows + "</tbody></table></div></div>";
+    }
 
-    // Assignments tab
-    var asgEl = document.getElementById("tab-assignments");
+    // Decks tab (Unlocked only)
+    var decksEl = document.getElementById("tab-decks");
+    if (decksEl) {
+      decksEl.innerHTML =
+        '<div class="card"><div class="section-head"><div><h2>Decks</h2><p class="muted" style="margin:2px 0 0;">Unlock Starlight EDU with an Educator Code to create, edit, and run interactive lesson decks.</p></div></div>' +
+        '<div class="empty-state">Preview mode does not include the deck editor. Enter an Educator Code to build decks and reuse <code>.sldeck</code> files.</div></div>';
+    }
+
+    // Grades tab
+    var gradesEl = document.getElementById("tab-grades");
     var asgRows = SAMPLE_CLASS.students.map(function (st) {
       var g1 = SAMPLE_CLASS.grades["asg-1"][st.id];
       var g2 = SAMPLE_CLASS.grades["asg-2"][st.id];
@@ -188,11 +198,13 @@
         '<td class="num">' + (g1 ? g1.score + " / 20" : "—") + "</td>" +
         '<td class="num">' + (g2 ? g2.score + " / 10" : "—") + "</td></tr>";
     }).join("");
-    asgEl.innerHTML =
-      '<div class="card">' +
-      '<div class="section-head"><div><h2>Sample Assignments</h2><p class="muted" style="margin:2px 0 0;">Create Manual, Review, or Automatic assignments and copy gradebook columns when unlocked.</p></div></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th class="num">Coordinates Lesson Check (20 pts)</th><th class="num">Momentum Quiz (10 pts)</th></tr></thead><tbody>' +
-      asgRows + "</tbody></table></div></div>";
+    if (gradesEl) {
+      gradesEl.innerHTML =
+        '<div class="card">' +
+        '<div class="section-head"><div><h2>Sample Grades</h2><p class="muted" style="margin:2px 0 0;">Create Manual, Review, or Automatic assignments and copy gradebook columns when unlocked.</p></div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th class="num">Coordinates Lesson Check (20 pts)</th><th class="num">Momentum Quiz (10 pts)</th></tr></thead><tbody>' +
+        asgRows + "</tbody></table></div></div>";
+    }
 
     // Results tab
     var resEl = document.getElementById("tab-results");
@@ -213,18 +225,6 @@
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Student</th><th>Coordinates and Locations</th><th>Momentum and Impulse</th></tr></thead><tbody>' +
       resRows + "</tbody></table></div></div>";
 
-    // Import tab
-    var impEl = document.getElementById("tab-import");
-    impEl.innerHTML =
-      '<div class="card">' +
-      '<div class="section-head"><div><h2>Import Student Work</h2><p class="muted" style="margin:2px 0 0;">All imports run locally in your browser. Unlock with an Educator Code to import progress files, zips, QR codes, or Google Form CSVs.</p></div></div>' +
-      '<div class="import-grid">' +
-      '<div class="import-tile"><h3>Progress files (.json)</h3><p>Full student work receipts from Starlight lessons (schema 2).</p></div>' +
-      '<div class="import-tile"><h3>Zip archives (.zip)</h3><p>Download a folder of student files from your LMS and import it in one step.</p></div>' +
-      '<div class="import-tile"><h3>Quiz QR codes (slq2)</h3><p>Scan student quiz receipts continuously with your device camera.</p></div>' +
-      '<div class="import-tile"><h3>Google Form CSV</h3><p>Import a responses CSV containing a RECEIPT column with slq2 codes.</p></div>' +
-      "</div></div>";
-
     // Live tab (Unlocked only)
     var liveEl = document.getElementById("tab-live");
     if (liveEl) {
@@ -233,7 +233,7 @@
         '<div class="empty-state">Preview mode does not connect to Live. Enter an Educator Code to start a session, project a join code, and admit students.</div></div>';
     }
 
-    // Library tab (live in Preview and Unlocked)
+    // Library panel (live in Preview and Unlocked)
     renderLibraryInto(document.getElementById("tab-library"));
   }
 

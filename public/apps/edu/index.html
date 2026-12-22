@@ -65,6 +65,7 @@
       </div>
 
       <div class="spacer"></div>
+      <button id="btn-topbar-library" class="tb-btn" type="button" title="Open Lesson Library" aria-pressed="false">Library</button>
       <button id="btn-topbar-projector" class="tb-btn unlocked-only" type="button" title="Open projector window" disabled>Projector</button>
       <button id="btn-app-info" class="tb-btn tb-icon-btn" type="button" title="App Info, License &amp; Support" aria-label="App Info, License &amp; Support">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -88,21 +89,20 @@
 
     <!-- Main Tab Bar -->
     <nav class="tabbar" aria-label="Educator sections">
-      <button class="nav-tab active" data-tab="classes" type="button">Classes</button>
+      <button class="nav-tab active" data-tab="roster" type="button">Roster</button>
+      <button class="nav-tab" data-tab="decks" type="button">Decks</button>
       <button class="nav-tab" data-tab="live" type="button">Live</button>
-      <button class="nav-tab" data-tab="assignments" type="button">Assignments</button>
-      <button class="nav-tab" data-tab="results" type="button">Results</button>
-      <button class="nav-tab" data-tab="import" type="button">Import</button>
-      <button class="nav-tab" data-tab="library" type="button">Library</button>
+      <button class="nav-tab" id="nav-tab-results" data-tab="results" type="button">Results</button>
+      <button class="nav-tab" data-tab="grades" type="button">Grades</button>
     </nav>
 
     <!-- Workspace -->
     <main class="workspace">
-      <section id="tab-classes" class="tab-panel"></section>
+      <section id="tab-roster" class="tab-panel"></section>
+      <section id="tab-decks" class="tab-panel hidden"></section>
       <section id="tab-live" class="tab-panel hidden"></section>
-      <section id="tab-assignments" class="tab-panel hidden"></section>
       <section id="tab-results" class="tab-panel hidden"></section>
-      <section id="tab-import" class="tab-panel hidden"></section>
+      <section id="tab-grades" class="tab-panel hidden"></section>
       <section id="tab-library" class="tab-panel hidden"></section>
     </main>
 

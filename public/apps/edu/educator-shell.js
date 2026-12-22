@@ -14,16 +14,44 @@
 
   var unlockedBooted = false;
 
+  var currentTab = "roster";
+  var tabBeforeLibrary = "roster";
+  function switchTab(target) {
+    var prev = currentTab;
+    if (target === "library" && prev !== "library") tabBeforeLibrary = prev;
+    currentTab = target;
+    var tabs = document.querySelectorAll(".nav-tab");
+    tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.tab === target); });
+    document.querySelectorAll(".tab-panel").forEach(function (panel) {
+      panel.classList.toggle("hidden", panel.id !== "tab-" + target);
+    });
+    var libBtn = document.getElementById("btn-topbar-library");
+    if (libBtn) {
+      libBtn.classList.toggle("active", target === "library");
+      libBtn.setAttribute("aria-pressed", target === "library" ? "true" : "false");
+    }
+    if (prev !== target && window.StarlightEducatorUnlocked?.onTabChange) {
+      window.StarlightEducatorUnlocked.onTabChange(target, prev);
+    }
+  }
+
+  function openLibrary() {
+    switchTab("library");
+  }
+
   function setupTabs() {
     var tabs = document.querySelectorAll(".nav-tab");
     tabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
-        var target = tab.dataset.tab;
-        tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
-        document.querySelectorAll(".tab-panel").forEach(function (panel) {
-          panel.classList.toggle("hidden", panel.id !== "tab-" + target);
-        });
+        switchTab(tab.dataset.tab);
       });
+    });
+    document.getElementById("btn-topbar-library")?.addEventListener("click", function () {
+      if (currentTab === "library") {
+        switchTab(tabBeforeLibrary);
+      } else {
+        openLibrary();
+      }
     });
   }
 
@@ -128,7 +156,9 @@
     lockClassesForSession: lockClassesForSession,
     applyClassesLockUI: applyClassesLockUI,
     closeAllMenus: function () { closeAllMenus(false); },
-    showClassesLockNote: showClassesLockNote
+    showClassesLockNote: showClassesLockNote,
+    switchTab: switchTab,
+    openLibrary: openLibrary
   };
 
   function setupMenus() {
