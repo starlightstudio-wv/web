@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-educator-v21";
+const CACHE_NAME = "starlight-educator-v22";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const SHELL_ASSETS = [
   "./src/zip-writer.js",
   "/shared/license-client.js",
   "/shared/edu-protocol.js",
+  "/shared/word-pictures.js",
   "/shared/edu-math.js",
   "/shared/edu-screens.js",
   "/shared/qr-scan.js",

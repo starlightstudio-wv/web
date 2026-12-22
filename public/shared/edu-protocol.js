@@ -16,7 +16,7 @@
   "use strict";
 
   const PROTOCOL_VERSION = "edu-1";
-  const WORDS_SALT = "starlight-edu-words-v1";
+  const WORDS_SALT = "starlight-edu-words-v2";
   const WORDS_ITERATIONS = 200000;
   const DT_INFO = "starlight-edu-dt-v1";
   const MAX_SEALED_BYTES = 512;
@@ -27,21 +27,21 @@
   const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O, U
   const QR_BASE_URL = "https://starlightstudio.cc/live/";
 
-  // Six word lists, 16 short everyday child-friendly words each (no duplicates across lists).
-  // 4 bits per word × 6 picks = same 24-bit join tag.
+  // Six groups of 16 short everyday words (no word twice, none sounding like another). A class
+  // joins with three of the 96, in order. Every word has a picture in word-pictures.js.
   const ANIMALS = [
     "ant", "bear", "bee", "cat", "cow", "crab", "deer", "dog",
-    "duck", "fish", "fox", "frog", "horse", "owl", "pig", "turtle"
+    "duck", "fish", "fox", "horse", "octopus", "owl", "pig", "turtle"
   ];
 
   const FOODS = [
-    "apple", "banana", "bread", "cake", "carrot", "cheese", "cherry", "cookie",
-    "corn", "egg", "grape", "lemon", "pie", "pizza", "taco", "waffle"
+    "apple", "bread", "cake", "candy", "cheese", "cherry", "cookie", "grape",
+    "pepper", "pie", "pizza", "popcorn", "soup", "strawberry", "taco", "tomato"
   ];
 
   const PLACES = [
-    "barn", "beach", "bridge", "cabin", "castle", "cave", "city", "farm",
-    "forest", "garden", "island", "lake", "mountain", "park", "river", "school"
+    "airport", "beach", "bridge", "cabin", "castle", "cave", "city", "farm",
+    "igloo", "island", "lake", "lighthouse", "mountain", "park", "river", "school"
   ];
 
   const THINGS = [
@@ -50,17 +50,40 @@
   ];
 
   const NATURE = [
-    "acorn", "cactus", "feather", "flower", "leaf", "log", "mushroom", "pinecone",
-    "rainbow", "rock", "seed", "shell", "snowflake", "sprout", "tree", "tulip"
+    "acorn", "bamboo", "bush", "cactus", "clover", "fern", "grass", "hill",
+    "leaf", "mushroom", "rock", "shell", "sprout", "tree", "vine", "web"
   ];
 
   const SHAPES = [
-    "arrow", "bolt", "circle", "crown", "diamond", "drop", "heart", "moon",
-    "ring", "spiral", "square", "star", "sun", "triangle", "wave", "zigzag"
+    "arrow", "check", "circle", "cone", "cube", "diamond", "drop", "heart",
+    "moon", "plus", "spiral", "square", "star", "triangle", "wave", "zigzag"
   ];
 
-  const WORD_LIST_TITLES = ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
-  const WORD_LISTS = [ANIMALS, FOODS, PLACES, THINGS, NATURE, SHAPES];
+  const WORD_GROUPS = [
+    { id: "animal", title: "Animal", plural: "Animals", color: "#ff8306", textColor: "#0f172a", words: ANIMALS },
+    { id: "food", title: "Food", plural: "Foods", color: "#c4072d", textColor: "#ffffff", words: FOODS },
+    { id: "place", title: "Place", plural: "Places", color: "#5e7af3", textColor: "#0f172a", words: PLACES },
+    { id: "thing", title: "Thing", plural: "Things", color: "#ffc41a", textColor: "#0f172a", words: THINGS },
+    { id: "nature", title: "Nature", plural: "Nature", color: "#3abf85", textColor: "#0f172a", words: NATURE },
+    { id: "shape", title: "Shape", plural: "Shapes", color: "#6a1cbb", textColor: "#ffffff", words: SHAPES },
+  ];
+  const WORDS_TOTAL = 96;
+  const WORDS_SPACE = 884736; // 96^3
+  const WORD_INDEX_MAP = Object.create(null);
+  const WORD_GROUP_MAP = Object.create(null);
+  for (let g = 0; g < WORD_GROUPS.length; g++) {
+    const grp = WORD_GROUPS[g];
+    for (let i = 0; i < grp.words.length; i++) {
+      const w = grp.words[i];
+      WORD_INDEX_MAP[w] = g * 16 + i;
+      WORD_GROUP_MAP[w] = grp;
+    }
+  }
+
+  function wordGroup(word) {
+    const key = String(word || "").toLowerCase().trim();
+    return WORD_GROUP_MAP[key] || null;
+  }
 
   function getCrypto() {
     const c = globalThis.crypto;
@@ -250,35 +273,29 @@
     return sha256Bytes(concatBytes(teacherPubBytes, sid));
   }
 
+  function wordAtIndex(idx) {
+    const n = ((Number(idx) % WORDS_TOTAL) + WORDS_TOTAL) % WORDS_TOTAL;
+    return WORD_GROUPS[Math.floor(n / 16)].words[n % 16];
+  }
+
   function tagToWords(joinTag) {
-    const tag = Number(joinTag) & 0xffffff;
-    return [
-      ANIMALS[(tag >>> 20) & 15],
-      FOODS[(tag >>> 16) & 15],
-      PLACES[(tag >>> 12) & 15],
-      THINGS[(tag >>> 8) & 15],
-      NATURE[(tag >>> 4) & 15],
-      SHAPES[tag & 15],
-    ];
+    const raw = Math.floor(Number(joinTag) >>> 0) % WORDS_SPACE;
+    const i1 = Math.floor(raw / 9216) % WORDS_TOTAL;
+    const i2 = Math.floor(raw / WORDS_TOTAL) % WORDS_TOTAL;
+    const i3 = raw % WORDS_TOTAL;
+    return [wordAtIndex(i1), wordAtIndex(i2), wordAtIndex(i3)];
   }
 
   function wordsToTag(words) {
-    if (!Array.isArray(words) || words.length !== 6) return null;
+    if (!Array.isArray(words) || words.length !== 3) return null;
     const indices = [];
-    for (let i = 0; i < 6; i++) {
-      const idx = WORD_LISTS[i].indexOf(String(words[i] || "").toLowerCase().trim());
-      if (idx === -1) return null;
+    for (let i = 0; i < 3; i++) {
+      const key = String(words[i] || "").toLowerCase().trim();
+      const idx = WORD_INDEX_MAP[key];
+      if (idx === undefined) return null;
       indices.push(idx);
     }
-    return (
-      ((indices[0] << 20) |
-        (indices[1] << 16) |
-        (indices[2] << 12) |
-        (indices[3] << 8) |
-        (indices[4] << 4) |
-        indices[5]) >>>
-      0
-    );
+    return indices[0] * 9216 + indices[1] * 96 + indices[2];
   }
 
   async function computeWordsAndTag(fingerprintBytes) {
@@ -298,10 +315,10 @@
         iterations: WORDS_ITERATIONS,
       },
       baseKey,
-      24
+      32
     );
-    const b = new Uint8Array(bits);
-    const joinTag = ((b[0] << 16) | (b[1] << 8) | b[2]) >>> 0;
+    const dv = new DataView(bits);
+    const joinTag = dv.getUint32(0, false) % WORDS_SPACE;
     return { joinTag, words: tagToWords(joinTag) };
   }
 
@@ -419,10 +436,11 @@
     return parsed;
   }
 
-  async function computeMatchWords(devicePubBytes) {
+  async function computeMatchNumber(devicePubBytes) {
     const hash = await sha256Bytes(devicePubBytes);
-    // Three words (12 bits), so two waiting students rarely share the same words.
-    return [ANIMALS[hash[0] & 15], FOODS[hash[1] & 15], THINGS[hash[2] & 15]];
+    const dv = new DataView(hash.buffer, hash.byteOffset, hash.byteLength);
+    const n = dv.getUint32(0, false) % 10000;
+    return String(n).padStart(4, "0");
   }
 
   async function encryptState(sessionKey, stateObj) {
@@ -683,8 +701,8 @@
     THINGS,
     NATURE,
     SHAPES,
-    WORD_LIST_TITLES,
-    WORD_LISTS,
+    WORD_GROUPS,
+    wordGroup,
     QR_BASE_URL,
     bytesToBase64Url,
     base64UrlToBytes,
@@ -723,7 +741,7 @@
     openJoinNote,
     sealAdmitMessage,
     openAdmitMessage,
-    computeMatchWords,
+    computeMatchNumber,
     encryptState,
     decryptState,
     encryptScreen,

@@ -91,42 +91,80 @@
       justify-content: center;
     }
     .proj-join-qr svg {
-      height: min(46vh, 420px);
-      width: min(46vh, 420px);
+      height: min(40vh, 360px);
+      width: min(40vh, 360px);
       max-width: 85vw;
       display: block;
     }
+    .proj-words-lead {
+      font-size: clamp(18px, 1.9vw, 24px);
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      margin: 0;
+    }
     .proj-words {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
-      gap: 14px;
+      gap: 18px;
       max-width: 1180px;
+      width: 100%;
     }
     .proj-word-pill {
+      position: relative;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      padding: 10px 18px;
-      border-radius: 12px;
-      border: 2px solid var(--accent-border);
-      background: var(--accent-soft);
-      min-width: 130px;
+      justify-content: center;
+      padding: 10px 20px 12px;
+      border-radius: 16px;
+      border: 3px solid rgba(15, 23, 42, 0.14);
+      min-width: 220px;
+      flex: 1 1 0;
+      max-width: 340px;
+      text-align: center;
     }
-    .proj-word-text {
-      font-size: clamp(32px, 4.1vw, 56px);
+    .proj-word-num {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 15px;
       font-weight: 800;
-      line-height: 1.08;
-      letter-spacing: -0.02em;
-      color: #0f172a;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
     }
     .proj-word-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-top: 2px;
+      font-size: 15px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .proj-word-pic {
+      background: #fff;
+      border-radius: 14px;
+      padding: 6px;
+      margin-bottom: 4px;
+    }
+    .proj-word-pic svg { display: block; width: min(13vh, 130px); height: min(13vh, 130px); }
+    .proj-word-text {
+      font-size: clamp(34px, 4.4vw, 60px);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+    /* A short window (a browser that isn't full screen): everything still fits without scrolling. */
+    @media (max-height: 680px) {
+      .proj-join-qr svg { width: 36vh; height: 36vh; }
+      .proj-word-text { font-size: clamp(28px, 3.4vw, 44px); }
+      .proj-shell { padding-top: 10px; padding-bottom: 10px; gap: 8px; }
+    }
+    @media (max-width: 720px) {
+      .proj-words { flex-wrap: wrap; }
+      .proj-word-pill { min-width: 150px; }
     }
     .proj-hint {
       font-size: clamp(20px, 2vw, 28px);
@@ -209,8 +247,9 @@
         <div>Waiting for the class screen…</div>
       </section>
 
-      <section id="proj-join" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:18px;">
+      <section id="proj-join" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;">
         <div id="proj-qr" class="proj-join-qr"></div>
+        <p id="proj-words-lead" class="proj-words-lead">Tap these three words, in order.</p>
         <div id="proj-words" class="proj-words"></div>
         <div class="proj-hint">Join at <strong>starlightstudio.cc/live</strong></div>
       </section>
@@ -220,6 +259,8 @@
     </main>
   </div>
 
+  <script src="/shared/edu-protocol.js"></script>
+  <script src="/shared/word-pictures.js"></script>
   <script src="/shared/edu-math.js"></script>
   <script src="/shared/edu-screens.js"></script>
   <script>
@@ -282,14 +323,33 @@
         if (mode === "join") {
           var qrEl = document.getElementById("proj-qr");
           qrEl.innerHTML = msg.qrSvg ? String(msg.qrSvg) : "";
+          var P = window.StarlightEduProtocol;
+          var pics = window.StarlightWordPictures || {};
           var words = Array.isArray(msg.words) ? msg.words : [];
-          var titles = Array.isArray(msg.wordTitles) ? msg.wordTitles : ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
-          document.getElementById("proj-words").innerHTML = words.map(function (w, i) {
-            return '<span class="proj-word-pill">' +
-              '<span class="proj-word-text">' + esc(w) + "</span>" +
-              '<span class="proj-word-title">' + esc(titles[i] || "") + "</span>" +
-              "</span>";
-          }).join("");
+          var valid = P && words.length === 3 && P.wordsToTag(words) !== null;
+          var leadEl = document.getElementById("proj-words-lead");
+          var wordsEl = document.getElementById("proj-words");
+          if (valid) {
+            if (leadEl) leadEl.textContent = "Tap these three words, in order.";
+            if (wordsEl) {
+              wordsEl.classList.remove("hidden");
+              wordsEl.innerHTML = words.map(function (w, i) {
+                var grp = P.wordGroup(w) || { title: "", color: "#fdf4ff", textColor: "#0f172a" };
+                return '<span class="proj-word-pill" style="background:' + esc(grp.color) + ';color:' + esc(grp.textColor) + ';">' +
+                  '<span class="proj-word-num">' + (i + 1) + "</span>" +
+                  '<span class="proj-word-title">' + esc(grp.title) + "</span>" +
+                  (pics[w] ? '<span class="proj-word-pic" aria-hidden="true">' + pics[w] + "</span>" : "") +
+                  '<span class="proj-word-text">' + esc(w) + "</span>" +
+                  "</span>";
+              }).join("");
+            }
+          } else {
+            if (leadEl) leadEl.textContent = "Students join with the QR code for this session.";
+            if (wordsEl) {
+              wordsEl.innerHTML = "";
+              wordsEl.classList.add("hidden");
+            }
+          }
         } else if (mode === "screen") {
           screenEl.innerHTML = "";
           var S = window.StarlightEduScreens;

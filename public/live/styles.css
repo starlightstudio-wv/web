@@ -169,21 +169,6 @@ html, body {
   margin-bottom: 14px;
   min-height: 44px;
 }
-.picked-pill {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 2px solid #f0abfc;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-weight: 800;
-  font-size: 16px;
-}
-.picked-pill.empty {
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border-color: var(--border);
-  font-weight: 600;
-}
 
 .word-grid {
   display: grid;
@@ -220,8 +205,8 @@ html, body {
   .word-btn { font-size: 11.5px; letter-spacing: -0.04em; }
 }
 .word-tile-pic {
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,8 +214,8 @@ html, body {
 }
 .word-tile-pic img,
 .word-tile-pic svg {
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
 }
 .word-btn:hover, .word-btn:focus {
@@ -250,22 +235,6 @@ html, body {
   text-align: center;
 }
 
-.match-words-box {
-  display: inline-flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin: 14px 0;
-}
-.match-word {
-  background: var(--accent-soft);
-  color: #701a75;
-  border: 2px solid #f0abfc;
-  border-radius: 12px;
-  padding: 10px 20px;
-  font-size: 26px;
-  font-weight: 800;
-}
 
 .in-badge {
   display: inline-block;
@@ -794,3 +763,98 @@ body:has(> .live-page-overlay:not([style*="none"])) > [id^="sl-"][role="status"]
   overflow: hidden;
 }
 .brand-badge img { display: block; width: 28px; height: 28px; }
+
+/* Round 6 Part B3 — 3-word group picker & 4-digit waiting number */
+.picked-slots-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.picked-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 78px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid transparent;
+}
+.picked-slot.empty {
+  border-style: dashed;
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+}
+.picked-slot-num {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.picked-slot-pic {
+  background: #fff;
+  border-radius: 8px;
+  padding: 3px;
+}
+.picked-slot-pic svg { display: block; width: 36px; height: 36px; }
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.group-btn {
+  min-height: 64px;
+  border: 2px solid rgba(15, 23, 42, 0.14);
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 12px 10px;
+}
+.group-btn:focus-visible {
+  outline: 3px solid #0f172a;
+  outline-offset: 2px;
+}
+.word-group-band {
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  border-radius: 10px 10px 0 0;
+  text-align: center;
+}
+.word-grid-grouped {
+  border: 3px solid #cbd5e1;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  padding: 8px;
+  margin-top: 0;
+}
+/* Phones: use the card's side space, so the longest words stay on one line. */
+@media (max-width: 400px) {
+  .word-group-band, .word-grid-grouped { margin-left: -16px; margin-right: -16px; }
+  .word-grid-grouped { padding: 5px 3px; gap: 4px; }
+  .word-grid-grouped .word-btn { font-size: 12.5px; }
+}
+@media (max-width: 340px) {
+  .word-grid-grouped { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.match-number-inline {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  margin-top: 6px;
+  color: var(--text);
+}

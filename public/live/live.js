@@ -25,19 +25,22 @@
   var HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
   var HEARTBEAT_VISIBILITY_MIN_MS = 60 * 1000;
   var TEACHER_DROPPED_MS = 3 * 60 * 1000;
-  var LIST_TITLES = (P && Array.isArray(P.WORD_LIST_TITLES) && P.WORD_LIST_TITLES.length === 6)
-    ? P.WORD_LIST_TITLES
-    : ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
-  // Optional join-tile pictures (layout B: word with small picture above).
-  // Keys are words from WORD_LISTS; values may be an inline SVG string or image URL.
-  var WORD_PICTURES = {};
+  // One small drawing for each join word (edu-shared/word-pictures.js), as inline SVG.
+  var WORD_PICTURES = window.StarlightWordPictures || {};
+  function wordPicHtml(word, cls) {
+    return WORD_PICTURES[word] ? '<span class="' + cls + '" aria-hidden="true">' + WORD_PICTURES[word] + "</span>" : "";
+  }
 
   var state = {
     view: "loading", // locked | find | words | scan-session | who | card-scan | card-type | codename | waiting | in | removed | ended | reload | notes | note-view
     prevViewBeforeNotes: "find",
     errorMsg: "",
     wordStep: 0,
+    wordSubstep: "group", // "group" | "word"
+    pickedGroupIdx: 0,
     pickedWords: [],
+    wordsRetryable: false,
+    focusWordsHeading: false,
     sessionId: null,
     teacherPubBytes: null,
     deviceKeyPair: null,
@@ -49,7 +52,7 @@
     anonSlots: {}, // one random recipe number per anonymous screen, so its answers can be checked but not traced
     joinId: null,
     joinToken: null,
-    matchWords: [],
+    matchNumber: "",
     teacherMessage: "",
     teacherSeenAt: 0,
     teacherDropped: false,
@@ -238,7 +241,7 @@
         devicePub: P.bytesToBase64(state.devicePubBytes),
         joinId: state.joinId,
         joinToken: state.joinToken,
-        matchWords: state.matchWords,
+        matchNumber: state.matchNumber,
         keyVersion: state.keyVersion,
         slot: state.slot,
         anonSlots: state.anonSlots,
@@ -270,7 +273,7 @@
       state.dtKey = await P.deriveDeviceTeacherKey(priv, teacherKey, P.sessionIdToBytes(state.sessionId));
       state.joinId = data.joinId;
       state.joinToken = data.joinToken;
-      state.matchWords = Array.isArray(data.matchWords) ? data.matchWords : await P.computeMatchWords(state.devicePubBytes);
+      state.matchNumber = (typeof data.matchNumber === "string" && /^\d{4}$/.test(data.matchNumber)) ? data.matchNumber : await P.computeMatchNumber(state.devicePubBytes);
       state.keyVersion = Number(data.keyVersion || 0);
       state.slot = Number(data.slot || 1);
       state.anonSlots = data.anonSlots || {};
@@ -316,7 +319,7 @@
     state.anonSlots = {};
     state.joinId = null;
     state.joinToken = null;
-    state.matchWords = [];
+    state.matchNumber = "";
     state.lastHeartbeatAt = 0;
     state.teacherSeenAt = 0;
     state.teacherDropped = false;
@@ -358,6 +361,7 @@
       return false;
     }
     if (!resp.ok) {
+      if (opts && opts.expectedWords && (resp.status === 429 || resp.status >= 500)) throw { status: resp.status };
       state.errorMsg = resp.data.error || "Could not find that session.";
       render();
       return false;
@@ -415,39 +419,47 @@
     return true;
   }
 
-  async function findByWords() {
-    var tag = P.wordsToTag(state.pickedWords);
-    if (tag == null) {
-      state.errorMsg = "Check the words on the board.";
-      state.view = "find";
-      render();
-      return;
-    }
-    state.view = "checking";
-    state.errorMsg = "";
-    render();
-
-    var resp = await eduFetch("/find?tag=" + encodeURIComponent(String(tag)));
-    if (!resp.ok || !Array.isArray(resp.data.sessions) || !resp.data.sessions.length) {
-      state.errorMsg = "Check the words on the board.";
+  // Back to the word picker with a message. keepPicks leaves the three words and offers Try again.
+  function showWordsAgain(message, keepPicks) {
+    state.errorMsg = message;
+    state.wordsRetryable = Boolean(keepPicks);
+    if (!keepPicks) {
       state.pickedWords = [];
       state.wordStep = 0;
-      state.view = "find";
-      render();
-      return;
+      state.wordSubstep = "group";
     }
-
-    for (var i = 0; i < resp.data.sessions.length; i++) {
-      var ok = await verifyHelloAndAdvance(resp.data.sessions[i], { expectedWords: state.pickedWords });
-      if (ok) return;
-      if (state.view === "reload" || state.errorMsg === "This session is for a different class.") return;
-    }
-
-    state.errorMsg = "Check the words on the board.";
-    state.pickedWords = [];
-    state.wordStep = 0;
-    state.view = "find";
+    state.focusWordsHeading = true;
+    state.view = "words";
     render();
+  }
+
+  async function findByWords() {
+    var wrongWords = "Check the words on the board, and tap them in order.";
+    var tag = P.wordsToTag(state.pickedWords);
+    if (tag == null) return showWordsAgain(wrongWords, false);
+    state.view = "checking";
+    state.errorMsg = "";
+    state.wordsRetryable = false;
+    render();
+
+    // Only a real "no match" clears the words. Any other trouble keeps them, with Try again.
+    try {
+      var resp = await eduFetch("/find?tag=" + encodeURIComponent(String(tag)));
+      if (!resp.ok) throw { status: resp.status };
+      var ids = Array.isArray(resp.data.sessions) ? resp.data.sessions : [];
+      for (var i = 0; i < ids.length; i++) {
+        var ok = await verifyHelloAndAdvance(ids[i], { expectedWords: state.pickedWords });
+        if (ok) return;
+        if (state.view === "reload" || state.errorMsg === "This session is for a different class.") return;
+      }
+    } catch (err) {
+      var status = err && err.status;
+      return showWordsAgain(
+        status === 429 ? "Too many tries right now. Wait a moment and try again."
+          : status ? "Something went wrong. Wait a moment and try again."
+            : "You seem to be offline. Check your connection and try again.", true);
+    }
+    showWordsAgain(wrongWords, false);
   }
 
   async function performJoin(noteObj) {
@@ -512,7 +524,7 @@
       state.dtKey = dtKey;
       state.joinId = resp.data.joinId;
       state.joinToken = resp.data.joinToken;
-      state.matchWords = await P.computeMatchWords(devPubBytes);
+      state.matchNumber = await P.computeMatchNumber(devPubBytes);
       state.view = "joining";
       state.joinedAt = Date.now();
       await saveSessionState();
@@ -1528,7 +1540,7 @@
       root.innerHTML =
         '<div class="live-card">' + errHtml +
         "<h1>Join your class</h1>" +
-        "<p>Tap the six words on the board to join.</p>" +
+        "<p>Tap the three words on the board to join.</p>" +
         '<div class="btn-stack">' +
         '<button id="btn-start-words" class="big-btn primary" type="button">Tap the words on the board</button>' +
         (canScan ? '<button id="btn-scan-session" class="big-btn" type="button">Scan the code on the board</button>' : "") +
@@ -1537,7 +1549,10 @@
       document.getElementById("btn-start-words")?.addEventListener("click", function () {
         state.pickedWords = [];
         state.wordStep = 0;
+        state.wordSubstep = "group";
+        state.wordsRetryable = false;
         state.errorMsg = "";
+        state.focusWordsHeading = true;
         state.view = "words";
         render();
       });
@@ -1553,49 +1568,110 @@
     }
 
     if (state.view === "words") {
-      var list = P.WORD_LISTS[state.wordStep].slice().sort();
-      var stepTitle = LIST_TITLES[state.wordStep] || ("Word " + (state.wordStep + 1));
-      var pills = [0, 1, 2, 3, 4, 5].map(function (i) {
-        return state.pickedWords[i]
-          ? '<span class="picked-pill">' + esc(state.pickedWords[i]) + "</span>"
-          : '<span class="picked-pill empty">' + esc(LIST_TITLES[i]) + "</span>";
-      }).join("");
-      var buttons = list.map(function (w) {
-        var pic = WORD_PICTURES[w];
-        var picHtml = "";
-        if (typeof pic === "string" && pic.trim()) {
-          if (pic.trim().startsWith("<svg")) {
-            picHtml = '<span class="word-tile-pic" aria-hidden="true">' + pic + "</span>";
-          } else {
-            picHtml = '<span class="word-tile-pic" aria-hidden="true"><img src="' + esc(pic) + '" alt="" /></span>';
-          }
+      var groups = P.WORD_GROUPS;
+      var pills = [0, 1, 2].map(function (i) {
+        var pw = state.pickedWords[i];
+        if (pw) {
+          var pgrp = P.wordGroup(pw) || { title: "", color: "#e2e8f0", textColor: "#0f172a" };
+          var srText = "Word " + (i + 1) + ", " + pgrp.title + ", " + pw;
+          return '<span class="picked-slot filled" role="img" style="background:' + esc(pgrp.color) + ';color:' + esc(pgrp.textColor) + ';" aria-label="' + esc(srText) + '">' +
+            '<span class="picked-slot-num" aria-hidden="true">' + (i + 1) + "</span>" +
+            wordPicHtml(pw, "picked-slot-pic") +
+            '<span class="picked-slot-word" aria-hidden="true">' + esc(pw) + "</span>" +
+            "</span>";
         }
-        return '<button class="word-btn" data-word="' + esc(w) + '" type="button">' + picHtml + "<span>" + esc(w) + "</span></button>";
+        return '<span class="picked-slot empty" role="img" aria-label="Word ' + (i + 1) + ' not picked">' +
+          '<span class="picked-slot-num" aria-hidden="true">' + (i + 1) + "</span>" +
+          "</span>";
       }).join("");
+
+      var retryHtml = state.wordsRetryable
+        ? '<button id="btn-words-retry" class="big-btn primary" type="button">Try again</button>'
+        : "";
+
+      var headingText = "";
+      var bodyHtml = "";
+      if (state.wordsRetryable) {
+        headingText = "Your three words";
+      } else if (state.wordSubstep === "group") {
+        headingText = "Word " + (state.wordStep + 1) + " of 3: tap its color.";
+        bodyHtml = '<div class="group-grid">' + groups.map(function (g, idx) {
+          return '<button class="group-btn" data-gidx="' + idx + '" type="button" style="background:' + esc(g.color) + ';color:' + esc(g.textColor) + ';">' +
+            esc(g.title) + "</button>";
+        }).join("") + "</div>";
+      } else {
+        var curGrp = groups[state.pickedGroupIdx] || groups[0];
+        var sortedWords = curGrp.words.slice().sort();
+        headingText = "Word " + (state.wordStep + 1) + " of 3: tap the word.";
+        var wordBtns = sortedWords.map(function (w) {
+          return '<button class="word-btn" data-word="' + esc(w) + '" type="button">' + wordPicHtml(w, "word-tile-pic") + "<span>" + esc(w) + "</span></button>";
+        }).join("");
+        bodyHtml =
+          '<div class="word-group-band" style="background:' + esc(curGrp.color) + ';color:' + esc(curGrp.textColor) + ';">' + esc(curGrp.title) + "</div>" +
+          '<div class="word-grid word-grid-grouped" style="border-color:' + esc(curGrp.color) + ';">' + wordBtns + "</div>";
+      }
+
       root.innerHTML =
         '<div class="live-card">' + errHtml +
-        "<h1>Tap the " + esc(stepTitle.toLowerCase()) + " on the screen.</h1>" +
-        '<div class="picked-words">' + pills + "</div>" +
-        '<div class="word-grid">' + buttons + "</div>" +
-        '<div class="btn-stack" style="margin-top:16px;"><button id="btn-words-back" class="big-btn ghost" type="button">Back</button></div>' +
+        '<h1 id="words-heading" tabindex="-1">' + esc(headingText) + "</h1>" +
+        '<div class="picked-words picked-slots-3">' + pills + "</div>" +
+        bodyHtml +
+        '<div class="btn-stack" style="margin-top:16px;">' + retryHtml + '<button id="btn-words-back" class="big-btn ghost" type="button">Back</button></div>' +
         "</div>";
+
+      if (state.focusWordsHeading) {
+        state.focusWordsHeading = false;
+        try { document.getElementById("words-heading")?.focus(); } catch (_) {}
+      }
+
+      root.querySelectorAll(".group-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.pickedGroupIdx = Number(btn.dataset.gidx || 0);
+          state.wordSubstep = "word";
+          state.errorMsg = "";
+          state.wordsRetryable = false;
+          state.focusWordsHeading = true;
+          render();
+        });
+      });
+
       root.querySelectorAll(".word-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.pickedWords[state.wordStep] = btn.dataset.word;
-          if (state.wordStep < 5) {
+          state.errorMsg = "";
+          state.wordsRetryable = false;
+          if (state.wordStep < 2) {
             state.wordStep += 1;
+            state.wordSubstep = "group";
+            state.focusWordsHeading = true;
             render();
           } else {
             findByWords();
           }
         });
       });
+
+      document.getElementById("btn-words-retry")?.addEventListener("click", function () {
+        findByWords();
+      });
+
       document.getElementById("btn-words-back")?.addEventListener("click", function () {
-        if (state.wordStep === 0) {
+        state.errorMsg = "";
+        state.wordsRetryable = false;
+        // One tap at a time: a kept third word, then the group, then the word before it.
+        state.focusWordsHeading = true;
+        if (state.pickedWords.length > state.wordStep) {
+          state.pickedWords = state.pickedWords.slice(0, state.wordStep);
+        } else if (state.wordSubstep === "word") {
+          state.wordSubstep = "group";
+        } else if (state.wordStep === 0) {
+          state.focusWordsHeading = false;
           state.view = "find";
         } else {
-          state.pickedWords = state.pickedWords.slice(0, state.wordStep - 1);
           state.wordStep -= 1;
+          state.pickedGroupIdx = Math.max(0, P.WORD_GROUPS.indexOf(P.wordGroup(state.pickedWords[state.wordStep])));
+          state.pickedWords = state.pickedWords.slice(0, state.wordStep);
+          state.wordSubstep = "word";
         }
         render();
       });
@@ -1697,14 +1773,10 @@
     }
 
     if (state.view === "waiting") {
-      var mw = state.matchWords.map(function (w) {
-        return '<span class="match-word">' + esc(w) + "</span>";
-      }).join("");
       root.innerHTML =
         '<div class="live-card">' +
         "<h1>Waiting for your teacher…</h1>" +
-        "<p>If your teacher asks for your words, tell them these words:</p>" +
-        '<div class="match-words-box">' + mw + "</div>" +
+        "<p>If your teacher asks, your number is <strong class='match-number-inline'>" + esc(state.matchNumber || "----") + "</strong></p>" +
         "</div>";
       return;
     }
