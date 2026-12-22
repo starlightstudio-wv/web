@@ -30,7 +30,8 @@
       libBtn.classList.toggle("active", target === "library");
       libBtn.setAttribute("aria-pressed", target === "library" ? "true" : "false");
     }
-    if (prev !== target && window.StarlightEducatorUnlocked?.onTabChange) {
+    // In Preview the tabs hold the sample class, even if the unlocked app was open before.
+    if (prev !== target && !document.body.classList.contains("is-locked") && window.StarlightEducatorUnlocked?.onTabChange) {
       window.StarlightEducatorUnlocked.onTabChange(target, prev);
     }
   }
@@ -149,16 +150,28 @@
     });
   }
 
+  function setTabbarVisible(visible) {
+    var nav = document.querySelector(".tabbar");
+    if (nav) nav.hidden = !visible;
+  }
+
+  function getCurrentTab() {
+    return currentTab;
+  }
+
   window.StarlightEducatorShell = {
     hasFileHandleSupport: hasFileHandleSupport,
     isClassesLocked: isClassesLocked,
+    isClassesBlocked: function () { return classesBlocked; },
     getClassesLockMessage: getClassesLockMessage,
     lockClassesForSession: lockClassesForSession,
     applyClassesLockUI: applyClassesLockUI,
     closeAllMenus: function () { closeAllMenus(false); },
     showClassesLockNote: showClassesLockNote,
     switchTab: switchTab,
-    openLibrary: openLibrary
+    openLibrary: openLibrary,
+    setTabbarVisible: setTabbarVisible,
+    getCurrentTab: getCurrentTab
   };
 
   function setupMenus() {
@@ -516,6 +529,8 @@
       banner?.classList.remove("hidden");
       document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = true; });
       applyClassesLockUI();
+      setTabbarVisible(true);
+      if (currentTab === "start") switchTab("roster");
       if (window.StarlightEducatorPreview?.onLockStateChange) {
         window.StarlightEducatorPreview.onLockStateChange(false);
       }
@@ -525,6 +540,7 @@
     // Cover the page until the unlocked app is drawn, so the sample class never flashes.
     if (!unlockedBooted) showBootLoading();
     ensurePreviewInit();
+    var wasLocked = document.body.classList.contains("is-locked");
     document.body.classList.remove("is-locked");
     banner?.classList.add("hidden");
     document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = false; });
@@ -533,7 +549,11 @@
       window.StarlightEducatorPreview.onLockStateChange(true);
     }
 
-    if (unlockedBooted) return;
+    if (unlockedBooted) {
+      // Unlocked again after a move: put the teacher's own page back in place of the sample class.
+      if (wasLocked) window.StarlightEducatorUnlocked?.renderAll?.();
+      return;
+    }
     unlockedBooted = true;
 
     try {

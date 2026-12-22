@@ -88,16 +88,17 @@
     </div>
 
     <!-- Main Tab Bar -->
-    <nav class="tabbar" aria-label="Educator sections">
+    <nav id="main-tabbar" class="tabbar" aria-label="Educator sections">
       <button class="nav-tab active" data-tab="roster" type="button">Roster</button>
       <button class="nav-tab" data-tab="decks" type="button">Decks</button>
-      <button class="nav-tab" data-tab="live" type="button">Live</button>
+      <button class="nav-tab" id="nav-tab-live" data-tab="live" type="button">Live<span id="live-tab-bulb" class="live-tab-bulb hidden"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.7 16.3C9.7 14.7 7.4 13.8 7.4 11A4.6 4.6 0 0 1 16.6 11C16.6 13.8 14.3 14.7 14.3 16.3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10 18.4H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M11.2 20.4H12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M12 4V2.8M5 11H3.8M19 11H20.2M7.1 6.1L6.2 5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg><span class="sr-only">session running</span></span></button>
       <button class="nav-tab" id="nav-tab-results" data-tab="results" type="button">Results</button>
       <button class="nav-tab" data-tab="grades" type="button">Grades</button>
     </nav>
 
     <!-- Workspace -->
     <main class="workspace">
+      <section id="tab-start" class="tab-panel hidden"></section>
       <section id="tab-roster" class="tab-panel"></section>
       <section id="tab-decks" class="tab-panel hidden"></section>
       <section id="tab-live" class="tab-panel hidden"></section>

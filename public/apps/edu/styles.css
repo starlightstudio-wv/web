@@ -1340,3 +1340,77 @@ table.grades-grid td:last-child {
 @media (pointer: coarse) {
   .grades-cell-btn, .grades-cell-input, .grades-cell-undo, .grades-col-head-btn { min-height: 44px; }
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.tabbar[hidden] { display: none !important; }
+.live-tab-bulb {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  vertical-align: -2px;
+}
+.live-heading-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: 'Manrope', var(--font);
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  flex-wrap: wrap;
+}
+.live-heading-brand img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  flex-shrink: 0;
+}
+.live-heading-words {
+  font-weight: 700;
+  color: var(--text);
+}
+.start-other-section {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.start-other-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-muted);
+  user-select: none;
+  padding: 2px 0;
+}
+.start-other-summary:hover { color: var(--text); }
+.start-other-hint {
+  margin: 6px 0 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.start-other-section .recent-list { margin-top: 8px; }
+.start-decks-card { margin-top: 14px; }
+.start-decks-card .section-head { margin-bottom: 0; }
+.start-tip {
+  margin: 12px 2px 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.decks-back-row { margin-bottom: 10px; }
+@media (max-width: 520px) {
+  .live-heading-brand { font-size: 15px; gap: 6px; }
+  .live-heading-brand img { width: 20px; height: 20px; }
+}
+/* No class open: no dots around an empty term. */
+.class-sep:has(+ #disp-class-term:empty), #disp-class-term:empty + .class-sep { display: none; }
