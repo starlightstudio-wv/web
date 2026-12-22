@@ -808,6 +808,7 @@
           ct: item.ct,
         };
         if (item.anon && item.epk) payload.epk = item.epk;
+        if (item.anon && item.rid) payload.rid = item.rid;
         var resp = await eduFetch("/s/" + encodeURIComponent(state.sessionId) + "/r", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -824,7 +825,7 @@
         }
         if (resp.ok || resp.status === 409) {
           await idbDelete(IDB_STORE_OUTBOX, item.id);
-          state.submissionStatuses[k] = "Sent ✓";
+          state.submissionStatuses[k] = resp.ok ? "Sent ✓" : "Not sent. You already answered this poll.";
         } else if (resp.status === 400 || resp.status === 403 || resp.status === 404) {
           // Retrying can't fix these. Keep the answer for the save-a-file offer.
           item.failed = true;
@@ -916,6 +917,8 @@
       ct: P.bytesToBase64(ctBytes),
       epk: epkB64,
     };
+    // Lets the server spot a retry. It isn't in the answer, so it can't link the answer to this device.
+    if (anon) outboxItem.rid = P.bytesToBase64Url(crypto.getRandomValues(new Uint8Array(8)));
 
     await idbPut(IDB_STORE_OUTBOX, outboxItem.id, outboxItem);
     state.outboxItems.push(outboxItem);
