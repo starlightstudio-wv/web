@@ -617,6 +617,10 @@ import Base from '../layouts/Base.astro';
       }
     }
 
+    const codeInEl = document.getElementById("code-in");
+    if (codeInEl && window.StarlightLicense && typeof window.StarlightLicense.attachCodeFormatter === "function") {
+      window.StarlightLicense.attachCodeFormatter(codeInEl, { mode: "auto" });
+    }
     document.getElementById("code-form").addEventListener("submit", function (e) {
       e.preventDefault();
       activateCode(document.getElementById("code-in").value);

@@ -57,6 +57,9 @@
     var input = document.getElementById("unlock-code-input");
     var errEl = document.getElementById("unlock-error");
     var submitBtn = document.getElementById("btn-submit-unlock");
+    if (input && window.StarlightLicense && typeof window.StarlightLicense.attachCodeFormatter === "function") {
+      window.StarlightLicense.attachCodeFormatter(input, { mode: "educator" });
+    }
 
     var openModal = function () {
       errEl.textContent = "";
@@ -249,12 +252,62 @@
     modal?.addEventListener("click", function (e) { if (e.target === modal) close(); });
   }
 
+  function showBootLoading() {
+    var el = document.getElementById("sl-boot-loading");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "sl-boot-loading";
+    el.setAttribute("role", "status");
+    el.textContent = "Loading…";
+    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;";
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function hideBootLoading() {
+    var el = document.getElementById("sl-boot-loading");
+    if (el) el.remove();
+  }
+
+  function hasValidStoredPassOffline() {
+    try {
+      var pass = localStorage.getItem("sl_pass");
+      if (!pass) return false;
+      var parts = pass.split(".");
+      if (parts.length !== 3) return false;
+      var b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      var pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      var payload = JSON.parse(atob(b64 + pad));
+      return Boolean(payload && payload.exp && payload.exp * 1000 > Date.now() && payload.role !== "student");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hasSavedCode() {
+    try {
+      return Boolean(localStorage.getItem("sl_code"));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  var previewInitialized = false;
+  function ensurePreviewInit() {
+    if (previewInitialized) return;
+    previewInitialized = true;
+    if (window.StarlightEducatorPreview?.init) {
+      window.StarlightEducatorPreview.init();
+    }
+  }
+
   async function bootIfUnlocked() {
     var unlocked = window.StarlightLicense && window.StarlightLicense.isUnlocked();
     var info = window.StarlightLicense && window.StarlightLicense.getStatus ? window.StarlightLicense.getStatus() : {};
     var banner = document.getElementById("preview-banner");
 
     if (!unlocked || info.role === "student") {
+      ensurePreviewInit();
       document.body.classList.add("is-locked");
       banner?.classList.remove("hidden");
       document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = true; });
@@ -264,6 +317,9 @@
       return;
     }
 
+    // Cover the page until the unlocked app is drawn, so the sample class never flashes.
+    if (!unlockedBooted) showBootLoading();
+    ensurePreviewInit();
     document.body.classList.remove("is-locked");
     banner?.classList.add("hidden");
     document.querySelectorAll(".unlocked-only").forEach(function (el) { el.disabled = false; });
@@ -286,6 +342,8 @@
       unlockedBooted = false;
       console.error("Failed to boot unlocked Starlight Educator:", err);
       document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
+    } finally {
+      hideBootLoading();
     }
   }
 
@@ -295,18 +353,38 @@
     var unlockApi = setupUnlockModal();
     setupInfoModal(unlockApi.openModal);
 
-    if (window.StarlightEducatorPreview?.init) {
-      window.StarlightEducatorPreview.init();
+    if (!window.StarlightLicense) {
+      ensurePreviewInit();
+      return;
     }
 
-    if (window.StarlightLicense) {
-      window.StarlightLicense.onStatusChange(function () {
-        bootIfUnlocked();
-        if (document.getElementById("info-modal")?.classList.contains("open")) {
-          renderInfoModal(unlockApi.openModal);
-        }
-      });
+    var decided = false;
+    var waitTimer = null;
+    var finishDecision = function () {
+      if (decided) return;
+      decided = true;
+      if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; }
+      hideBootLoading();
       bootIfUnlocked();
+    };
+
+    window.StarlightLicense.onStatusChange(function () {
+      finishDecision();
+      bootIfUnlocked();
+      if (document.getElementById("info-modal")?.classList.contains("open")) {
+        renderInfoModal(unlockApi.openModal);
+      }
+    });
+
+    if (window.StarlightLicense.isUnlocked()) {
+      finishDecision();
+    } else if (hasValidStoredPassOffline() || hasSavedCode()) {
+      showBootLoading();
+      waitTimer = setTimeout(function () {
+        finishDecision();
+      }, 4000);
+    } else {
+      finishDecision();
     }
   });
 })();

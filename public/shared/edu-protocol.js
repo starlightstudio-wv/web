@@ -27,52 +27,40 @@
   const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O, U
   const QR_BASE_URL = "https://starlightstudio.cc/live/";
 
-  // Four word lists, 64 short everyday child-friendly words each (no duplicates across lists).
-  const COLORS = [
-    "amber", "aqua", "beige", "berry", "black", "blue", "brass", "brick",
-    "bright", "bronze", "brown", "cedar", "chalk", "clay", "clear", "cloud",
-    "coal", "copper", "cream", "dark", "deep", "denim", "fair", "fern",
-    "frost", "gold", "gray", "green", "hazel", "ice", "indigo", "ivory",
-    "jade", "jet", "lilac", "linen", "light", "maple", "moss", "navy",
-    "neon", "night", "opal", "orchid", "pale", "pearl", "pink", "purple",
-    "red", "rose", "ruby", "rust", "sage", "sand", "shiny", "silver",
-    "sky", "slate", "snow", "soft", "sunny", "tan", "teal", "white"
-  ];
-
+  // Six word lists, 16 short everyday child-friendly words each (no duplicates across lists).
+  // 4 bits per word × 6 picks = same 24-bit join tag.
   const ANIMALS = [
-    "alpaca", "ant", "badger", "bat", "bear", "beaver", "bee", "bird",
-    "bison", "bobcat", "bunny", "camel", "cat", "chick", "clam", "crab",
-    "crane", "crow", "deer", "dog", "dove", "duck", "eagle", "elk",
-    "emu", "falcon", "ferret", "finch", "fish", "fox", "frog", "gecko",
-    "goat", "goose", "gull", "hare", "hawk", "heron", "hippo", "horse",
-    "jay", "koala", "lamb", "lark", "lemur", "llama", "loon", "lynx",
-    "mole", "moose", "moth", "mouse", "newt", "otter", "owl", "panda",
-    "parrot", "pig", "pony", "puffin", "puppy", "rabbit", "robin", "seal"
+    "ant", "bear", "bee", "cat", "cow", "crab", "deer", "dog",
+    "duck", "fish", "fox", "frog", "horse", "owl", "pig", "turtle"
   ];
 
   const FOODS = [
-    "apple", "bagel", "banana", "bean", "bread", "bun", "butter", "cake",
-    "carrot", "celery", "cheese", "cherry", "chili", "chip", "cocoa", "cookie",
-    "corn", "cupcake", "date", "donut", "egg", "fig", "flour", "fudge",
-    "grape", "gravy", "honey", "jam", "jelly", "juice", "kiwi", "lemon",
-    "lime", "mango", "melon", "milk", "mint", "muffin", "noodle", "oat",
-    "olive", "onion", "orange", "pasta", "pea", "peach", "peanut", "pear",
-    "pepper", "pickle", "pie", "pizza", "plum", "potato", "pretzel", "raisin",
-    "rice", "roll", "salad", "soup", "taco", "toast", "waffle", "yogurt"
+    "apple", "banana", "bread", "cake", "carrot", "cheese", "cherry", "cookie",
+    "corn", "egg", "grape", "lemon", "pie", "pizza", "taco", "waffle"
   ];
 
   const PLACES = [
-    "attic", "barn", "bay", "beach", "bench", "bridge", "brook", "cabin",
-    "camp", "canal", "canyon", "cape", "cave", "city", "cliff", "coast",
-    "cove", "creek", "deck", "desert", "dock", "dune", "farm", "field",
-    "forest", "fort", "garden", "gate", "grove", "harbor", "hill", "home",
-    "hut", "island", "jungle", "lake", "lane", "lawn", "ledge", "marsh",
-    "meadow", "mill", "mount", "park", "pass", "path", "peak", "pier",
-    "plain", "pond", "porch", "port", "ridge", "river", "road", "rock",
-    "room", "school", "shore", "spring", "street", "town", "trail", "valley"
+    "barn", "beach", "bridge", "cabin", "castle", "cave", "city", "farm",
+    "forest", "garden", "island", "lake", "mountain", "park", "river", "school"
   ];
 
-  const WORD_LISTS = [COLORS, ANIMALS, FOODS, PLACES];
+  const THINGS = [
+    "ball", "bell", "boat", "book", "car", "clock", "cup", "drum",
+    "hat", "key", "kite", "lamp", "rocket", "shoe", "train", "umbrella"
+  ];
+
+  const NATURE = [
+    "acorn", "cactus", "feather", "flower", "leaf", "log", "mushroom", "pinecone",
+    "rainbow", "rock", "seed", "shell", "snowflake", "sprout", "tree", "tulip"
+  ];
+
+  const SHAPES = [
+    "arrow", "bolt", "circle", "crown", "diamond", "drop", "heart", "moon",
+    "ring", "spiral", "square", "star", "sun", "triangle", "wave", "zigzag"
+  ];
+
+  const WORD_LIST_TITLES = ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
+  const WORD_LISTS = [ANIMALS, FOODS, PLACES, THINGS, NATURE, SHAPES];
 
   function getCrypto() {
     const c = globalThis.crypto;
@@ -265,22 +253,32 @@
   function tagToWords(joinTag) {
     const tag = Number(joinTag) & 0xffffff;
     return [
-      COLORS[(tag >>> 18) & 63],
-      ANIMALS[(tag >>> 12) & 63],
-      FOODS[(tag >>> 6) & 63],
-      PLACES[tag & 63],
+      ANIMALS[(tag >>> 20) & 15],
+      FOODS[(tag >>> 16) & 15],
+      PLACES[(tag >>> 12) & 15],
+      THINGS[(tag >>> 8) & 15],
+      NATURE[(tag >>> 4) & 15],
+      SHAPES[tag & 15],
     ];
   }
 
   function wordsToTag(words) {
-    if (!Array.isArray(words) || words.length !== 4) return null;
+    if (!Array.isArray(words) || words.length !== 6) return null;
     const indices = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const idx = WORD_LISTS[i].indexOf(String(words[i] || "").toLowerCase().trim());
       if (idx === -1) return null;
       indices.push(idx);
     }
-    return ((indices[0] << 18) | (indices[1] << 12) | (indices[2] << 6) | indices[3]) >>> 0;
+    return (
+      ((indices[0] << 20) |
+        (indices[1] << 16) |
+        (indices[2] << 12) |
+        (indices[3] << 8) |
+        (indices[4] << 4) |
+        indices[5]) >>>
+      0
+    );
   }
 
   async function computeWordsAndTag(fingerprintBytes) {
@@ -423,7 +421,8 @@
 
   async function computeMatchWords(devicePubBytes) {
     const hash = await sha256Bytes(devicePubBytes);
-    return [COLORS[hash[0] & 63], ANIMALS[hash[1] & 63]];
+    // Three words (12 bits), so two waiting students rarely share the same words.
+    return [ANIMALS[hash[0] & 15], FOODS[hash[1] & 15], THINGS[hash[2] & 15]];
   }
 
   async function encryptState(sessionKey, stateObj) {
@@ -678,10 +677,13 @@
     MAX_ITEM_BYTES,
     MAX_DECK_BYTES,
     MAX_MESSAGE_CHARS,
-    COLORS,
     ANIMALS,
     FOODS,
     PLACES,
+    THINGS,
+    NATURE,
+    SHAPES,
+    WORD_LIST_TITLES,
     WORD_LISTS,
     QR_BASE_URL,
     bytesToBase64Url,

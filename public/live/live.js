@@ -22,7 +22,15 @@
   var HANDOFF_STORE_NAME = "outbox";
   var HANDIN_CHANNEL_NAME = "starlight-handin";
   var POLL_MS = 2000;
-  var LIST_TITLES = ["Color", "Animal", "Food", "Place"];
+  var HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
+  var HEARTBEAT_VISIBILITY_MIN_MS = 60 * 1000;
+  var TEACHER_DROPPED_MS = 3 * 60 * 1000;
+  var LIST_TITLES = (P && Array.isArray(P.WORD_LIST_TITLES) && P.WORD_LIST_TITLES.length === 6)
+    ? P.WORD_LIST_TITLES
+    : ["Animal", "Food", "Place", "Thing", "Nature", "Shape"];
+  // Optional join-tile pictures (layout B: word with small picture above).
+  // Keys are words from WORD_LISTS; values may be an inline SVG string or image URL.
+  var WORD_PICTURES = {};
 
   var state = {
     view: "loading", // locked | find | words | scan-session | who | card-scan | card-type | codename | waiting | in | removed | ended | reload | notes | note-view
@@ -42,6 +50,8 @@
     joinToken: null,
     matchWords: [],
     teacherMessage: "",
+    teacherSeenAt: 0,
+    teacherDropped: false,
     lastStateVersion: 0,
     screens: [], // [[screenId, screenKeyB64Url, flags], ...]
     curScreenId: null,
@@ -55,6 +65,9 @@
     submissionFeedback: {}, // "<screenId>:<askId>" -> feedback string
     outboxItems: [], // durable unsent items for this session
     outboxTimer: null,
+    heartbeatTimer: null,
+    lastHeartbeatAt: 0,
+    joinedAt: 0,
     cardCodeDraft: "",
     codeNameDraft: "",
     pollTimer: null,
@@ -300,6 +313,9 @@
     state.joinId = null;
     state.joinToken = null;
     state.matchWords = [];
+    state.lastHeartbeatAt = 0;
+    state.teacherSeenAt = 0;
+    state.teacherDropped = false;
     state.teacherMessage = "";
     state.lastStateVersion = 0;
     state.screens = [];
@@ -493,7 +509,8 @@
       state.joinId = resp.data.joinId;
       state.joinToken = resp.data.joinToken;
       state.matchWords = await P.computeMatchWords(devPubBytes);
-      state.view = "waiting";
+      state.view = "joining";
+      state.joinedAt = Date.now();
       await saveSessionState();
       render();
       pollMe();
@@ -518,6 +535,54 @@
     }
   }
 
+  function stopHeartbeatLoop() {
+    if (state.heartbeatTimer) {
+      clearInterval(state.heartbeatTimer);
+      state.heartbeatTimer = null;
+    }
+  }
+
+  async function sendHeartbeat(force) {
+    if (state.view !== "in" || !state.sessionId || !state.joinId || !state.joinToken) return;
+    var now = Date.now();
+    if (!force && state.lastHeartbeatAt > 0 && now - state.lastHeartbeatAt < HEARTBEAT_VISIBILITY_MIN_MS) {
+      return;
+    }
+    try {
+      var resp = await eduFetch("/s/" + encodeURIComponent(state.sessionId) + "/hb", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ joinId: state.joinId, joinToken: state.joinToken })
+      });
+      if (resp.ok || resp.status === 429) {
+        state.lastHeartbeatAt = Date.now();
+      } else if (resp.status === 403 && state.view === "in") {
+        pollMe(); // Joined on another device, or removed: show that instead of a dead screen.
+      }
+    } catch (_) {}
+  }
+
+  function startHeartbeatLoop() {
+    stopHeartbeatLoop();
+    sendHeartbeat(false);
+    state.heartbeatTimer = setInterval(function () {
+      if (document.visibilityState === "hidden") return;
+      sendHeartbeat(false);
+    }, HEARTBEAT_INTERVAL_MS);
+  }
+
+  async function sendLeaveBestEffort() {
+    if (!state.sessionId || !state.joinId || !state.joinToken) return;
+    try {
+      await eduFetch("/s/" + encodeURIComponent(state.sessionId) + "/leave", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ joinId: state.joinId, joinToken: state.joinToken })
+      });
+    } catch (_) {}
+  }
+
   async function pollMe() {
     stopPolling();
     if (!state.sessionId || !state.joinId || !state.joinToken) return;
@@ -528,17 +593,24 @@
         body: JSON.stringify({ joinId: state.joinId, joinToken: state.joinToken })
       });
       if (resp.status === 410) {
+        stopHeartbeatLoop();
         state.view = "ended";
         clearSavedSession();
         render();
         return;
       }
       if (resp.ok) {
-        if (resp.data.status === "removed") {
-          state.view = "removed";
+        if (resp.data.status === "removed" || resp.data.status === "left") {
+          stopHeartbeatLoop();
+          state.view = resp.data.status === "removed" ? "removed" : "find";
           clearSavedSession();
           render();
           return;
+        }
+        // Most students are let in within a few seconds, so keep "Joining your class…" until then.
+        if (resp.data.status === "waiting" && state.view !== "waiting" && Date.now() - state.joinedAt > 6000) {
+          state.view = "waiting";
+          render();
         }
         if (resp.data.status === "admitted" && resp.data.admit) {
           var admit = await P.openAdmitMessage(state.dtKey, P.base64ToBytes(resp.data.admit));
@@ -551,6 +623,7 @@
           state.view = "in";
           await saveSessionState();
           render();
+          startHeartbeatLoop();
           flushOutbox();
           pollState();
           drainHandoffQueue();
@@ -606,6 +679,7 @@
     try {
       var resp = await eduFetch("/s/" + encodeURIComponent(state.sessionId) + "/state");
       if (resp.status === 410) {
+        stopHeartbeatLoop();
         state.view = "ended";
         stopOutboxTimer();
         clearSavedSession();
@@ -613,11 +687,21 @@
         return;
       }
       if (resp.ok) {
+        var nextTeacherSeen = Number(resp.data.teacherSeenAt || 0);
+        if (nextTeacherSeen > 0) {
+          state.teacherSeenAt = nextTeacherSeen;
+        }
+        // Both times are the server's, so a wrong clock on this device can't show the banner.
+        var serverNow = Number(resp.data.now || 0);
+        var nextDropped = state.teacherSeenAt > 0 && serverNow - state.teacherSeenAt > TEACHER_DROPPED_MS;
+        var droppedChanged = nextDropped !== state.teacherDropped;
+        state.teacherDropped = nextDropped;
         var serverKeyVer = Number(resp.data.keyVersion || 1);
         if (serverKeyVer > state.keyVersion) {
           pollMe();
           return;
         }
+        var stateChanged = droppedChanged;
         if (resp.data.state && Number(resp.data.version || 0) >= state.lastStateVersion) {
           try {
             var dec = await P.decryptState(state.sessionKey, P.base64ToBytes(resp.data.state));
@@ -672,10 +756,13 @@
             }
 
             if (changed) {
-              render();
-              drainHandoffQueue();
+              stateChanged = true;
             }
           } catch (_) {}
+        }
+        if (stateChanged) {
+          render();
+          drainHandoffQueue();
         }
       }
     } catch (_) {}
@@ -1065,26 +1152,16 @@
     overlay.id = "live-page-overlay";
     overlay.className = "live-page-overlay";
 
-    var bar = document.createElement("div");
-    bar.className = "live-page-bar";
-
     var backBtn = document.createElement("button");
     backBtn.type = "button";
     backBtn.className = "live-page-back-btn";
-    backBtn.textContent = "\u25C2 Back to class";
+    backBtn.textContent = "\u25C2 Class";
+    backBtn.setAttribute("aria-label", "Back to class");
     backBtn.addEventListener("click", function () { hidePageOverlay(); });
-
-    var titleEl = document.createElement("span");
-    titleEl.className = "live-page-bar-title";
-    titleEl.textContent = String(block.title || "Lesson");
 
     var banner = document.createElement("span");
     banner.className = "live-page-banner";
     banner.style.display = "none";
-
-    bar.appendChild(backBtn);
-    bar.appendChild(titleEl);
-    bar.appendChild(banner);
 
     var frame = document.createElement("iframe");
     frame.className = "live-page-frame";
@@ -1112,8 +1189,9 @@
       }
     });
 
-    overlay.appendChild(bar);
+    overlay.appendChild(banner);
     overlay.appendChild(frame);
+    overlay.appendChild(backBtn);
     document.body.appendChild(overlay);
 
     openPageOverlayEl = overlay;
@@ -1430,7 +1508,7 @@
       root.innerHTML =
         '<div class="live-card">' + errHtml +
         "<h1>Join your class</h1>" +
-        "<p>Tap the four words on the board to join.</p>" +
+        "<p>Tap the six words on the board to join.</p>" +
         '<div class="btn-stack">' +
         '<button id="btn-start-words" class="big-btn primary" type="button">Tap the words on the board</button>' +
         (canScan ? '<button id="btn-scan-session" class="big-btn" type="button">Scan the code on the board</button>' : "") +
@@ -1455,26 +1533,36 @@
     }
 
     if (state.view === "words") {
-      var list = P.WORD_LISTS[state.wordStep];
-      var pills = [0, 1, 2, 3].map(function (i) {
+      var list = P.WORD_LISTS[state.wordStep].slice().sort();
+      var stepTitle = LIST_TITLES[state.wordStep] || ("Word " + (state.wordStep + 1));
+      var pills = [0, 1, 2, 3, 4, 5].map(function (i) {
         return state.pickedWords[i]
           ? '<span class="picked-pill">' + esc(state.pickedWords[i]) + "</span>"
           : '<span class="picked-pill empty">' + esc(LIST_TITLES[i]) + "</span>";
       }).join("");
       var buttons = list.map(function (w) {
-        return '<button class="word-btn" data-word="' + esc(w) + '" type="button">' + esc(w) + "</button>";
+        var pic = WORD_PICTURES[w];
+        var picHtml = "";
+        if (typeof pic === "string" && pic.trim()) {
+          if (pic.trim().startsWith("<svg")) {
+            picHtml = '<span class="word-tile-pic" aria-hidden="true">' + pic + "</span>";
+          } else {
+            picHtml = '<span class="word-tile-pic" aria-hidden="true"><img src="' + esc(pic) + '" alt="" /></span>';
+          }
+        }
+        return '<button class="word-btn" data-word="' + esc(w) + '" type="button">' + picHtml + "<span>" + esc(w) + "</span></button>";
       }).join("");
       root.innerHTML =
         '<div class="live-card">' + errHtml +
-        "<h1>Tap word " + (state.wordStep + 1) + " of 4: " + esc(LIST_TITLES[state.wordStep]) + "</h1>" +
+        "<h1>Tap the " + esc(stepTitle.toLowerCase()) + " on the screen.</h1>" +
         '<div class="picked-words">' + pills + "</div>" +
         '<div class="word-grid">' + buttons + "</div>" +
-        '<div class="btn-stack" style="margin-top:16px;"><button id="btn-words-back" class="big-btn ghost" type="button">' + (state.wordStep === 0 ? "Back" : "Previous word") + "</button></div>" +
+        '<div class="btn-stack" style="margin-top:16px;"><button id="btn-words-back" class="big-btn ghost" type="button">Back</button></div>' +
         "</div>";
       root.querySelectorAll(".word-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.pickedWords[state.wordStep] = btn.dataset.word;
-          if (state.wordStep < 3) {
+          if (state.wordStep < 5) {
             state.wordStep += 1;
             render();
           } else {
@@ -1483,8 +1571,12 @@
         });
       });
       document.getElementById("btn-words-back")?.addEventListener("click", function () {
-        if (state.wordStep === 0) { state.view = "find"; }
-        else { state.wordStep -= 1; }
+        if (state.wordStep === 0) {
+          state.view = "find";
+        } else {
+          state.pickedWords = state.pickedWords.slice(0, state.wordStep - 1);
+          state.wordStep -= 1;
+        }
         render();
       });
       return;
@@ -1591,7 +1683,7 @@
       root.innerHTML =
         '<div class="live-card">' +
         "<h1>Waiting for your teacher…</h1>" +
-        "<p>If your teacher asks for your words, tell them these two words:</p>" +
+        "<p>If your teacher asks for your words, tell them these words:</p>" +
         '<div class="match-words-box">' + mw + "</div>" +
         "</div>";
       return;
@@ -1602,9 +1694,13 @@
       if (state.openPage && state.openPage.screenId !== state.selectedScreenId) {
         destroyPageOverlay();
       }
+      var droppedBanner = state.teacherDropped
+        ? '<div class="teacher-dropped-banner" role="status">Your teacher\'s connection dropped. Stay on this page.</div>'
+        : "";
       if (state.screens.length === 0) {
         root.innerHTML =
           '<div class="live-card">' +
+          droppedBanner +
           '<div class="in-badge">You\'re in!</div>' +
           (state.teacherMessage
             ? '<div class="teacher-message">' + esc(state.teacherMessage) + "</div>"
@@ -1636,6 +1732,7 @@
 
       root.innerHTML =
         '<div class="live-card screen-mode">' +
+        droppedBanner +
         errHtml +
         (state.teacherMessage ? '<div class="teacher-message">' + esc(state.teacherMessage) + "</div>" : "") +
         '<div class="screen-nav">' + navHtml +
@@ -1810,9 +1907,16 @@
 
   async function boot() {
     document.getElementById("btn-live-leave")?.addEventListener("click", function () {
+      stopHeartbeatLoop();
+      sendLeaveBestEffort(); // Don't wait: Leave works at once, even with no connection.
       destroyPageOverlay();
       if (S && typeof S.stopReadAloud === "function") S.stopReadAloud();
       resetToFind("");
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && state.view === "in") {
+        sendHeartbeat(false);
+      }
     });
     setupHandinListener();
     window.addEventListener("message", handleFramedHandinMessage);
@@ -1838,6 +1942,7 @@
     if (restored) {
       render();
       if (state.view === "in") {
+        startHeartbeatLoop();
         flushOutbox();
         pollState();
         drainHandoffQueue();

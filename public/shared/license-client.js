@@ -39,6 +39,77 @@
   const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
   const AWAY_CHECK_MS = 6 * 60 * 60 * 1000; // 6 hours
 
+  // ---------------------------------------------------------------------------
+  // License Code Auto-Formatter (5A-2)
+  //   mode: "student"  -> XXXX-XXXX (max 8 alphanumeric chars)
+  //   mode: "educator" -> EDU-XXXX-XXXX (adds EDU- prefix if not typed)
+  //   mode: "auto"     -> student unless cleaned input starts with EDU
+  // ---------------------------------------------------------------------------
+  function formatLicenseCode(raw, mode) {
+    const m = mode === "student" || mode === "educator" ? mode : "auto";
+    const upper = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!upper) return "";
+    const isEdu = m === "educator" || (m === "auto" && upper.startsWith("EDU"));
+    if (isEdu) {
+      let body = upper.startsWith("EDU") ? upper.slice(3) : upper;
+      body = body.slice(0, 8);
+      if (!body) return upper.startsWith("EDU") && m === "auto" ? "EDU-" : "";
+      return body.length > 4 ? "EDU-" + body.slice(0, 4) + "-" + body.slice(4) : "EDU-" + body;
+    }
+    const body = upper.slice(0, 8);
+    return body.length > 4 ? body.slice(0, 4) + "-" + body.slice(4) : body;
+  }
+
+  function countAlphaNumBefore(str, pos) {
+    let n = 0;
+    const limit = Math.max(0, Math.min(str.length, pos));
+    for (let i = 0; i < limit; i++) {
+      if (/[A-Za-z0-9]/.test(str[i])) n++;
+    }
+    return n;
+  }
+
+  function posAfterAlphaNumCount(str, count) {
+    if (count <= 0) return 0;
+    let n = 0;
+    for (let i = 0; i < str.length; i++) {
+      if (/[A-Za-z0-9]/.test(str[i])) {
+        n++;
+        if (n >= count) return i + 1;
+      }
+    }
+    return str.length;
+  }
+
+  function attachCodeFormatter(inputEl, opts) {
+    if (!inputEl || inputEl.dataset.slCodeFmt === "1") return;
+    inputEl.dataset.slCodeFmt = "1";
+    const mode = (opts && opts.mode) || "auto";
+    const apply = function () {
+      const raw = inputEl.value;
+      const selStart = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : raw.length;
+      const alnumBefore = countAlphaNumBefore(raw, selStart);
+      const rawUpper = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const formatted = formatLicenseCode(raw, mode);
+      if (formatted === raw) return;
+      const rawHadEduPrefix = rawUpper.startsWith("EDU");
+      const fmtHasEduPrefix = formatted.startsWith("EDU-");
+      let targetCount = alnumBefore;
+      if (fmtHasEduPrefix && !rawHadEduPrefix && mode === "educator" && alnumBefore > 0) {
+        targetCount = alnumBefore + 3;
+      }
+      inputEl.value = formatted;
+      if (typeof inputEl.setSelectionRange === "function") {
+        const nextPos = posAfterAlphaNumCount(formatted, targetCount);
+        try {
+          inputEl.setSelectionRange(nextPos, nextPos);
+        } catch (_) {}
+      }
+    };
+    inputEl.addEventListener("input", apply);
+    if (inputEl.value) apply();
+  }
+
   const cfg = Object.assign(
     {
       apiBase: "",
@@ -743,6 +814,7 @@
     const form = document.getElementById("sl-inline-form");
     const input = document.getElementById("sl-code-input");
     const errEl = document.getElementById("sl-gate-err");
+    attachCodeFormatter(input, { mode: "auto" });
 
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -789,6 +861,7 @@
       document
         .getElementById("sl-modal-close")
         .addEventListener("click", () => (modal.style.display = "none"));
+      attachCodeFormatter(document.getElementById("sl-modal-input"), { mode: "auto" });
       document.getElementById("sl-modal-form").addEventListener("submit", async function (e) {
         e.preventDefault();
         const errEl = document.getElementById("sl-modal-err");
@@ -961,6 +1034,8 @@
     getDeviceId: getOrCreateDeviceId,
     requestPersistentStorage,
     openUnlockModal,
+    formatLicenseCode,
+    attachCodeFormatter,
     loadEncryptedBundle,
     loadEncryptedBytes,
     getFreshPass,

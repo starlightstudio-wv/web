@@ -192,6 +192,9 @@
     const input = document.getElementById("unlock-code-input");
     const errEl = document.getElementById("unlock-error");
     const submitBtn = document.getElementById("btn-submit-unlock");
+    if (input && window.StarlightLicense && typeof window.StarlightLicense.attachCodeFormatter === "function") {
+      window.StarlightLicense.attachCodeFormatter(input, { mode: "auto" });
+    }
 
     const openModal = () => {
       errEl.textContent = "";
@@ -453,6 +456,7 @@
 
     if (proBooted) return;
     proBooted = true;
+    showBootLoading();
 
     try {
       document.getElementById("status-msg").textContent = "Decrypting unlocked engine…";
@@ -468,6 +472,47 @@
       proBooted = false;
       console.error("Failed to boot Unlocked GIS core:", err);
       document.getElementById("status-msg").textContent = "Error loading unlocked features: " + err.message;
+    } finally {
+      hideBootLoading();
+    }
+  }
+
+  function showBootLoading() {
+    let el = document.getElementById("sl-boot-loading");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "sl-boot-loading";
+    el.setAttribute("role", "status");
+    el.textContent = "Loading…";
+    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;";
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function hideBootLoading() {
+    document.getElementById("sl-boot-loading")?.remove();
+  }
+
+  function hasValidStoredPassOffline() {
+    try {
+      const pass = localStorage.getItem("sl_pass");
+      if (!pass) return false;
+      const parts = pass.split(".");
+      if (parts.length !== 3) return false;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const payload = JSON.parse(atob(b64 + pad));
+      return Boolean(payload && payload.exp && payload.exp * 1000 > Date.now());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hasSavedCode() {
+    try {
+      return Boolean(localStorage.getItem("sl_code"));
+    } catch (_) {
+      return false;
     }
   }
 
@@ -481,14 +526,33 @@
       window.StarlightGISPreview.init(map);
     }
 
-    if (window.StarlightLicense) {
-      window.StarlightLicense.onStatusChange(() => {
-        bootCoreIfUnlocked();
-        if (document.getElementById("info-modal")?.classList.contains("open")) {
-          renderInfoModal(unlockApi?.openModal);
-        }
-      });
+    if (!window.StarlightLicense) return;
+
+    let decided = false;
+    let waitTimer = null;
+    const finishDecision = () => {
+      if (decided) return;
+      decided = true;
+      if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; }
+      hideBootLoading();
       bootCoreIfUnlocked();
+    };
+
+    window.StarlightLicense.onStatusChange(() => {
+      finishDecision();
+      bootCoreIfUnlocked();
+      if (document.getElementById("info-modal")?.classList.contains("open")) {
+        renderInfoModal(unlockApi?.openModal);
+      }
+    });
+
+    if (window.StarlightLicense.isUnlocked()) {
+      finishDecision();
+    } else if (hasValidStoredPassOffline() || hasSavedCode()) {
+      showBootLoading();
+      waitTimer = setTimeout(() => finishDecision(), 4000);
+    } else {
+      finishDecision();
     }
   });
 })();
