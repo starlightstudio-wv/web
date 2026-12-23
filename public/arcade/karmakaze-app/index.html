@@ -531,6 +531,8 @@
   .winner { font-size: 18px; text-align: center; }
 
   /* ----- online screens ----- */
+  .netbar { position: sticky; top: 0; z-index: 5; padding: 12px 14px; border-radius: 12px; background: #1e1b2e; color: #fff; font-size: 16px; font-weight: 700; text-align: center; }
+  .netbar[hidden] { display: none; }
   .muted { color: var(--text-muted); font-size: 14px; }
   .center { text-align: center; }
   .big-msg { font-size: 18px; font-weight: 800; text-align: center; padding: 6px 0; }
@@ -2084,7 +2086,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function genName(taken) { var n = ''; for (var i = 0; i < 80; i++) { n = pick(ADJ) + ' ' + pick(ANIMALS); if (taken.indexOf(n) < 0) return n; } return n + ' ' + (taken.length + 1); }
   // kid safety: online, names and log lines come from other browsers, so only show text built from the game's own words
   var NAME_RE = new RegExp('^(' + ADJ.join('|') + ') (' + ANIMALS.join('|') + ')( [0-9]{1,2})?$');
-  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"auto":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"being":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"changed":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"clamp":1,"class":1,"clear":1,"clever":1,"click":1,"closable":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expanded":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"fewer":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hide":1,"hideplays":1,"hint":1,"hintx":1,"hmm":1,"hold":1,"holds":1,"home":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"itself":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"limited":1,"line":1,"list":1,"lit":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"nudging":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"options":1,"opts":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sb":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"way":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
+  var LOG_WORDS = {"a":1,"abc":1,"abcde":1,"abcdefghjkmnpqrstuvwxyz":1,"about":1,"above":1,"across":1,"act":1,"add":1,"adds":1,"after":1,"again":1,"all":1,"allowed":1,"allplays":1,"already":1,"always":1,"an":1,"and":1,"animation":1,"another":1,"ans":1,"answer":1,"answering":1,"answers":1,"any":1,"anyone":1,"anywhere":1,"app":1,"appear":1,"are":1,"area":1,"aren":1,"aria":1,"armed":1,"as":1,"at":1,"atk":1,"attempt":1,"auto":1,"autocapitalize":1,"autocomplete":1,"away":1,"b":1,"back":1,"bad":1,"badger":1,"bar":1,"bars":1,"basics":1,"bd":1,"bdgs":1,"be":1,"before":1,"beginner":1,"being":1,"below":1,"beside":1,"best":1,"between":1,"bezier":1,"big":1,"bigger":1,"bison":1,"black":1,"blue":1,"bold":1,"border":1,"bot":1,"both":1,"bottom":1,"bouncy":1,"box":1,"br":1,"brave":1,"break":1,"breaks":1,"breezy":1,"brk":1,"broke":1,"broken":1,"btn":1,"bub":1,"build":1,"bump":1,"burst":1,"but":1,"button":1,"buttons":1,"by":1,"c":1,"calm":1,"can":1,"cancel":1,"canceled":1,"card":1,"cards":1,"cd":1,"center":1,"cf":1,"ch":1,"change":1,"changed":1,"characters":1,"chat":1,"check":1,"cheer":1,"cheers":1,"cheery":1,"choose":1,"clamp":1,"class":1,"clear":1,"clever":1,"click":1,"closable":1,"close":1,"closed":1,"cmb":1,"cmbsel":1,"cmbx":1,"cmp":1,"cn":1,"code":1,"codebox":1,"codecard":1,"color":1,"colors":1,"combine":1,"combined":1,"combines":1,"combining":1,"coming":1,"compact":1,"complete":1,"connecting":1,"connection":1,"contextmenu":1,"continues":1,"cosmic":1,"costs":1,"couldn":1,"create":1,"cubic":1,"cw":1,"d":1,"daring":1,"data":1,"dealing":1,"decides":1,"deciding":1,"deep":1,"delay":1,"depth":1,"device":1,"dialog":1,"didn":1,"dig":1,"diglimit":1,"digok":1,"digs":1,"digsel":1,"digx":1,"dim":1,"disabled":1,"disc":1,"discard":1,"discarding":1,"discards":1,"div":1,"do":1,"doesn":1,"dolphin":1,"don":1,"done":1,"dots":1,"down":1,"draw":1,"draws":1,"drew":1,"dry":1,"dug":1,"e":1,"each":1,"eager":1,"ease":1,"empty":1,"end":1,"ended":1,"ends":1,"enough":1,"enter":1,"every":1,"everyone":1,"expanded":1,"expert":1,"expertalways":1,"expertnever":1,"f":1,"fae":1,"falcon":1,"false":1,"far":1,"fast":1,"feed":1,"fewer":1,"field":1,"final":1,"first":1,"fit":1,"fix":1,"fixed":1,"fixes":1,"flash":1,"flat":1,"float":1,"floats":1,"for":1,"fox":1,"friend":1,"friends":1,"from":1,"full":1,"fuzzy":1,"fx":1,"g":1,"game":1,"gameend":1,"games":1,"gd":1,"ge":1,"gecko":1,"gentle":1,"get":1,"giggly":1,"glowing":1,"gm":1,"go":1,"goes":1,"going":1,"good":1,"gray":1,"green":1,"grow":1,"grows":1,"guide":1,"gusts":1,"h":1,"half":1,"hamster":1,"hand":1,"handpile":1,"handpts":1,"hands":1,"happens":1,"happy":1,"hard":1,"has":1,"have":1,"head":1,"hedgehog":1,"height":1,"here":1,"heron":1,"hid":1,"hidden":1,"hide":1,"hideplays":1,"hint":1,"hintx":1,"hmm":1,"hold":1,"holds":1,"home":1,"homenet":1,"host":1,"hot":1,"how":1,"hp":1,"i":1,"ic":1,"icon":1,"id":1,"idle":1,"if":1,"img":1,"in":1,"inherit":1,"input":1,"internet":1,"into":1,"ios":1,"is":1,"isn":1,"it":1,"its":1,"itself":1,"j":1,"jibe":1,"jibes":1,"join":1,"joincode":1,"joining":1,"jolly":1,"just":1,"k":1,"kar":1,"karma":1,"karmakaze":1,"kaze":1,"keep":1,"keeps":1,"kick":1,"kind":1,"koala":1,"l":1,"label":1,"labels":1,"last":1,"late":1,"later":1,"lay":1,"lays":1,"lbl":1,"learn":1,"learning":1,"least":1,"leave":1,"left":1,"lefts":1,"lemur":1,"length":1,"less":1,"letter":1,"letters":1,"level":1,"lg":1,"li":1,"like":1,"limit":1,"limited":1,"line":1,"list":1,"lit":1,"llama":1,"lobby":1,"log":1,"loglist":1,"logo":1,"long":1,"looking":1,"lost":1,"lots":1,"low":1,"lucky":1,"lv":1,"lvl":1,"lynx":1,"m":1,"make":1,"makes":1,"many":1,"match":1,"maxlength":1,"me":1,"means":1,"medium":1,"meld":1,"melds":1,"meldscore":1,"menu":1,"merry":1,"message":1,"messages":1,"meta":1,"mh":1,"mid":1,"middle":1,"mighty":1,"mine":1,"mini":1,"minus":1,"misses":1,"mistakes":1,"mix":1,"mlist":1,"modal":1,"moment":1,"moose":1,"more":1,"moreplays":1,"most":1,"motion":1,"move":1,"moved":1,"ms":1,"msg":1,"multi":1,"must":1,"muted":1,"mw":1,"name":1,"namecard":1,"nar":1,"narwhal":1,"need":1,"net":1,"netbar":1,"never":1,"new":1,"newmeld":1,"news":1,"newslot":1,"next":1,"nice":1,"nimble":1,"nm":1,"no":1,"none":1,"normal":1,"not":1,"note":1,"now":1,"ns":1,"nudge":1,"nudging":1,"null":1,"number":1,"numbers":1,"o":1,"oc":1,"of":1,"off":1,"offline":1,"oh":1,"ok":1,"on":1,"once":1,"one":1,"online":1,"only":1,"oops":1,"open":1,"opens":1,"opt":1,"options":1,"opts":1,"or":1,"orange":1,"oshuffle":1,"other":1,"otter":1,"out":1,"outbonus":1,"output":1,"over":1,"ow":1,"owl":1,"own":1,"owner":1,"owners":1,"p":1,"panda":1,"panel":1,"parrot":1,"parts":1,"pass":1,"pend":1,"penguin":1,"per":1,"ph":1,"phone":1,"pick":1,"pickcomb":1,"pickplay":1,"pictures":1,"pile":1,"pilebox":1,"pills":1,"pl":1,"placeholder":1,"play":1,"played":1,"player":1,"players":1,"playing":1,"playpick":1,"plays":1,"plucky":1,"pointercancel":1,"pointerdown":1,"pointermove":1,"pointerup":1,"points":1,"pop":1,"prefers":1,"presence":1,"prev":1,"private":1,"proud":1,"pts":1,"pub":1,"puffin":1,"purple":1,"pw":1,"px":1,"quick":1,"quit":1,"r":1,"rabbit":1,"raccoon":1,"radius":1,"ran":1,"random":1,"rarely":1,"re":1,"reconnect":1,"red":1,"reduce":1,"reduced":1,"rejoin":1,"remove":1,"removed":1,"res":1,"reset":1,"resize":1,"rest":1,"resting":1,"resume":1,"rg":1,"right":1,"ring":1,"rising":1,"rnd":1,"robot":1,"robots":1,"role":1,"room":1,"rotates":1,"round":1,"roundend":1,"rounds":1,"row":1,"rules":1,"run":1,"runs":1,"s":1,"same":1,"saved":1,"say":1,"sb":1,"sc":1,"scale":1,"score":1,"scorebox":1,"scores":1,"scoring":1,"scr":1,"screen":1,"scroll":1,"seal":1,"seat":1,"seats":1,"sec":1,"second":1,"seconds":1,"see":1,"seg":1,"sel":1,"self":1,"selfbreak":1,"sends":1,"server":1,"set":1,"settings":1,"setup":1,"shake":1,"share":1,"show":1,"showing":1,"shows":1,"shuffle":1,"shuffled":1,"side":1,"sideways":1,"sit":1,"size":1,"skill":1,"slips":1,"slot":1,"sloth":1,"slow":1,"sm":1,"small":1,"snappy":1,"so":1,"solid":1,"soon":1,"sort":1,"sorted":1,"sorting":1,"sp":1,"span":1,"sparkly":1,"spd":1,"speed":1,"spellcheck":1,"spread":1,"square":1,"stack":1,"star":1,"starry":1,"start":1,"started":1,"starting":1,"starts":1,"state":1,"status":1,"stays":1,"steal":1,"stealing":1,"steals":1,"step":1,"stepped":1,"stepper":1,"steps":1,"still":1,"stl":1,"stock":1,"stolen":1,"stopped":1,"strict":1,"string":1,"stuck":1,"style":1,"suit":1,"suitchips":1,"suits":1,"suitw":1,"suitwildchip":1,"sunny":1,"swift":1,"switch":1,"switches":1,"t":1,"table":1,"tag":1,"tags":1,"take":1,"takes":1,"tap":1,"target":1,"tb":1,"td":1,"tells":1,"tgt":1,"th":1,"thanks":1,"that":1,"the":1,"their":1,"theirs":1,"them":1,"theme":1,"then":1,"there":1,"these":1,"they":1,"this":1,"those":1,"three":1,"through":1,"tie":1,"tiebreak":1,"tied":1,"tiger":1,"tight":1,"time":1,"timeout":1,"tip":1,"title":1,"tk":1,"tmr":1,"to":1,"toast":1,"together":1,"too":1,"took":1,"top":1,"total":1,"touched":1,"tr":1,"translate":1,"transparent":1,"tri":1,"trinity":1,"trinitychip":1,"true":1,"trules":1,"try":1,"trying":1,"turn":1,"turned":1,"turns":1,"turnsec":1,"turtle":1,"two":1,"uids":1,"uiz":1,"ul":1,"under":1,"unknown":1,"unpick":1,"until":1,"up":1,"use":1,"usual":1,"v":1,"value":1,"values":1,"valuewildchip":1,"valw":1,"view":1,"w":1,"wait":1,"waiting":1,"walrus":1,"warn":1,"was":1,"watch":1,"way":1,"well":1,"went":1,"were":1,"what":1,"when":1,"where":1,"whether":1,"which":1,"white":1,"who":1,"whose":1,"wide":1,"width":1,"wild":1,"wilds":1,"will":1,"win":1,"winner":1,"wins":1,"with":1,"without":1,"witty":1,"won":1,"work":1,"wow":1,"wrap":1,"wrapping":1,"ws":1,"wv":1,"x":1,"yak":1,"yellow":1,"yes":1,"yet":1,"you":1,"your":1,"z":1,"zebra":1,"zero":1,"zippy":1,"zoom":1,"zv":1};
   function okName(n) { return typeof n === 'string' && NAME_RE.test(n); }
   function safeName(n, i) { return okName(n) ? n : 'Player ' + ((i || 0) + 1); }
   function safeText(msg) {
@@ -2160,11 +2162,12 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<div class="panel namecard"><div><small>Your name</small><div class="big">' + esc(META.name) + '</div></div><button class="btn-sm" data-act="shuffle">🔀 New name</button></div>' +
       (run ? '<button class="btn-run" data-act="resume">▶ Keep playing your game</button>' : '') +
       '<button class="btn-run" data-act="setup">🤖 Play robots</button>' +
-      (META.online && onlineAvailable() ? '<button class="btn-run" data-act="oc-rejoin">🌐 Back to your online game</button>' : '') +
-      (onlineAvailable() ? '<button class="btn-run" data-act="online">🌐 Play online</button>' : '<button class="btn-sm" disabled>🌐 Play online · coming soon</button>') +
+      (META.online && onlineAvailable() ? '<button class="btn-run" data-homenet="🌐 Back to your online game" data-act="oc-rejoin">🌐 Back to your online game</button>' : '') +
+      (onlineAvailable() ? '<button class="btn-run" data-homenet="🌐 Play online" data-act="online">🌐 Play online</button>' : '<button class="btn-sm" disabled>🌐 Play online · coming soon</button>') +
       '<div class="home-row"><button class="btn-sm" data-act="rules">❓ How to play</button><button class="btn-sm" data-act="about">' + KZA.trinityIcon() + ' About the suits</button></div>' +
       '<button class="btn-sm" data-act="title">🏠 Title screen</button>' +
       '</div></div>');
+    drawHomeNet();
   }
   // KAZE letters catch each gust one after another, left to right (the build makes the same spans for the title screen)
   function waveLetters(w) { return w.split('').map(function (ch, i) { return '<span style="animation-delay:' + (0.09 * i).toFixed(2) + 's">' + ch + '</span>'; }).join(''); }
@@ -2220,11 +2223,12 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       '<div class="field"><label>Dig depth</label>' + seg('digLimit', [['none', 'No limit'], ['players', onl ? 'Up to # of players' : 'Up to ' + N], ['top', 'Top card only']]) + '</div>' +
       params + '</div>';
     view('<div class="view scr"><div class="scr-box">' +
-      '<div class="scr-head"><button class="icon-btn" data-act="' + (onl ? 'online' : 'home') + '" aria-label="Back">←</button><h1>' + (onl ? '🌐 Create a game' : '🤖 Play robots') + '</h1></div>' +
+      '<div class="scr-head"><button class="icon-btn" data-act="' + (onl ? 'online' : 'home') + '" aria-label="Back">←</button><h1>' + (onl ? '🌐 Create a game' : '🤖 Play robots') + '</h1></div>' + (onl ? netBar() : '') +
       '<div class="panel">' + main + toggle + '</div>' + (U.more ? wilds + rules : '') +
-      (onl ? '<button class="btn-run" data-act="oc-make">➕ Create the game</button>' : '<button class="btn-run" data-act="start">▶ Start the game</button>') +
+      (onl ? '<button class="btn-run" data-net data-wait="Connecting…" data-act="oc-make">➕ Create the game</button>' : '<button class="btn-run" data-act="start">▶ Start the game</button>') +
       '</div></div>');
     var sc = $('view').querySelector('.scr'); if (sc && keep) sc.scrollTop = keep;
+    if (onl) drawNet();
   }
   // the hidden options that differ from the usual rules, in words, so a collapsed screen never hides a surprise
   function setupChanges(st, onl) {
@@ -3396,6 +3400,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       now: function () { return Date.now() + off; },
       TS: function () { return firebase.database.ServerValue.TIMESTAMP; },
       onConnected: function (fn) { connFns.push(fn); },
+      connected: function () { return conn; },   // is the game server answering right now?
       watch: function (path, fn) {
         var r = db.ref(path), h = function (s) { fn(s.val()); };
         r.on('value', h, function (e) { N.onError(e); });
@@ -3427,7 +3432,10 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       cleanup: function () {   // lobby entries whose host stopped checking in, and up to 5 games nobody has touched for a day
         var t = N.now();
         db.ref('lobby').orderByChild('ts').endAt(t - 120000).limitToFirst(10).once('value').then(function (s) { s.forEach(function (c) { c.ref.remove().catch(function () {}); }); }).catch(function () {});
-        db.ref('games').orderByChild('touched').endAt(t - DAY).limitToFirst(5).once('value').then(function (s) { s.forEach(function (c) { c.ref.remove().catch(function () {}); }); }).catch(function () {});
+        db.ref('games').orderByChild('touched').endAt(t - DAY).limitToFirst(5).once('value').then(function (s) { s.forEach(function (c) {
+          if (c.child('room').exists() && !c.child('touched').exists()) return;   // brand new, not abandoned (removing it would make a player's own new game vanish)
+          c.ref.remove().catch(function () {});
+        }); }).catch(function () {});
       },
       onError: function (e) { console.warn('Karmakaze online:', e); }
     };
@@ -3469,7 +3477,8 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     setInterval(fire, 500);   // some browsers don't send change alerts between tabs (for example, pages opened from a folder), so also check twice a second
     window.addEventListener('pagehide', function () { ondisc.forEach(function (p) { put(p, null); }); if (pres) put(pres, null); });
     setInterval(function () { if (pres && !offline && get(pres) !== true) { put(pres, true); save(); } }, 3000);   // like Firebase, presence comes back on its own
-    window.__kzMockOffline = function (b) { offline = !!b; connFns.forEach(function (f) { f(!offline); }); if (!offline) { listeners.forEach(function (l) { l.last = undefined; }); fire(); } };
+    window.__kzMockOffline = function (b) { offline = !!b; if (offline) { ondisc.forEach(function (p) { put(p, null); }); ondisc = []; if (pres) put(pres, null); }   // like Firebase, a drop frees the seat
+      connFns.forEach(function (f) { f(!offline); }); if (!offline) { listeners.forEach(function (l) { l.last = undefined; }); fire(); } };
     function later(f) { setTimeout(f, 30); }
     var N = {
       uid: uid,
@@ -3477,6 +3486,7 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       now: function () { return Date.now(); },
       TS: function () { return Date.now(); },
       onConnected: function (fn) { connFns.push(fn); },
+      connected: function () { return !offline; },
       watch: function (path, fn) { var l = { path: path, fn: fn, last: undefined }; listeners.push(l); later(fire); return function () { var i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); }; },
       watchLobby: function (fn) { return N.watch('lobby', function (o) { fn(Object.keys(o || {}).map(function (k) { var v = o[k]; v.code = k; return v; })); }); },
       once: function (path, fn) { later(function () { fn(null, get(path)); }); },
@@ -3539,7 +3549,61 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       done(null);
     });
   }
+  // ----- is the connection really there? -----
+  // navigator.onLine only means "on a network", so the game server's own answer counts too
+  var WAIT = 0, LIVEQ = null, REQ = null;
+  function deviceOff() { return navigator.onLine === false; }
+  function netLive() { return NETUP && !deviceOff() && NET.connected(); }
+  function whenLive(done) {   // start online play and wait up to 8 seconds for the server; leaving the screen cancels it
+    var w = ++WAIT, over = false, t = null;
+    function end(err) { if (over) return; over = true; clearTimeout(t); if (w === WAIT) { LIVEQ = null; done(err); } }
+    if (deviceOff()) { end(new Error('offline')); return; }
+    t = setTimeout(function () { end(new Error('timeout')); }, 8000);
+    netStart(function (err) {
+      if (over || w !== WAIT) return;
+      if (err) end(err); else if (netLive()) end(null); else LIVEQ = end;
+    });
+  }
+  // one Create or Join at a time. After 10 seconds it's canceled, and if it goes through later it's undone.
+  function askStart(act, code) {
+    if (REQ) return null;
+    if (!netLive()) { noNet(); return null; }
+    var q = REQ = { act: act, code: code };
+    q.t = setTimeout(function () { if (REQ !== q) return; askStop(); toast('📡 The game server didn’t answer. Try again, or play robots.'); sfx('bad'); }, 10000);
+    drawNet();
+    return q;
+  }
+  function askStop() { if (!REQ) return; clearTimeout(REQ.t); REQ = null; drawNet(); }
+  function undoSeat(code) {
+    if ((ON && ON.code === code) || (REQ && REQ.code === code)) return;   // the player asked again and is using it
+    freeSeat(code, false);
+  }
+  function noNet() { toast('📡 No internet right now. Try again soon, or play robots.'); sfx('bad'); }
+  function netBar() { return '<div class="netbar" id="net-bar" role="status" hidden>📡 No internet. Trying to reconnect…</div>'; }
+  function drawNet() {   // the banner, and every button that needs the server (data-net)
+    var b = $('net-bar'); if (!b) return;
+    var off = !netLive(); b.hidden = !off;
+    [].forEach.call($('view').querySelectorAll('[data-net]'), function (el) {
+      el.disabled = off || !!REQ;
+      var wait = el.dataset.wait; if (!wait) return;
+      if (!el.dataset.lb) el.dataset.lb = el.innerHTML;
+      el.innerHTML = REQ && REQ.act === el.dataset.act && (!el.dataset.code || el.dataset.code === REQ.code) ? wait : el.dataset.lb;
+    });
+  }
+  function drawHomeNet() {   // the home screen's online buttons
+    var off = deviceOff();
+    [].forEach.call($('view').querySelectorAll('[data-homenet]'), function (el) { el.disabled = off; el.innerHTML = el.dataset.homenet + (off ? ' · no internet' : ''); });
+  }
+  function netChanged() {
+    drawHomeNet();
+    if (netLive()) { if (LIVEQ) LIVEQ(null); drawNet(); }
+    else if (deviceOff()) drawNet();
+    else setTimeout(drawNet, 800);   // don't flash the banner for a blink
+  }
+  window.addEventListener('online', netChanged);
+  window.addEventListener('offline', netChanged);
   function stopOnline() {
+    WAIT++; LIVEQ = null; askStop();
     if (!ON) return;
     var o = ON; ON = null;
     o.unsub.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } });
@@ -3548,82 +3612,94 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   }
   function netFail(err) {
     NET.onError(err);
-    if (isOnline()) showStopped(); else toast('Online play is resting right now. Try the robots!');
+    if (isOnline()) showStopped(); else if (!netLive()) noNet(); else toast('Online play is resting right now. Try the robots!');
   }
 
   // ----- lobby -----
-  function showLobby() {
+  function connectThen(again, go) {   // "Connecting…" until the server answers, or the resting screen if it doesn't
     stopTimers(); stopOnline(); hidePop(); closeModal(); U.view = 'lobby';
     view('<div class="view scr"><div class="scr-box"><div class="scr-head"><button class="icon-btn" data-act="home" aria-label="Back">←</button><h1>🌐 Play online</h1></div><div class="panel"><p class="muted">Connecting…</p></div></div></div>');
-    netStart(function (err) {
+    whenLive(function (err) {
       if (U.view !== 'lobby') return;
       if (err) {
         NET.onError(err);
         view('<div class="view scr"><div class="scr-box"><div class="scr-head"><button class="icon-btn" data-act="home" aria-label="Back">←</button><h1>🌐 Play online</h1></div>' +
           '<div class="panel"><p class="big-msg">😴 Online play is resting right now.</p><p class="muted">Check your internet connection, or try again later.</p></div>' +
-          '<button class="btn-run" data-act="setup">🤖 Play robots</button><button class="btn-sm" data-act="online">↻ Try again</button></div></div>');
+          '<button class="btn-run" data-act="setup">🤖 Play robots</button><button class="btn-sm" data-act="' + again + '">↻ Try again</button></div></div>');
         return;
       }
+      go();
+    });
+  }
+  function showLobby() {
+    connectThen('online', function () {
       ON = { lobby: true, unsub: [] };
-      view('<div class="view scr"><div class="scr-box"><div class="scr-head"><button class="icon-btn" data-act="home" aria-label="Back">←</button><h1>🌐 Play online</h1></div>' +
+      view('<div class="view scr"><div class="scr-box"><div class="scr-head"><button class="icon-btn" data-act="home" aria-label="Back">←</button><h1>🌐 Play online</h1></div>' + netBar() +
         '<div class="panel namecard"><div><small>Your name</small><div class="big">' + esc(META.name) + '</div></div><button class="btn-sm" data-act="oshuffle">🔀 New name</button></div>' +
-        '<button class="btn-run" data-act="oc-new">➕ Create a game</button>' +
+        '<button class="btn-run" data-net data-act="oc-new">➕ Create a game</button>' +
         '<div class="panel"><div class="field"><label>Join with a code</label><div class="codebox"><input id="code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Game code">' +
-        '<button class="btn-run" data-act="oc-joincode">Join</button></div></div></div>' +
+        '<button class="btn-run" data-net data-wait="Wait…" data-act="oc-joincode">Join</button></div></div></div>' +
         '<div class="panel"><div class="field"><label>Open games</label><div id="lobby-list"><small>Looking for games…</small></div></div></div></div></div>');
       var inp = $('code-in');
       inp.oninput = function () { var v = inp.value.toUpperCase().split('').filter(function (c) { return CODE_CH.indexOf(c) >= 0; }).join('').slice(0, 5); if (v !== inp.value) inp.value = v; };
-      inp.onkeydown = function (e) { if (e.key === 'Enter') joinGame(inp.value); };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') joinGame(inp.value, 'oc-joincode'); };
       ON.unsub.push(NET.watchLobby(function (list) { U.lobby = list; drawLobbyList(); }));
       var t = setInterval(drawLobbyList, 15000); ON.unsub.push(function () { clearInterval(t); });
-      NET.cleanup();
+      NET.cleanup(); drawNet();
     });
   }
   function drawLobbyList() {
     var box = $('lobby-list'); if (!box || U.view !== 'lobby') return;
     var now = NET.now(), list = (U.lobby || []).filter(function (g) { return g.ts > now - 90000 && g.n < 4; }).sort(function (a, b) { return b.ts - a.ts; });
     box.innerHTML = list.length ? list.map(function (g) {
-      return '<div class="game-li"><div><b>' + esc(safeName(g.host)) + '</b>’s game<small>' + (+g.n || 1) + ' of 4 players · ' + esc(safeText(g.rules)) + '</small></div><button class="btn-run" data-act="oc-join" data-code="' + esc(g.code) + '">Join</button></div>';
+      return '<div class="game-li"><div><b>' + esc(safeName(g.host)) + '</b>’s game<small>' + (+g.n || 1) + ' of 4 players · ' + esc(safeText(g.rules)) + '</small></div><button class="btn-run" data-net data-wait="Wait…" data-act="oc-join" data-code="' + esc(g.code) + '">Join</button></div>';
     }).join('') : '<small>No open games right now. Create one, or join a friend’s game with its code.</small>';
+    drawNet();
   }
 
   // ----- create a game (host) -----
   function makeRoom() {
     var st = U.setup, tries = 0, code = randCode();
+    var q = askStart('oc-make', code); if (!q) return;
     META.osetup = st; saveMeta();
     (function attempt() {
+      q.code = code;
       var room = { hostUid: NET.uid, hostName: META.name, status: 'waiting', opts: optsFrom(st), turnSec: st.turnSec, pub: st.pub, created: NET.now(), seats: { s0: { uid: NET.uid, name: META.name } }, uids: {} };
       room.uids[NET.uid] = 's0';
-      NET.txn('games/' + code + '/room', function (cur) { return cur ? undefined : room; }, function (err, ok) {
-        if (err) { netFail(err); return; }
-        if (!ok) { if (++tries < 6) { code = randCode(); attempt(); } else toast('Couldn’t make a game. Try again.'); return; }
+      NET.txn('games/' + code + '/room', function (cur) { return cur || REQ !== q ? undefined : room; }, function (err, ok) {
+        if (REQ !== q) { if (!err && ok) undoSeat(q.code); return; }   // canceled, or the player went somewhere else
+        if (err) { askStop(); netFail(err); return; }
+        if (!ok) { if (++tries < 6) { code = randCode(); attempt(); return; } askStop(); toast('Couldn’t make a game. Try again.'); return; }
+        askStop();
         NET.set('games/' + code + '/touched', NET.TS());
         enterRoom(code);
       }, true);
     })();
   }
   // ----- join a game -----
-  function joinGame(code) {
+  function takeSeat(r, want, name) {   // sit down in a waiting room (in the wanted seat with the wanted name, if they're free)
+    r.seats = r.seats || {}; r.uids = r.uids || {};
+    if (r.uids[NET.uid] && r.seats[r.uids[NET.uid]]) return r;
+    if (r.status !== 'waiting') return;
+    var taken = seatsOf(r).map(function (s) { return s.name; });
+    var key = want && !r.seats[want] ? want : SEAT_KEYS.filter(function (k) { return !r.seats[k]; })[0];
+    if (!key) return;
+    name = name || META.name;
+    r.seats[key] = { uid: NET.uid, name: taken.indexOf(name) < 0 ? name : genName(taken) };
+    r.uids[NET.uid] = key;
+    return r;
+  }
+  function joinGame(code, act) {
     code = String(code || '').toUpperCase();
     if (code.length !== 5) { toast('A game code has 5 letters and numbers.'); sfx('bad'); return; }
-    netStart(function (err) {
+    var q = askStart(act, code); if (!q) return;
+    NET.txn('games/' + code + '/room', function (r) { return REQ === q ? takeSeat(r) : undefined; }, function (err, ok, val) {
+      if (REQ !== q) { if (!err && ok && val) undoSeat(code); return; }   // canceled, or the player went somewhere else
+      askStop();
       if (err) { netFail(err); return; }
-      NET.txn('games/' + code + '/room', function (r) {
-        r.seats = r.seats || {}; r.uids = r.uids || {};
-        if (r.uids[NET.uid]) return r;
-        if (r.status !== 'waiting') return;
-        var taken = seatsOf(r).map(function (s) { return s.name; });
-        var key = SEAT_KEYS.filter(function (k) { return !r.seats[k]; })[0];
-        if (!key) return;
-        r.seats[key] = { uid: NET.uid, name: taken.indexOf(META.name) < 0 ? META.name : genName(taken) };
-        r.uids[NET.uid] = key;
-        return r;
-      }, function (err2, ok, val) {
-        if (err2) { netFail(err2); return; }
-        if (!val) { toast('There’s no game with the code ' + esc(code) + '.'); sfx('bad'); return; }
-        if (!ok) { toast(val.status !== 'waiting' ? 'That game has already started.' : 'That game is full.'); sfx('bad'); return; }
-        sfx('click'); enterRoom(code);
-      });
+      if (!val) { toast('There’s no game with the code ' + esc(code) + '.'); sfx('bad'); return; }
+      if (!ok) { toast(val.status !== 'waiting' ? 'That game has already started.' : 'That game is full.'); sfx('bad'); return; }
+      sfx('click'); enterRoom(code);
     });
   }
 
@@ -3637,6 +3713,11 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   }
   function onRoom(r) {
     if (!ON || ON.playing) return;
+    // a dropped connection frees the seat; hold the screen, and sit back down once the connection returns
+    if (ON.sat && (!r || !(r.uids || {})[NET.uid])) {
+      if (ON.seating || ON.lost || !netLive()) return;
+      if (r && Date.now() < (ON.healBy || 0)) { ON.healBy = 0; reseat(); return; }   // the server noticed the old drop late
+    }
     if (!r) { leaveOnline(ON.key ? 'The game was closed.' : 'There’s no game with that code.'); return; }
     ON.room = r; r.uids = r.uids || {};
     var key = r.uids[NET.uid];
@@ -3647,12 +3728,24 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     }
     if (r.status === 'playing' || r.status === 'done') { ON.key = key; startOnlineGame(); return; }
     if (ON.key !== key) {   // leaving by closing the page frees the seat
-      ON.key = key;
+      ON.key = ON.sat = key;
       NET.onDisc('games/' + ON.code + '/room/seats/' + key); NET.onDisc('games/' + ON.code + '/room/uids/' + NET.uid);
     }
+    if (r.seats && r.seats[key]) ON.satName = r.seats[key].name;
     if (!r.uids[r.hostUid]) claimHost();
     if (r.hostUid === NET.uid) publishLobby(false);
     if (U.view === 'room') renderRoom();
+  }
+  function reseat() {
+    var o = ON; o.key = null; o.lobbyN = -1; o.seating = true;
+    NET.txn('games/' + o.code + '/room', function (r) { return ON === o ? takeSeat(r, o.sat, o.satName) : undefined; }, function (err, ok, val) {
+      if (ON !== o) { if (!err && ok && val) undoSeat(o.code); return; }
+      o.seating = false;
+      if (err) { if (netLive()) leaveOnline('Couldn’t get back into the game.'); else o.lost = true; return; }
+      if (!val) { leaveOnline('The game was closed.'); return; }
+      if (!ok) { leaveOnline(val.status !== 'waiting' ? 'That game has already started.' : 'That game is full.'); return; }
+      onRoom(val);
+    });
   }
   function claimHost() {   // the host left: the first remaining player takes over
     var humans = seatsOf(ON.room).filter(function (s) { return s.uid; });
@@ -3669,29 +3762,30 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     ON.lobbyN = n;
     NET.set('lobby/' + ON.code, { host: r.hostName, hostUid: r.hostUid, n: n, rules: rulesSummary(r), ts: NET.now() });
     NET.onDisc('lobby/' + ON.code);
-    if (!ON.hb) ON.hb = setInterval(function () { if (ON && !ON.playing && ON.room && ON.room.hostUid === NET.uid) publishLobby(true); }, 30000);
+    if (!ON.hb) ON.hb = setInterval(function () { if (ON && !ON.playing && netLive() && ON.room && ON.room.hostUid === NET.uid) publishLobby(true); }, 30000);
   }
   function renderRoom() {
     var r = ON.room, host = r.hostUid === NET.uid, seats = r.seats || {}, n = seatsOf(r).length;
     var slots = SEAT_KEYS.map(function (k) {
       var s = seats[k];
-      if (!s) return '<div class="slot open">' + (host ? '<button class="btn-sm" data-act="oc-bot" data-k="' + k + '">＋ Add a robot</button>' : '<span class="empty">Open seat</span>') + '</div>';
+      if (!s) return '<div class="slot open">' + (host ? '<button class="btn-sm" data-net data-act="oc-bot" data-k="' + k + '">＋ Add a robot</button>' : '<span class="empty">Open seat</span>') + '</div>';
       return '<div class="slot"><span class="nm">' + (s.uid === NET.uid ? 'You · ' : '') + esc(safeName(s.name, SEAT_KEYS.indexOf(k))) + '</span>' + (s.robot ? '<span class="tag">🤖 ' + B.info(s.level).label + '</span>' : '') +
         (s.uid && s.uid === r.hostUid ? '<span class="tag">👑 host</span>' : '') + '<span class="sp"></span>' +
-        (host && s.uid !== NET.uid ? '<button class="icon-btn" data-act="oc-kick" data-k="' + k + '" aria-label="Remove ' + esc(safeName(s.name)) + '">✕</button>' : '') + '</div>';
+        (host && s.uid !== NET.uid ? '<button class="icon-btn" data-net data-act="oc-kick" data-k="' + k + '" aria-label="Remove ' + esc(safeName(s.name)) + '">✕</button>' : '') + '</div>';
     }).join('');
     var o = r.opts, scoring = o.meldScore === 'card' ? 'per card' : o.meldScore === 'tri' ? 'rising' : 'by size (' + o.m3 + ' / ' + o.m6 + ' / ' + o.m9 + ')';
     view('<div class="view scr"><div class="scr-box">' +
-      '<div class="scr-head"><button class="icon-btn" data-act="oc-leave" aria-label="Leave">←</button><h1>Waiting room</h1></div>' +
+      '<div class="scr-head"><button class="icon-btn" data-act="oc-leave" aria-label="Leave">←</button><h1>Waiting room</h1></div>' + netBar() +
       '<div class="panel codecard"><small>Game code</small><div class="code">' + esc(ON.code) + '</div><small>' + (r.pub ? 'Friends can join with this code, or from the list of open games.' : 'Private game: friends join with this code.') + '</small></div>' +
       '<div class="panel"><div class="field"><label>Players (' + n + ' of 4)</label>' + slots + '</div>' +
       (host ? '<div class="field"><label>Robots you add</label><div class="seg">' + B.ORDER.map(function (l) { return '<button data-act="oc-lvl" data-v="' + l + '"' + (U.botLevel === l ? ' class="on"' : '') + '>' + B.LEVELS[l].label + '</button>'; }).join('') + '</div></div>' : '') + '</div>' +
       '<div class="panel rules"><ul><li><b>Turns:</b> ' + r.turnSec + ' seconds (answers ' + r.turnSec / 2 + ')</li><li><b>Dig depth:</b> ' + (o.digLimit === 'none' ? 'no limit' : o.digLimit === 'top' ? 'top card only' : 'up to the number of players') + '</li>' +
       '<li><b>Wild cards:</b> ' + wildsText(o) + '</li><li><b>Starting hand:</b> ' + o.hand + ' cards · <b>Melds:</b> ' + scoring + '</li>' +
       '<li><b>Each card left in a hand:</b> ' + sgn(-o.handPen) + ' · <b>Going out:</b> ' + sgn(o.outBonus) + '</li><li><b>Stealing melds:</b> ' + (o.steal === 0 ? 'off' : 'on') + ' · <b>Combining melds:</b> ' + (o.combine === 0 ? 'off' : 'on') + '</li><li><b>Rounds:</b> ' + (o.rounds === 1 ? 'one' : o.rpp === 2 ? 'two per player' : 'one per player') + '</li></ul></div>' +
-      (host ? '<button class="btn-run" data-act="oc-start"' + (n < 2 ? ' disabled' : '') + '>▶ Start the game</button>' + (n < 2 ? '<p class="muted center">Wait for a friend, or add a robot.</p>' : '')
+      (host ? '<button class="btn-run" data-act="oc-start"' + (n < 2 ? ' disabled' : ' data-net') + '>▶ Start the game</button>' + (n < 2 ? '<p class="muted center">Wait for a friend, or add a robot.</p>' : '')
         : '<div class="panel"><p class="big-msg">⏳ Waiting for ' + esc(safeName(r.hostName)) + ' to start…</p></div>') +
       '<button class="btn-sm" data-act="oc-leave">🚪 Leave</button></div></div>');
+    drawNet();
   }
   function roomTxn(fn) { NET.txn('games/' + ON.code + '/room', fn, function (err) { if (err) netFail(err); }); }
   function leaveRoom() {
@@ -3699,13 +3793,17 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
     var code = ON.code, wasHost = ON.room && ON.room.hostUid === NET.uid, key = ON.key;
     NET.cancelDisc('games/' + code + '/room/seats/' + key); NET.cancelDisc('games/' + code + '/room/uids/' + NET.uid); NET.cancelDisc('lobby/' + code);
     stopOnline();
+    freeSeat(code, wasHost);
+    showLobby();
+  }
+  function freeSeat(code, wasHost) {   // the last person out closes the game
     NET.txn('games/' + code + '/room', function (r) {
       if (r.status !== 'waiting') return;
       r.seats = r.seats || {}; r.uids = r.uids || {};
+      var key = r.uids[NET.uid];
       if (key) delete r.seats[key]; delete r.uids[NET.uid];
       return Object.keys(r.uids).length ? r : null;
-    }, function (err, ok, val) { if (wasHost || !val) NET.remove('lobby/' + code); if (!val) NET.remove('games/' + code); });
-    showLobby();
+    }, function (err, ok, val) { if (err) return; if (wasHost || !val) NET.remove('lobby/' + code); if (!val) NET.remove('games/' + code); });
   }
   function leaveOnline(msg) {
     stopOnline();
@@ -3716,12 +3814,15 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function startGameHost() {
     var r = ON.room, list = seatsOf(r);
     if (list.length < 2 || r.hostUid !== NET.uid) return;
+    if (!netLive()) { noNet(); return; }
+    var code = ON.code;
     var seats = list.map(function (s) { return { name: s.name, robot: !!s.robot, level: s.level || B.DEFAULT, uid: s.uid || '' }; });
     var S0 = R.newGame(r.opts, seats, (Math.random() * 2147483646 + 1) | 0);
     S0.online = { turn: r.turnSec, ans: r.turnSec / 2, dl: NET.now() + r.turnSec * 1000 + 3000, left: 0 };
     sfx('click');
     NET.set('games/' + ON.code + '/state', pack(S0), function (err) {
       if (err) { netFail(err); return; }
+      if (!ON || ON.code !== code) return;   // left before the server answered
       roomTxn(function (x) { if (x.status !== 'waiting') return; x.status = 'playing'; return x; });
       NET.cancelDisc('lobby/' + ON.code); NET.remove('lobby/' + ON.code);
     });
@@ -3919,14 +4020,20 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
   function rejoin() {
     var code = META.online && META.online.code;
     if (!code) return;
-    netStart(function (err) { if (err) { netFail(err); return; } enterRoom(code); });
+    connectThen('oc-rejoin', function () { enterRoom(code); });
   }
 
   // ----- if online play stops -----
   function onConn(c) {
+    netChanged();
     if (!ON) return;
+    if (!ON.playing) {   // in a waiting room
+      if (!ON.sat) return;
+      if (!c) ON.lost = true;
+      else if (ON.lost) { ON.lost = false; ON.healBy = Date.now() + 120000; reseat(); }
+      return;
+    }
     if (c) { ON.lostAt = 0; if ($('ns-keep')) closeModal(); return; }
-    if (!ON.playing) return;
     ON.lostAt = Date.now();
     setTimeout(function () { if (isOnline() && ON.lostAt && Date.now() - ON.lostAt >= 15000) showStopped(); }, 15200);
   }
@@ -3957,9 +4064,9 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
       case 'online': sfx('click'); showLobby(); break;
       case 'oshuffle': META.name = genName([META.name]); saveMeta(); sfx('click'); showLobby(); break;
       case 'oc-new': sfx('click'); U.setupMode = 'online'; U.setup = copy(META.osetup || DEF_OSETUP); if (!META.scoreV2) { META.scoreV2 = 1; if (U.setup.meldScore === 'card') U.setup.meldScore = 'tri'; saveMeta(); } if (!META.cmbOff) { META.cmbOff = 1; U.setup.combine = 0; if (META.setup) META.setup.combine = 0; saveMeta(); } for (var k in DEF_OSETUP) if (!(k in U.setup)) U.setup[k] = DEF_OSETUP[k]; stopOnline(); renderSetup(); break;
-      case 'oc-make': sfx('click'); netStart(function (err) { if (err) netFail(err); else makeRoom(); }); break;
-      case 'oc-join': joinGame(d.code); break;
-      case 'oc-joincode': joinGame($('code-in') ? $('code-in').value : ''); break;
+      case 'oc-make': sfx('click'); makeRoom(); break;
+      case 'oc-join': joinGame(d.code, a); break;
+      case 'oc-joincode': joinGame($('code-in') ? $('code-in').value : '', a); break;
       case 'oc-lvl': U.botLevel = d.v; sfx('click'); renderRoom(); break;
       case 'oc-bot': sfx('click'); roomTxn(function (r) {
         r.seats = r.seats || {}; if (r.status !== 'waiting' || r.seats[d.k] || r.hostUid !== NET.uid) return;
