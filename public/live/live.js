@@ -10,6 +10,7 @@
   }
 
   var P = window.StarlightEduProtocol;
+  var B = window.StarlightEduBlocks;
   var S = window.StarlightEduScreens;
   var SESSION_STORAGE_KEY = "sl_live_session_v1";
   var IDB_NAME = "starlight-live-db";
@@ -292,7 +293,7 @@
       await loadDraftsForSession(state.sessionId);
       await loadOutboxForSession(state.sessionId);
       state.outboxItems.forEach(function (it) {
-        var key = localAskKey(it.screenId, it.askId);
+        var key = localAskKey(it.screenId, it.partId);
         state.submissionStatuses[key] = it.failed ? "Could not send. Tell your teacher." : "Waiting to send…";
       });
       state.view = data.view === "in" && state.sessionKey ? "in" : "waiting";
@@ -541,8 +542,8 @@
     if (!Array.isArray(list)) return;
     for (var i = 0; i < list.length; i++) {
       var entry = list[i];
-      if (!entry || !entry.s || !entry.a) continue;
-      var k = localAskKey(entry.s, entry.a);
+      if (!entry || !entry.s || !entry.p) continue;
+      var k = localAskKey(entry.s, entry.p);
       var n = Number(entry.n || 0);
       if (n > Number(state.submissionCounts[k] || 0)) {
         state.submissionCounts[k] = n;
@@ -659,14 +660,19 @@
     for (var i = 0; i < screen.blocks.length; i++) {
       var b = screen.blocks[i];
       if (!b || b.type !== "ask") continue;
-      var k = localAskKey(screenId, b.id);
-      var d = state.drafts[k];
-      if (!d) continue;
-      var hasContent =
-        (Array.isArray(d.choice) && d.choice.length > 0) ||
-        (typeof d.value === "string" && d.value.trim() !== "") ||
-        (typeof d.text === "string" && d.text.trim() !== "");
-      if (hasContent && Number(state.submissionCounts[k] || 0) === 0) return true;
+      var parts = Array.isArray(b.parts) ? b.parts : [];
+      for (var j = 0; j < parts.length; j++) {
+        var p = parts[j];
+        if (!p || !p.id) continue;
+        var k = localAskKey(screenId, p.id);
+        var d = state.drafts[k];
+        if (!d) continue;
+        var hasContent =
+          (Array.isArray(d.choice) && d.choice.length > 0) ||
+          (typeof d.value === "string" && d.value.trim() !== "") ||
+          (typeof d.text === "string" && d.text.trim() !== "");
+        if (hasContent && Number(state.submissionCounts[k] || 0) === 0) return true;
+      }
     }
     return false;
   }
@@ -810,7 +816,7 @@
       var item = state.outboxItems[i];
       if (!item || item.sessionId !== state.sessionId) continue;
       if (item.failed) { remaining.push(item); continue; }
-      var k = localAskKey(item.screenId, item.askId);
+      var k = localAskKey(item.screenId, item.partId);
       try {
         var payload = {
           joinId: state.joinId,
@@ -870,21 +876,21 @@
     return state.anonSlots[screenId];
   }
 
-  async function submitAnswer(screenId, screenEntry, askId, answer, meta) {
+  async function submitAnswer(screenId, screenEntry, partId, answer, meta) {
     var anon = Boolean(screenEntry[2] & 2);
-    var k = localAskKey(screenId, askId);
+    var k = localAskKey(screenId, partId);
     var subBytes = new Uint8Array(8);
     crypto.getRandomValues(subBytes);
     var header = {
-      ask: askId,
+      part: partId,
       try: meta.tryNo || 1,
       at: state.lastStateVersion,
       sub: P.bytesToBase64Url(subBytes),
       answer: answer,
     };
     // Different numbers on an anonymous screen: send the recipe number, so Educator can work out the same ones.
-    var ansSpec = (meta && meta.block && meta.block.answer) || {};
-    if (anon && Array.isArray(ansSpec.vars) && ansSpec.vars.length && !ansSpec.sameNumbers) {
+    var numbersSpec = (meta && meta.ask && meta.ask.numbers) || {};
+    if (anon && Array.isArray(numbersSpec.vars) && numbersSpec.vars.length && !numbersSpec.same) {
       header.slot = anonSlotFor(screenId);
     }
     var rawTrailer = null;
@@ -924,7 +930,7 @@
       id: P.bytesToBase64Url(subBytes),
       sessionId: state.sessionId,
       screenId: screenId,
-      askId: askId,
+      partId: partId,
       anon: anon,
       ct: P.bytesToBase64(ctBytes),
       epk: epkB64,
@@ -938,16 +944,16 @@
     state.submissionStatuses[k] = "Waiting to send…";
     saveSessionState();
 
-    if (meta.block && meta.block.feedbackNow && S && typeof S.grade === "function") {
-      var res = S.grade(meta.block, answer, meta.values);
+    if (meta.part && meta.part.feedback && S && typeof S.grade === "function") {
+      var res = S.grade(meta.part, answer, meta.values);
       if (res) {
-        state.submissionFeedback[k] = res.correct ? "Correct ✓" : "Not quite.";
+        if (res.correct !== null) state.submissionFeedback[k] = res.correct ? "Correct ✓" : "Not quite."; // Null: no right answer was marked.
       }
     }
 
     // Clear draft after submit
     delete state.drafts[k];
-    await idbDelete(IDB_STORE_DRAFTS, draftKey(screenId, askId));
+    await idbDelete(IDB_STORE_DRAFTS, draftKey(screenId, partId));
     if (state.pendingCurScreenId && !hasUnsubmittedDraftOnScreen(state.selectedScreenId)) {
       state.pendingCurScreenId = null;
     }
@@ -1037,15 +1043,20 @@
       if (!scr || !Array.isArray(scr.blocks)) continue;
       for (var bi = 0; bi < scr.blocks.length; bi++) {
         var b = scr.blocks[bi];
-        if (!b || b.type !== "ask" || !b.answer || b.answer.kind !== "attach") continue;
-        var accepts = Array.isArray(b.answer.accept) ? b.answer.accept : [];
-        if (accepts.indexOf("receipt") === -1) continue;
-        var blockLesson = b.answer.lesson ? String(b.answer.lesson) : null;
-        if (receiptLesson && blockLesson && blockLesson === String(receiptLesson)) {
-          return { screenId: entry[0], screenEntry: entry, askId: b.id, block: b };
-        }
-        if (!fallback && !blockLesson) {
-          fallback = { screenId: entry[0], screenEntry: entry, askId: b.id, block: b };
+        if (!b || b.type !== "ask") continue;
+        var parts = Array.isArray(b.parts) ? b.parts : [];
+        for (var pi = 0; pi < parts.length; pi++) {
+          var part = parts[pi];
+          if (!part) continue;
+          var def = B && B.getPartKindDef(part.kind);
+          if (!def || typeof def.acceptsReceipt !== "function") continue;
+          var match = def.acceptsReceipt(part, receiptLesson);
+          if (match === "exact") {
+            return { screenId: entry[0], screenEntry: entry, ask: b, part: part, partId: part.id };
+          }
+          if (match === "fallback" && !fallback) {
+            fallback = { screenId: entry[0], screenEntry: entry, ask: b, part: part, partId: part.id };
+          }
         }
       }
     }
@@ -1092,10 +1103,11 @@
           continue;
         }
         var bytes = new TextEncoder().encode(JSON.stringify(receipt));
-        var k = localAskKey(target.screenId, target.askId);
+        var k = localAskKey(target.screenId, target.partId);
         var tryNo = Number(state.submissionCounts[k] || 0) + 1;
-        var ok = await submitAnswer(target.screenId, target.screenEntry, target.askId, {}, {
-          block: target.block,
+        var ok = await submitAnswer(target.screenId, target.screenEntry, target.partId, {}, {
+          ask: target.ask,
+          part: target.part,
           values: {},
           tryNo: tryNo,
           attach: {
@@ -1252,10 +1264,11 @@
       return;
     }
     var bytes = new TextEncoder().encode(JSON.stringify(data.receipt));
-    var k = localAskKey(target.screenId, target.askId);
+    var k = localAskKey(target.screenId, target.partId);
     var tryNo = Number(state.submissionCounts[k] || 0) + 1;
-    var ok = await submitAnswer(target.screenId, target.screenEntry, target.askId, {}, {
-      block: target.block,
+    var ok = await submitAnswer(target.screenId, target.screenEntry, target.partId, {}, {
+      ask: target.ask,
+      part: target.part,
       values: {},
       tryNo: tryNo,
       attach: {
@@ -1279,33 +1292,15 @@
 
     for (var i = 0; i < srcBlocks.length; i++) {
       var b = srcBlocks[i];
-      if (!b || typeof b !== "object") continue;
-      if (b.type === "text") {
-        var tb = { type: "text", text: String(b.text || ""), readAloud: Boolean(b.readAloud) };
-        outBlocks.push(tb);
-        totalBytes += tb.text.length;
-      } else if (b.type === "picture") {
-        var pBytes = Number.isInteger(b.part) && srcParts[b.part] ? srcParts[b.part] : null;
-        if (pBytes && S && S.isJpegHeader(pBytes)) {
-          var partIdx = outParts.length;
-          outParts.push(new Uint8Array(pBytes));
-          totalBytes += pBytes.byteLength;
-          outBlocks.push({
-            type: "picture",
-            id: String(b.id || ""),
-            part: partIdx,
-            alt: String(b.alt || "").slice(0, 200),
-            caption: String(b.caption || "").slice(0, 200),
-            w: Number(b.w) || 0,
-            h: Number(b.h) || 0
-          });
+      if (!b || typeof b !== "object" || b.type === "ask") continue;
+      var def = B && B.getShowTypeDef(b.type);
+      if (def && typeof def.toNoteBlock === "function") {
+        var res = def.toNoteBlock(b, srcParts, outParts);
+        if (res && res.block) {
+          outBlocks.push(res.block);
+          totalBytes += Number(res.bytes || 0);
         }
-      } else if (b.type === "page" || b.type === "pageTitle") {
-        var pt = { type: "pageTitle", title: String(b.title || "Lesson") };
-        outBlocks.push(pt);
-        totalBytes += pt.title.length;
       }
-      // Never copy ask blocks, answers, or page frames.
     }
 
     var m = meta || {};
@@ -1473,7 +1468,7 @@
     });
 
     await S.render(host, screen, {
-      slot: screen.anonymous ? anonSlotFor(entry[0]) : state.slot,
+      slot: (B && B.screenIsAnonymous(screen)) ? anonSlotFor(entry[0]) : state.slot,
       screenKey: P.base64UrlToBytes(entry[1]),
       parts: state.screenPartsCache[entry[0]] || [],
       origin: window.location.origin,
@@ -1531,7 +1526,15 @@
         "<h1>Update needed.</h1>" +
         '<div class="btn-stack"><button id="btn-live-reload" class="big-btn primary" type="button">Tap to reload</button></div>' +
         "</div>";
-      document.getElementById("btn-live-reload")?.addEventListener("click", function () { location.reload(); });
+      document.getElementById("btn-live-reload")?.addEventListener("click", async function () {
+        try {
+          if (typeof caches !== "undefined" && caches.keys) {
+            var keys = await caches.keys();
+            await Promise.all(keys.filter(function (k) { return k.indexOf("starlight-live-") === 0; }).map(function (k) { return caches.delete(k); }));
+          }
+        } catch (_) {}
+        location.reload();
+      });
       return;
     }
 

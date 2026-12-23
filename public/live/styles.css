@@ -340,6 +340,10 @@ html, body {
   padding: 16px;
   margin: 0 0 14px;
 }
+.edu-ask-group { margin: 0 0 14px; }
+.edu-ask-intro { margin: 0 0 12px; }
+.edu-part-heading { margin: 0 0 8px; font-size: 16px; font-weight: 800; color: var(--accent); }
+.edu-unknown-block { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600; }
 .edu-ask-prompt p {
   margin: 0 0 10px;
   font-size: 18px;

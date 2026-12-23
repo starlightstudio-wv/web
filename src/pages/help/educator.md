@@ -1,0 +1,81 @@
+---
+layout: ../../layouts/Page.astro
+title: Starlight EDU help
+summary: Help with class files, sections, decks, live sessions, results, and grades in Starlight Educator.
+---
+
+This page is for teachers using **Starlight Educator** (Starlight EDU). For codes, seats, and billing, see [Help](/help/).
+
+## Before you start
+
+- You need an **Educator Code** to use your own classes. Without one, you can look around a sample class.
+- Your students need your **Student Code** on their devices to join a live session. The easiest way is a [class link](/help/#class-links).
+- We recommend **Chrome or Edge on a computer** for teachers. There, **Save** updates the class file you opened. Students can use any recent browser on a phone, tablet, Chromebook, or computer.
+
+## Your class file
+
+**Each class is one file, and you keep it.** It holds your roster, decks, results, and grades. We never receive it, so we can't recover it for you.
+
+- **Save often, and save before you switch computers.** Your changes are also kept in your browser as you work, but clearing your browser's data erases that copy.
+- **Star a class** (☆) after you save it to a file, and it's always in the **Classes** menu. Stars work only in Chrome and Edge on a computer.
+- **Use Save with Passphrase** if other people can open your files. Nobody can open the class without the passphrase, including us, so keep it somewhere safe.
+- **Anyone who can open the file can see every section's students, work, and grades.** There is one file and one passphrase for the whole class. If two teachers shouldn't see each other's students, use two classes.
+
+### Safari, Firefox, and iPad
+
+These browsers don't let a website change a file on your device. **Save** downloads a new, complete copy of the class instead. The newest file is the one to keep, and it may have a number added to its name, such as `biology (1).slclass`.
+
+## Sections
+
+If you teach the same course more than once, put every section in one class. They share decks and assignments, so you set those up once.
+
+- **Add a section:** open the section menu beside the class name and choose **+ New section…**. **Manage sections…** renames, reorders, and removes them.
+- **Choose what you see:** the section menu changes the Roster, Results, and Grades tabs, and what they print and export. **All sections** shows everyone.
+- **Move a student:** edit the student and choose another section. Their work and grades go with them.
+- **Assignments** are for all sections unless you choose some. **Different dates by section** gives each one its own date.
+
+## Decks
+
+A **deck** is a list of up to 30 screens to show your class. A screen can have text, pictures, a Starlight lesson, and **one question**. A question can be multiple choice, a number, a short answer, or something to hand in: a photo, a PDF, or a lesson's progress.
+
+- **Make a deck:** in **Decks**, click **New deck**, then **+ Screen** for each screen. **Edit** opens a screen, where **+ Show Block** and **+ Ask Block** add what's on it. The deck's name at the top takes you back.
+- **Copy from another screen**, in both of those menus, reuses something from any deck in the class.
+- **Removed something by mistake?** Click **Undo**. It's there until you change the deck again.
+- **Decks are saved in your class file.** To use a deck in another class, open the **⋯** menu and choose **Export**. Then open the other class and choose **Import**.
+- **Ready-made decks** are in the **Library**, under their lessons. **Add to my decks** puts a copy in the open class, and you can change it however you like.
+- **Random numbers:** a number question can give each student different numbers. Educator works out each student's answer from your formula.
+- **No right answer?** If you don't mark a correct choice, students get full points for answering, and nobody is told they're right or wrong.
+
+### Anonymous questions
+
+Check **Anonymous** on a question to collect answers without names. Students see "This poll doesn't show your name to your teacher." Educator saves each answer with its section and date, but not a name, a time, or the order answers came in. Anonymous answers can't count toward a student's grade, and we can't look up who sent one. With a very small group, you may still be able to guess.
+
+## Live sessions
+
+1. Open the class, go to **Live**, and start a session. If all sections are showing, Educator asks which one it's for.
+2. Put the **Projector** window on your classroom screen.
+3. Students go to **starlightstudio.cc/live**, then scan the QR code or tap the three words on the screen, in order.
+4. They scan their class card, or type their card code or code name. Students you know join by themselves. Anyone else waits for you to let them in.
+5. Choose a deck, click **Run deck**, and use **Next** to move through the screens. Joining closes when you show the first screen. Use **Open joining** for a late student.
+
+**What happens to the last screen when you click Next:** with **One at a time**, it's replaced. With **Keep working**, students can finish it. With **Stop answers**, they can still see it, but can't answer.
+
+**A student from another section** can join, too. You'll see "Visiting from" and their section. Their work goes in their own section.
+
+**If a student's page closes,** they can go back to starlightstudio.cc/live and join again. The answers they sent are safe.
+
+## Results and grades
+
+- **Results** shows each student's work, or one question at a time. Anonymous answers are in their own list.
+- **Compare** shows the same question side by side for different sections or dates. If you changed the question in between, it shows both versions.
+- **Grades** has your assignments. An assignment can use a deck's points, a lesson's progress, or scores you type.
+- A **dash** in Grades means the assignment isn't for that student's section. It doesn't count in their total.
+- To put scores in your school's gradebook, click a column and choose **Copy column**, or use **Export Gradebook CSV**.
+
+## Common problems
+
+- **"This deck file is from an older test version of Educator."** Educator changed how it saves decks and classes during the beta. Files from before the change won't open. For a Library deck, add it again.
+- **"Update needed."** The student's page is an older copy. Reload it.
+- **Educator says it couldn't save your latest change.** Your browser is out of storage. Save the class to a file right away. Then, on the start page, remove classes you've already saved to files.
+
+Still stuck? Email **[support@starlightstudio.cc](mailto:support@starlightstudio.cc)**. Please don't send us your class file, because it has your students' names in it.

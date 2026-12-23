@@ -15,7 +15,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const PROTOCOL_VERSION = "edu-1";
+  const PROTOCOL_VERSION = "edu-2";
   const WORDS_SALT = "starlight-edu-words-v2";
   const WORDS_ITERATIONS = 200000;
   const DT_INFO = "starlight-edu-dt-v1";

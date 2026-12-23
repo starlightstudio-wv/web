@@ -202,6 +202,7 @@
     lockClassesForSession: lockClassesForSession,
     applyClassesLockUI: applyClassesLockUI,
     closeAllMenus: function () { closeAllMenus(false); },
+    wireMenu: wireMenu,
     showClassesLockNote: showClassesLockNote,
     switchTab: switchTab,
     openLibrary: openLibrary,
@@ -211,87 +212,78 @@
     getCurrentTab: getCurrentTab
   };
 
-  function setupMenus() {
-    var defs = [
-      { btn: document.getElementById("btn-file-menu"), dd: document.getElementById("file-menu-dropdown"), name: "file" },
-      { btn: document.getElementById("btn-classes-menu"), dd: document.getElementById("classes-menu-dropdown"), name: "classes" }
-    ];
-    registeredMenus = defs.filter(function (d) { return d.btn && d.dd; });
+  // Every menu in Educator: one open at a time, with the arrow keys, Home, End, and Escape.
+  // onOpen may return false to keep the menu closed.
+  function wireMenu(btn, dd, onOpen) {
+    if (!btn || !dd) return;
+    registeredMenus = registeredMenus.filter(function (m) { return m.btn.isConnected !== false; });
+    registeredMenus.push({ btn: btn, dd: dd });
 
-    function getFocusableItems(dd) {
+    function getFocusableItems() {
       return Array.prototype.slice.call(dd.querySelectorAll("button, a[href], [tabindex='0']")).filter(function (el) {
         return !el.disabled && el.offsetParent !== null && !el.closest("[hidden]");
       });
     }
 
-    registeredMenus.forEach(function (m) {
-      var btn = m.btn;
-      var dd = m.dd;
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      var willOpen = dd.hidden;
+      closeAllMenus(false);
+      if (!willOpen || (onOpen && onOpen() === false)) return;
+      dd.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      positionMenuWithinViewport(dd);
+    });
 
-      btn.addEventListener("click", function (e) {
+    btn.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      if (dd.hidden) btn.click();
+      var items = getFocusableItems();
+      if (items.length) items[e.key === "ArrowUp" ? items.length - 1 : 0].focus();
+    });
+
+    dd.addEventListener("click", function (e) {
+      var keep = e.target && e.target.closest ? e.target.closest("[data-keep-menu-open='1']") : null;
+      if (keep) {
         e.stopPropagation();
-        if (btn.disabled) return;
-        var willOpen = dd.hidden;
-        closeAllMenus(false);
-        if (!willOpen) return;
+        setTimeout(function () { positionMenuWithinViewport(dd); }, 0);
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest(".classes-lock-note")) {
+        e.stopPropagation();
+        return;
+      }
+      closeAllMenus(false);
+    });
 
-        if (m.name === "classes" && isClassesLocked()) {
-          showClassesLockNote();
-          return;
-        }
-        if (m.name === "classes" && window.StarlightEducatorUnlocked?.renderClassesMenu) {
-          window.StarlightEducatorUnlocked.renderClassesMenu();
-        }
-        if (m.name === "file" && window.StarlightEducatorUnlocked?.renderFileRecentList) {
-          window.StarlightEducatorUnlocked.renderFileRecentList();
-        }
-        dd.hidden = false;
-        btn.setAttribute("aria-expanded", "true");
-        positionMenuWithinViewport(dd);
-      });
+    dd.addEventListener("keydown", function (e) {
+      var items = getFocusableItems();
+      if (!items.length) return;
+      var idx = items.indexOf(document.activeElement);
+      var next = { ArrowDown: (idx + 1) % items.length, ArrowUp: (idx - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      items[next].focus();
+    });
 
-      btn.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          if (dd.hidden) btn.click();
-          var items = getFocusableItems(dd);
-          if (items.length) items[0].focus();
-        }
-      });
+    // Tabbing out closes it.
+    dd.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && !dd.contains(e.relatedTarget) && e.relatedTarget !== btn && !dd.hidden) closeAllMenus(false);
+    });
+  }
 
-      dd.addEventListener("click", function (e) {
-        var keep = e.target && e.target.closest ? e.target.closest("[data-keep-menu-open='1']") : null;
-        if (keep) {
-          e.stopPropagation();
-          setTimeout(function () { positionMenuWithinViewport(dd); }, 0);
-          return;
-        }
-        var lockNote = e.target && e.target.closest ? e.target.closest(".classes-lock-note") : null;
-        if (lockNote) {
-          e.stopPropagation();
-          return;
-        }
-        closeAllMenus(false);
-      });
-
-      dd.addEventListener("keydown", function (e) {
-        var items = getFocusableItems(dd);
-        if (!items.length) return;
-        var idx = items.indexOf(document.activeElement);
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          items[(idx + 1) % items.length].focus();
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          items[(idx - 1 + items.length) % items.length].focus();
-        } else if (e.key === "Home") {
-          e.preventDefault();
-          items[0].focus();
-        } else if (e.key === "End") {
-          e.preventDefault();
-          items[items.length - 1].focus();
-        }
-      });
+  function setupMenus() {
+    wireMenu(document.getElementById("btn-file-menu"), document.getElementById("file-menu-dropdown"), function () {
+      if (window.StarlightEducatorUnlocked?.renderFileRecentList) window.StarlightEducatorUnlocked.renderFileRecentList();
+    });
+    wireMenu(document.getElementById("btn-classes-menu"), document.getElementById("classes-menu-dropdown"), function () {
+      if (isClassesLocked()) {
+        showClassesLockNote();
+        return false;
+      }
+      if (window.StarlightEducatorUnlocked?.renderClassesMenu) window.StarlightEducatorUnlocked.renderClassesMenu();
     });
 
     document.addEventListener("click", function (e) {
@@ -515,6 +507,8 @@
     modal?.addEventListener("click", function (e) { if (e.target === modal) close(); });
   }
 
+  var bootLoadingSince = 0;
+
   function showBootLoading() {
     var el = document.getElementById("sl-boot-loading");
     if (el) return el;
@@ -522,8 +516,13 @@
     el.id = "sl-boot-loading";
     el.setAttribute("role", "status");
     el.textContent = "Loading…";
-    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;";
+    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;";
     document.body.appendChild(el);
+    // Count from the first time it shows, since it can be hidden and shown again while starting.
+    if (!bootLoadingSince) bootLoadingSince = Date.now();
+    setTimeout(function () {
+      el.textContent = "Still loading. This can take a minute on a slow connection.";
+    }, Math.max(0, 3000 - (Date.now() - bootLoadingSince)));
     return el;
   }
 
@@ -657,6 +656,7 @@
       finishDecision();
     } else if (hasValidStoredPassOffline() || hasSavedCode()) {
       showBootLoading();
+      window.StarlightLicense.preloadEncryptedBundle("./educator-unlocked.enc.json");
       waitTimer = setTimeout(function () {
         finishDecision();
       }, 4000);
