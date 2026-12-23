@@ -491,11 +491,8 @@
     if (nameEl) nameEl.textContent = state.projectName || "Untitled Project";
     if (statusEl) {
       if (hasUnsavedFileChanges) {
-        statusEl.textContent = currentFileName ? `Unsaved changes (${currentFileName})` : "Unsaved changes";
+        statusEl.textContent = "Unsaved changes";
         statusEl.className = "project-meta-warn";
-      } else if (currentFileName) {
-        statusEl.textContent = `Saved (${currentFileName})`;
-        statusEl.className = "project-meta-ok";
       } else {
         statusEl.textContent = "Saved";
         statusEl.className = "project-meta-ok";

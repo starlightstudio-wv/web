@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v20";
+const CACHE_NAME = "starlight-fms-v21";
 const APP_ASSETS = [
   "./",
   "./index.html",

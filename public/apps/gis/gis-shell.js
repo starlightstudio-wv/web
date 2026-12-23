@@ -477,6 +477,8 @@
     }
   }
 
+  let bootLoadingSince = 0;
+
   function showBootLoading() {
     let el = document.getElementById("sl-boot-loading");
     if (el) return el;
@@ -484,8 +486,13 @@
     el.id = "sl-boot-loading";
     el.setAttribute("role", "status");
     el.textContent = "Loading…";
-    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;";
+    el.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:var(--bg,#f8fafc);color:var(--text,#1e293b);font:600 16px/1.3 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;";
     document.body.appendChild(el);
+    // Count from the first time it shows, since it can be hidden and shown again while starting.
+    if (!bootLoadingSince) bootLoadingSince = Date.now();
+    setTimeout(() => {
+      el.textContent = "Still loading. This can take a minute on a slow connection.";
+    }, Math.max(0, 3000 - (Date.now() - bootLoadingSince)));
     return el;
   }
 
@@ -550,6 +557,7 @@
       finishDecision();
     } else if (hasValidStoredPassOffline() || hasSavedCode()) {
       showBootLoading();
+      window.StarlightLicense.preloadEncryptedBundle("./gis-unlocked.enc.json");
       waitTimer = setTimeout(() => finishDecision(), 4000);
     } else {
       finishDecision();
