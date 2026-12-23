@@ -68,6 +68,7 @@
     submissionCounts: {}, // "<screenId>:<askId>" -> number
     submissionStatuses: {}, // "<screenId>:<askId>" -> status string
     submissionFeedback: {}, // "<screenId>:<askId>" -> feedback string
+    submittedAnswers: {}, // "<screenId>:<partId>" -> { value, unit } for follow-through
     outboxItems: [], // durable unsent items for this session
     outboxTimer: null,
     heartbeatTimer: null,
@@ -250,7 +251,8 @@
         view: state.view === "in" ? "in" : "waiting",
         // So a reload still shows what was already submitted.
         submissionCounts: state.submissionCounts,
-        submissionFeedback: state.submissionFeedback
+        submissionFeedback: state.submissionFeedback,
+        submittedAnswers: state.submittedAnswers
       };
       sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
     } catch (_) {}
@@ -289,6 +291,9 @@
       }
       if (data.submissionFeedback && typeof data.submissionFeedback === "object") {
         state.submissionFeedback = data.submissionFeedback;
+      }
+      if (data.submittedAnswers && typeof data.submittedAnswers === "object") {
+        state.submittedAnswers = data.submittedAnswers;
       }
       await loadDraftsForSession(state.sessionId);
       await loadOutboxForSession(state.sessionId);
@@ -335,6 +340,7 @@
     state.submissionCounts = {};
     state.submissionStatuses = {};
     state.submissionFeedback = {};
+    state.submittedAnswers = {};
     state.outboxItems = [];
     state.cardCodeDraft = "";
     state.codeNameDraft = "";
@@ -879,6 +885,12 @@
   async function submitAnswer(screenId, screenEntry, partId, answer, meta) {
     var anon = Boolean(screenEntry[2] & 2);
     var k = localAskKey(screenId, partId);
+    if (meta && meta.part && meta.part.kind === "number" && answer && Number.isFinite(Number(answer.value))) {
+      state.submittedAnswers[k] = {
+        value: Number(answer.value),
+        unit: typeof answer.unit === "string" ? answer.unit : "",
+      };
+    }
     var subBytes = new Uint8Array(8);
     crypto.getRandomValues(subBytes);
     var header = {
@@ -888,6 +900,9 @@
       sub: P.bytesToBase64Url(subBytes),
       answer: answer,
     };
+    if (meta && meta.earlier && typeof meta.earlier === "object" && Object.keys(meta.earlier).length > 0) {
+      header.earlier = meta.earlier;
+    }
     // Different numbers on an anonymous screen: send the recipe number, so Educator can work out the same ones.
     var numbersSpec = (meta && meta.ask && meta.ask.numbers) || {};
     if (anon && Array.isArray(numbersSpec.vars) && numbersSpec.vars.length && !numbersSpec.same) {
@@ -945,7 +960,7 @@
     saveSessionState();
 
     if (meta.part && meta.part.feedback && S && typeof S.grade === "function") {
-      var res = S.grade(meta.part, answer, meta.values);
+      var res = S.grade(meta.part, answer, meta.values, window.StarlightEduBlocks.gradeContext(meta.ask && meta.ask.parts, meta.part, meta.values, meta.earlier));
       if (res) {
         if (res.correct !== null) state.submissionFeedback[k] = res.correct ? "Correct ✓" : "Not quite."; // Null: no right answer was marked.
       }
@@ -1453,6 +1468,7 @@
     var localCounts = {};
     var localStatuses = {};
     var localFeedback = {};
+    var localSubmittedAnswers = {};
     var prefix = entry[0] + ":";
     Object.keys(state.drafts).forEach(function (k) {
       if (k.indexOf(prefix) === 0) localDrafts[k.slice(prefix.length)] = state.drafts[k];
@@ -1466,6 +1482,9 @@
     Object.keys(state.submissionFeedback).forEach(function (k) {
       if (k.indexOf(prefix) === 0) localFeedback[k.slice(prefix.length)] = state.submissionFeedback[k];
     });
+    Object.keys(state.submittedAnswers).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) localSubmittedAnswers[k.slice(prefix.length)] = state.submittedAnswers[k];
+    });
 
     await S.render(host, screen, {
       slot: (B && B.screenIsAnonymous(screen)) ? anonSlotFor(entry[0]) : state.slot,
@@ -1473,10 +1492,12 @@
       parts: state.screenPartsCache[entry[0]] || [],
       origin: window.location.origin,
       closed: !(entry[2] & 1),
+      textSize: screen.textSize,
       drafts: localDrafts,
       submissionCounts: localCounts,
       submissionStatuses: localStatuses,
       submissionFeedback: localFeedback,
+      submittedAnswers: localSubmittedAnswers,
       onOpenPage: function (pageBlock) {
         openPageFrame(entry[0], pageBlock);
       },

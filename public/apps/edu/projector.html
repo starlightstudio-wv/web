@@ -184,12 +184,17 @@
       line-height: 1.45;
     }
     /* Question parts, sized in em so the whole screen can shrink to fit. Students answer on their own devices. */
+    .proj-screen .edu-screen-body { overflow-wrap: break-word; min-width: 0; }
+    .proj-screen .edu-text-large { font-size: 1.18em; line-height: 1.5; }
+    .proj-screen .edu-text-xlarge { font-size: 1.38em; line-height: 1.55; }
     .proj-screen .edu-screen-title { margin: 0 0 0.5em; font-size: 1.25em; line-height: 1.2; }
     .proj-screen p { margin: 0 0 0.5em; }
     .proj-screen .edu-picture-block { margin: 0 0 0.6em; text-align: center; }
     .proj-screen .edu-picture-img { width: auto; height: auto; max-width: 100%; max-height: min(34vh, 9em); border-radius: 10px; }
     .proj-screen .edu-picture-caption { font-size: 0.75em; color: var(--muted); }
     .proj-screen .edu-ask-prompt { font-weight: 700; }
+    .proj-screen .edu-part-heading { margin: 0.5em 0 0.1em; font-size: 0.9em; color: var(--accent); }
+    .proj-screen .edu-number-row { margin-top: -0.4em; }
     .proj-screen .edu-choice-list { display: grid; gap: 0.4em; }
     .proj-screen .edu-choice-btn {
       font: inherit; font-weight: 500; text-align: left; color: #0f172a; background: #fff;
@@ -281,7 +286,9 @@
       // Use the largest text that fits, so nobody has to scroll the projector.
       function fitScreen() {
         var el = document.getElementById("proj-screen");
-        for (var size = 34; size >= 16; size -= 2) {
+        // Larger text starts larger, but a long question still shrinks to the same smallest size.
+        var scale = el.querySelector(".edu-text-xlarge") ? 1.38 : el.querySelector(".edu-text-large") ? 1.18 : 1;
+        for (var size = 34; size * scale >= 16; size -= 2) {
           el.style.fontSize = size + "px";
           if (el.scrollHeight <= el.clientHeight) break;
         }
@@ -355,7 +362,7 @@
           screenEl.innerHTML = "";
           var S = window.StarlightEduScreens;
           if (S && msg.screen) {
-            S.render(screenEl, msg.screen, { readOnly: true, parts: msg.parts }).then(fitScreen);
+            S.render(screenEl, msg.screen, { readOnly: true, parts: msg.parts, textSize: msg.screen.textSize }).then(fitScreen);
           }
         } else if (mode === "graph") {
           graphEl.innerHTML = "";

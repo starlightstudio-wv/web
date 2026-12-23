@@ -259,6 +259,8 @@
       notes: Boolean(screen && screen.notes),
       blocks: [],
     };
+    const ts = opts && opts.textSize ? opts.textSize : (screen && screen.textSize ? screen.textSize : "");
+    if (ts === "large" || ts === "xlarge") out.textSize = ts;
     const deckPos = opts && Number.isInteger(opts.n) && opts.n > 0
       ? opts.n
       : (screen && Number.isInteger(screen.n) && screen.n > 0 ? screen.n : null);
@@ -333,7 +335,8 @@
 
     container.textContent = "";
     const wrap = document.createElement("div");
-    wrap.className = "edu-screen-body";
+    const textSize = EduBlocks.normalizeTextSize(options.textSize || studentScreen.textSize);
+    wrap.className = "edu-screen-body edu-text-" + textSize;
 
     const openLightbox = (url, alt, caption) => {
       const overlay = document.createElement("div");
@@ -469,6 +472,23 @@
         }
 
         const multiPart = parts.length >= 2;
+        const submittedAnswers = (options.submittedAnswers && typeof options.submittedAnswers === "object") ? options.submittedAnswers : {};
+        const collectEarlier = (currentIdx) => {
+          const earlier = {};
+          for (let ei = 0; ei < currentIdx; ei++) {
+            const ep = parts[ei];
+            if (!ep || ep.kind !== "number") continue;
+            const eId = String(ep.id || "");
+            const saved = submittedAnswers[eId];
+            if (saved && Number.isFinite(Number(saved.value))) {
+              earlier[eId] = {
+                value: Number(saved.value),
+                unit: typeof saved.unit === "string" ? saved.unit : "",
+              };
+            }
+          }
+          return earlier;
+        };
         for (let pi = 0; pi < parts.length; pi++) {
           const part = parts[pi];
           if (!part) continue;
@@ -541,12 +561,14 @@
                 statusEl.textContent = (result && result.error) || "Check your answer first.";
                 return;
               }
+              const earlier = collectEarlier(pi);
               onSubmit(partId, result.payload, {
                 ask: block,
                 part,
                 values,
                 tryNo,
                 attach: result.attach || null,
+                earlier: Object.keys(earlier).length > 0 ? earlier : null,
               });
               if (typeof handle.afterSubmit === "function") handle.afterSubmit();
             });

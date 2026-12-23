@@ -43,7 +43,12 @@ A **deck** is a list of up to 30 screens to show your class. A screen can have t
 - **Removed something by mistake?** Click **Undo**. It's there until you change the deck again.
 - **Decks are saved in your class file.** To use a deck in another class, open the **⋯** menu and choose **Export**. Then open the other class and choose **Import**.
 - **Ready-made decks** are in the **Library**, under their lessons. **Add to my decks** puts a copy in the open class, and you can change it however you like.
-- **Random numbers:** a number question can give each student different numbers. Educator works out each student's answer from your formula.
+- **Preview as you build.** A question, text, picture, or lesson opens on its own page, with a preview of what students will see. Click **Save** when you're done.
+- **Questions with parts:** click **+ Part** to ask up to 8 things about the same situation. Each part has its own points and tries.
+- **Random numbers:** a number question can give each student different numbers. Put a number's name in braces, such as {m}, to show it in the question. Educator works out each student's answer from your formula, and all the parts share the same numbers.
+- **Use an earlier answer:** a formula can use the answer to an earlier number part, such as `partA` or `partB`. Check **Give credit if it's right for their earlier answer**, and one early mistake won't cost a student the later points too.
+- **No right answer:** new multiple-choice questions start this way, and every answer earns full points. To grade one, mark the correct choice.
+- **Text size:** each deck can use standard, large, or extra large text. It changes the student page and the projector.
 - **No right answer?** If you don't mark a correct choice, students get full points for answering, and nobody is told they're right or wrong.
 
 ### Anonymous questions

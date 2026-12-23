@@ -862,3 +862,32 @@ body:has(> .live-page-overlay:not([style*="none"])) > [id^="sl-"][role="status"]
   margin-top: 6px;
   color: var(--text);
 }
+
+/* Round 7 Part D — Deck text size */
+.edu-screen-body {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  min-width: 0;
+}
+.edu-screen-body.edu-text-large .edu-screen-title { font-size: clamp(25px, 4.2vw, 31px); }
+.edu-screen-body.edu-text-large .edu-text-block,
+.edu-screen-body.edu-text-large .edu-ask-prompt p,
+.edu-screen-body.edu-text-large .edu-choice-btn,
+.edu-screen-body.edu-text-large .edu-number-input,
+.edu-screen-body.edu-text-large .edu-unit-fixed,
+.edu-screen-body.edu-text-large .edu-unit-select,
+.edu-screen-body.edu-text-large .edu-text-input,
+.edu-screen-body.edu-text-large .edu-submit-btn { font-size: 21px; }
+.edu-screen-body.edu-text-xlarge .edu-screen-title { font-size: clamp(28px, 5vw, 36px); line-height: 1.25; }
+.edu-screen-body.edu-text-xlarge .edu-text-block,
+.edu-screen-body.edu-text-xlarge .edu-ask-prompt p,
+.edu-screen-body.edu-text-xlarge .edu-choice-btn,
+.edu-screen-body.edu-text-xlarge .edu-number-input,
+.edu-screen-body.edu-text-xlarge .edu-unit-fixed,
+.edu-screen-body.edu-text-xlarge .edu-unit-select,
+.edu-screen-body.edu-text-xlarge .edu-text-input,
+.edu-screen-body.edu-text-xlarge .edu-submit-btn { font-size: 24px; line-height: 1.4; }
+.edu-screen-body.edu-text-xlarge .edu-ask-block { padding: 14px 12px; }
+.edu-screen-body.edu-text-xlarge .edu-number-input { flex-basis: 200px; }
+.edu-screen-body.edu-text-xlarge .edu-text-row { flex-wrap: wrap; }
+

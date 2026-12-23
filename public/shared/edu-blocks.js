@@ -74,6 +74,171 @@
     return "Part " + String.fromCharCode(65 + idx);
   }
 
+  function partRefName(index) {
+    const idx = Math.max(0, Math.min(7, Number(index) || 0));
+    return "part" + String.fromCharCode(65 + idx);
+  }
+
+  function partIndexFromRef(name) {
+    if (typeof name !== "string" || !PART_A_NAME_RE.test(name)) return -1;
+    return name.charCodeAt(4) - 65;
+  }
+
+  function normalizeTextSize(size) {
+    if (size === "large" || size === "xlarge") return size;
+    return "standard";
+  }
+
+  function getFormulaPartRefs(formula) {
+    if (typeof formula !== "string" || !formula.trim()) return [];
+    let tree;
+    try {
+      tree = EduMath.parse(formula);
+    } catch {
+      return [];
+    }
+    const used = EduMath.names(tree);
+    const out = [];
+    for (let i = 0; i < used.length; i++) {
+      const idx = partIndexFromRef(used[i]);
+      if (idx >= 0) out.push({ name: used[i], index: idx });
+    }
+    return out;
+  }
+
+  // The correct answers to the Number parts before this one, as partA, partB, and so on.
+  function earlierPartValues(parts, index, values) {
+    const out = Object.create(null);
+    const list = Array.isArray(parts) ? parts : [];
+    for (let i = 0; i < index && i < list.length; i++) {
+      const p = list[i];
+      if (!p || p.kind !== "number" || !p.answer || !p.answer.formula) continue;
+      try {
+        const v = EduMath.evaluate(EduMath.parse(String(p.answer.formula)), Object.assign({}, values, out), {
+          angles: p.answer.angles === "rad" ? "rad" : "deg",
+        });
+        if (Number.isFinite(v)) out[partRefName(i)] = v;
+      } catch {}
+    }
+    return out;
+  }
+
+  // Everything grade() needs besides the answer. `earlier` is the student's own earlier answers, by part id.
+  // One with a unit the part doesn't accept is left out, so it gets no follow-through.
+  function gradeContext(parts, part, values, earlier) {
+    const list = Array.isArray(parts) ? parts : [];
+    const index = list.findIndex((p) => p && part && p.id === part.id);
+    const studentPartValues = Object.create(null);
+    for (let i = 0; i < index; i++) {
+      const p = list[i];
+      const a = p && p.kind === "number" && earlier && Object.prototype.hasOwnProperty.call(earlier, p.id) ? earlier[p.id] : null;
+      if (!a || a.value == null || a.value === "" || !Number.isFinite(Number(a.value))) continue;
+      const units = p.answer && Array.isArray(p.answer.units) ? p.answer.units.filter(Boolean) : [];
+      if (units.length === 0 || units.indexOf(String(a.unit || "")) !== -1) studentPartValues[partRefName(i)] = Number(a.value);
+    }
+    return { correctPartValues: earlierPartValues(list, index, values), studentPartValues };
+  }
+
+  // Moves, duplicates, or removes a part, and keeps every formula pointing at the same parts.
+  function updateFormulaPartRefs(parts, action) {
+    const list = clone(Array.isArray(parts) ? parts : []);
+    const kind = action && action.type;
+    const fromIdx = action && Number.isInteger(action.from) ? action.from : -1;
+    const toIdx = action && Number.isInteger(action.to) ? action.to : fromIdx;
+
+    if (fromIdx < 0 || fromIdx >= list.length) {
+      return { ok: false, error: "Invalid part position." };
+    }
+
+    const order = list.map((_, i) => i);
+
+    if (kind === "remove") {
+      if (list.length <= 1) {
+        return { ok: false, error: "A question needs at least one part." };
+      }
+      for (let i = 0; i < list.length; i++) {
+        if (i === fromIdx) continue;
+        const p = list[i];
+        if (!p || p.kind !== "number" || !p.answer || typeof p.answer.formula !== "string") continue;
+        const refs = getFormulaPartRefs(p.answer.formula);
+        if (refs.some((r) => r.index === fromIdx)) {
+          return {
+            ok: false,
+            error: partLabel(i) + " uses " + partLabel(fromIdx) + ". Change " + partLabel(i) + "'s formula before removing " + partLabel(fromIdx) + ".",
+          };
+        }
+      }
+      order.splice(fromIdx, 1);
+      list.splice(fromIdx, 1);
+    } else if (kind === "move") {
+      if (toIdx < 0 || toIdx >= list.length) {
+        return { ok: false, error: "Can't move that part further." };
+      }
+      if (fromIdx === toIdx) return { ok: true, parts: list };
+      const [movedOrig] = order.splice(fromIdx, 1);
+      order.splice(toIdx, 0, movedOrig);
+      const [movedPart] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, movedPart);
+
+      const origToNew = Object.create(null);
+      for (let newIdx = 0; newIdx < order.length; newIdx++) {
+        origToNew[order[newIdx]] = newIdx;
+      }
+      for (let newIdx = 0; newIdx < list.length; newIdx++) {
+        const p = list[newIdx];
+        if (!p || p.kind !== "number" || !p.answer || typeof p.answer.formula !== "string") continue;
+        const refs = getFormulaPartRefs(p.answer.formula);
+        for (let r = 0; r < refs.length; r++) {
+          const depOrig = refs[r].index;
+          if (!Object.prototype.hasOwnProperty.call(origToNew, depOrig)) continue;
+          const depNew = origToNew[depOrig];
+          if (depNew >= newIdx) {
+            const origUser = order[newIdx];
+            if (origUser === fromIdx && toIdx < fromIdx) {
+              return {
+                ok: false,
+                error: "Can't move " + partLabel(fromIdx) + " above " + partLabel(depOrig) + ", because it uses " + partLabel(depOrig) + ".",
+              };
+            }
+            return {
+              ok: false,
+              error: partLabel(origUser) + " uses " + partLabel(depOrig) + ", so " + partLabel(depOrig) + " must stay above " + partLabel(origUser) + ".",
+            };
+          }
+        }
+      }
+    } else if (kind === "duplicate") {
+      if (list.length >= LIMITS.maxPartsPerAsk) {
+        return { ok: false, error: "A question can have at most " + LIMITS.maxPartsPerAsk + " parts." };
+      }
+      const dup = clone(list[fromIdx]);
+      dup.id = makeId("part_");
+      order.splice(fromIdx + 1, 0, -1);
+      list.splice(fromIdx + 1, 0, dup);
+    } else {
+      return { ok: false, error: "Unknown part action." };
+    }
+
+    const remap = Object.create(null);
+    for (let newIdx = 0; newIdx < order.length; newIdx++) {
+      const origIdx = order[newIdx];
+      if (origIdx >= 0 && origIdx !== newIdx) {
+        remap[partRefName(origIdx)] = partRefName(newIdx);
+      }
+    }
+
+    if (Object.keys(remap).length > 0) {
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (!p || p.kind !== "number" || !p.answer || typeof p.answer.formula !== "string" || !p.answer.formula.trim()) continue;
+        // Only the names change, so the rest of the formula stays the way the teacher typed it.
+        p.answer.formula = p.answer.formula.replace(/\b[A-Za-z]\w*/g, (name) => remap[name] || name);
+      }
+    }
+
+    return { ok: true, parts: list };
+  }
+
   function lessonTabLabel(tabKey, gradeLevel) {
     const key = String(tabKey || "").trim().toLowerCase();
     const gl = String(gradeLevel || "").trim().toLowerCase().replace(/\u2013|\u2014/g, "-").replace(/\s+/g, "");
@@ -646,15 +811,23 @@
           if (varsList[i] && varsList[i].name) allowedNames[varsList[i].name] = true;
         }
         const partIdx = (ctx && Number.isInteger(ctx.partIndex)) ? ctx.partIndex : 0;
+        const allParts = (ctx && Array.isArray(ctx.parts)) ? ctx.parts : [];
         const used = EduMath.names(tree);
         for (let i = 0; i < used.length; i++) {
           const nm = used[i];
           if (allowedNames[nm]) continue;
-          if (PART_A_NAME_RE.test(nm)) {
-            throw new Error("Using an earlier part's answer isn't available yet.");
+          const refIdx = partIndexFromRef(nm);
+          if (refIdx >= 0) {
+            if (refIdx >= partIdx) {
+              throw new Error(partLabel(partIdx) + " can only use an earlier part's answer, not " + partLabel(refIdx) + ".");
+            }
+            const target = allParts[refIdx];
+            if (target && target.kind !== "number") {
+              throw new Error(partLabel(refIdx) + " isn't a Number part, so " + partLabel(partIdx) + " can't use " + nm + ".");
+            }
+            continue;
           }
-          void partIdx;
-          throw new Error("Unknown variable in formula: " + nm);
+          throw new Error("There's no number named " + nm + ".");
         }
         let tol = { type: "percent", value: 2 };
         if (src.tolerance && typeof src.tolerance === "object") {
@@ -692,7 +865,7 @@
       buildPayload(ans, opts) {
         return this.toStudent(ans, opts);
       },
-      grade(part, answer, values) {
+      grade(part, answer, values, ctx) {
         const spec = part && part.answer ? part.answer : {};
         const max = Number.isFinite(Number(part && part.points)) ? Number(part.points) : 1;
         const givenVal = answer && Number(answer.value);
@@ -706,17 +879,54 @@
             return { earned: 0, max, correct: false };
           }
         }
-        let expectedVal;
+        const anglesOpt = { angles: spec.angles === "rad" ? "rad" : "deg" };
+        let tree;
         try {
-          const tree = EduMath.parse(String(spec.formula || ""));
-          expectedVal = EduMath.evaluate(tree, values || {}, {
-            angles: spec.angles === "rad" ? "rad" : "deg",
-          });
+          tree = EduMath.parse(String(spec.formula || ""));
         } catch {
           return { earned: 0, max, correct: false };
         }
-        const ok = EduMath.checkNumber(givenVal, expectedVal, spec.tolerance);
-        return { earned: ok ? max : 0, max, correct: ok };
+        const baseVals = Object.assign({}, values || {});
+        if (ctx && ctx.correctPartValues && typeof ctx.correctPartValues === "object") {
+          Object.assign(baseVals, ctx.correctPartValues);
+        }
+        let expectedVal;
+        try {
+          expectedVal = EduMath.evaluate(tree, baseVals, anglesOpt);
+        } catch {
+          expectedVal = NaN;
+        }
+        if (Number.isFinite(expectedVal) && EduMath.checkNumber(givenVal, expectedVal, spec.tolerance)) {
+          return { earned: max, max, correct: true };
+        }
+        // Follow-through: if enabled and student has valid earlier answers for every referenced part.
+        if (spec.followThrough && ctx && ctx.studentPartValues && typeof ctx.studentPartValues === "object") {
+          const refs = getFormulaPartRefs(String(spec.formula || ""));
+          if (refs.length > 0) {
+            let allPresent = true;
+            const ftVals = Object.assign({}, baseVals);
+            for (let i = 0; i < refs.length; i++) {
+              const rName = refs[i].name;
+              const sVal = ctx.studentPartValues[rName];
+              if (!Number.isFinite(sVal)) {
+                allPresent = false;
+                break;
+              }
+              ftVals[rName] = sVal;
+            }
+            if (allPresent) {
+              try {
+                const ftExpected = EduMath.evaluate(tree, ftVals, anglesOpt);
+                if (Number.isFinite(ftExpected) && EduMath.checkNumber(givenVal, ftExpected, spec.tolerance)) {
+                  const firstRef = refs[0];
+                  const fromLabel = "part " + firstRef.name.slice(4);
+                  return { earned: max, max, correct: true, followThroughFrom: fromLabel };
+                }
+              } catch {}
+            }
+          }
+        }
+        return { earned: 0, max, correct: false };
       },
       async render(part, ctx) {
         const spec = part.answer || {};
@@ -832,7 +1042,8 @@
           const baseVals = (opts && opts.sharedValues && typeof opts.sharedValues === "object") ? opts.sharedValues : {};
           try {
             const tree = EduMath.parse(String(spec.formula));
-            const ev = EduMath.evaluate(tree, baseVals, { angles: spec.angles === "rad" ? "rad" : "deg" });
+            const scope = Object.assign({}, baseVals, gradeContext(ask && ask.parts, part, baseVals).correctPartValues);
+            const ev = EduMath.evaluate(tree, scope, { angles: spec.angles === "rad" ? "rad" : "deg" });
             if (Number.isFinite(ev)) {
               correctValue = ev;
               const tol = spec.tolerance || { type: "percent", value: 2 };
@@ -884,12 +1095,13 @@
         const a = entry && entry.answer ? entry.answer : {};
         return String(a.value != null ? a.value : "") + (a.unit ? " " + a.unit : "");
       },
-      formatCorrect(part, values) {
+      formatCorrect(part, values, ask) {
         const spec = part && part.answer ? part.answer : {};
         if (!spec.formula) return "—";
         try {
           const tree = EduMath.parse(String(spec.formula));
-          const ev = EduMath.evaluate(tree, values || {}, { angles: spec.angles === "rad" ? "rad" : "deg" });
+          const scope = Object.assign({}, values, gradeContext(ask && ask.parts, part, values).correctPartValues);
+          const ev = EduMath.evaluate(tree, scope, { angles: spec.angles === "rad" ? "rad" : "deg" });
           const units = Array.isArray(spec.units) && spec.units.length ? " " + spec.units[0] : "";
           return Number.isFinite(ev) ? (String(Number(ev.toPrecision(6))) + units) : spec.formula;
         } catch {
@@ -1377,6 +1589,7 @@
       const feedback = Boolean(p.feedback);
       const answer = def.clean(p.answer || {}, {
         vars: numbers.vars,
+        parts: rawParts,
         partIndex: i,
         origin: ctx && ctx.origin,
       });
@@ -1479,6 +1692,13 @@
       const numSrc = block.numbers && typeof block.numbers === "object" ? block.numbers : {};
       const parts = Array.isArray(block.parts) ? block.parts : [];
       const studentParts = [];
+      // Instant feedback is worked out on the student's page, so it also needs the formulas of the parts its formula uses.
+      const needsKey = [];
+      for (let i = parts.length - 1; i >= 0; i--) {
+        if (parts[i] && parts[i].answer && (parts[i].feedback || needsKey[i])) {
+          getFormulaPartRefs(parts[i].answer.formula).forEach((r) => { needsKey[r.index] = true; });
+        }
+      }
       for (let i = 0; i < parts.length; i++) {
         const p = parts[i];
         if (!p || typeof p !== "object" || typeof p.kind !== "string") continue;
@@ -1487,7 +1707,7 @@
           studentParts.push({ id: String(p.id || ""), kind: String(p.kind || "unknown"), unknown: true });
           continue;
         }
-        const keepKey = includeKey || Boolean(p.feedback);
+        const keepKey = includeKey || needsKey[i] || Boolean(p.feedback);
         const builtAns = useHelpers && typeof pDef.buildPayload === "function"
           ? pDef.buildPayload(p.answer || {}, { includeKey: keepKey }, helpers)
           : pDef.toStudent(p.answer || {}, { includeKey: keepKey });
@@ -1704,6 +1924,12 @@
     collectDeckPictureIds,
     findPartInDeck,
     getScreenAsk,
+    partRefName,
+    partIndexFromRef,
+    normalizeTextSize,
+    getFormulaPartRefs,
+    gradeContext,
+    updateFormulaPartRefs,
     getPartKindDef,
     getShowTypeDef,
   };
