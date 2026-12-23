@@ -4032,6 +4032,30 @@ return { C: C, RAIN: RAIN, SUITS: SUITS, INK: INK, PAPER: PAPER, color: function
 </html>
 
 <script>
-  // app: keep a copy on the device so the game works offline (a new version is picked up the next time it opens online)
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  // app: keep a copy on the device so the game works offline, and update by itself.
+  // The page opens from the saved copy right away. If a newer version is online, it downloads in the background, and then the
+  // title screen reloads once to show it. Never during a game: it waits for a title screen with nothing open on top of it.
+  (function () {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    var SW = navigator.serviceWorker, FLAG = 'ss-updated:' + location.pathname, hadCopy = !!SW.controller, waiting = null, reg = null, checked = Date.now();
+    function el(id) { return document.getElementById(id); }
+    function closed(id) { var e = el(id); return !e || e.hidden; }
+    function onTitle() { return el('title') && !el('title').hidden && !el('splash') && closed('modal') && closed('install') && !document.querySelector('.ssg'); }
+    try { if (sessionStorage.getItem(FLAG)) { sessionStorage.removeItem(FLAG); if (el('splash')) el('splash').remove(); } } catch (e) { /* the splash shows again */ }   // just updated: straight to the title
+    function reloadWhenSafe() {
+      if (!onTitle()) return;
+      clearInterval(waiting);
+      try { sessionStorage.setItem(FLAG, '1'); } catch (e) { /* the splash shows again */ }
+      location.reload();
+    }
+    SW.addEventListener('controllerchange', function () {   // a new version has taken over
+      if (!hadCopy) { hadCopy = true; return; }   // the very first visit: this page is already the newest
+      if (!waiting) waiting = setInterval(reloadWhenSafe, 500);
+    });
+    SW.register('sw.js').then(function (r) { reg = r; }).catch(function () {});
+    document.addEventListener('visibilitychange', function () {   // phones often resume an app instead of restarting it, so check again (at most every 10 minutes)
+      if (document.hidden || !reg || Date.now() - checked < 600000) return;
+      checked = Date.now(); reg.update().catch(function () {});
+    });
+  })();
 </script>
