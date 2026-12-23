@@ -18,6 +18,7 @@
  *   StarlightLicense.getDeviceId()
  *   StarlightLicense.requestPersistentStorage()
  *   StarlightLicense.openUnlockModal()
+ *   StarlightLicense.preloadEncryptedBundle(url)  (starts the download early; safe to skip)
  *   StarlightLicense.loadEncryptedBundle(url)
  *   StarlightLicense.getFreshPass()
  *   StarlightLicense.checkNow()
@@ -377,7 +378,12 @@
 
   async function decryptPayload(encObj, contentKeyHex) {
     const plainBytes = await decryptPayloadBytes(encObj, contentKeyHex);
-    return new TextDecoder().decode(plainBytes);
+    if (encObj.z !== "gzip") return new TextDecoder().decode(plainBytes);
+    if (typeof global.DecompressionStream !== "function") {
+      throw new Error("This browser is too old to open this app. Please update it.");
+    }
+    const unpacked = new Blob([plainBytes]).stream().pipeThrough(new global.DecompressionStream("gzip"));
+    return new Response(unpacked).text();
   }
 
   // ---------------------------------------------------------------------------
@@ -1284,13 +1290,31 @@
     };
   }
 
+  const bundleDownloads = {};
+
+  function downloadBundle(bundleUrl) {
+    if (!bundleDownloads[bundleUrl]) {
+      const job = fetch(bundleUrl).then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch encrypted bundle.");
+        return res.json();
+      });
+      job.catch(() => { delete bundleDownloads[bundleUrl]; }); // A later try downloads it again.
+      bundleDownloads[bundleUrl] = job;
+    }
+    return bundleDownloads[bundleUrl];
+  }
+
+  // Starts the download while the license is still being checked. The file stays encrypted.
+  function preloadEncryptedBundle(bundleUrl) {
+    downloadBundle(bundleUrl);
+  }
+
   async function loadEncryptedBundle(bundleUrl) {
     if (!isUnlocked()) {
       throw new Error("A code is required to load this bundle.");
     }
-    const res = await fetch(bundleUrl);
-    if (!res.ok) throw new Error("Failed to fetch encrypted bundle.");
-    const encObj = await res.json();
+    const encObj = await downloadBundle(bundleUrl);
+    delete bundleDownloads[bundleUrl];
     const keyHex = await resolveKeyForPayload(encObj);
     const jsSource = await decryptPayload(encObj, keyHex);
     const script = document.createElement("script");
@@ -1388,6 +1412,7 @@
     openUnlockModal,
     formatLicenseCode,
     attachCodeFormatter,
+    preloadEncryptedBundle,
     loadEncryptedBundle,
     loadEncryptedBytes,
     getFreshPass,
