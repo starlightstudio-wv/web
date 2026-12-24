@@ -19,10 +19,10 @@
     schemaVersion: 1,
     class: { id: "sample-class", name: "Sample Environmental Science", term: "Spring 2026" },
     students: [
-      { id: "st-1", displayName: "Avery Sample", codeName: "Avery-S", gradebookId: "1001", aliases: ["A. Sample"], cardSecret: "7K4M9P2R5T" },
-      { id: "st-2", displayName: "Jordan Example", codeName: "Jordan-E", gradebookId: "1002", aliases: [], cardSecret: "9N3W6H8C4Q" },
-      { id: "st-3", displayName: "Maya Demo", codeName: "Maya-D", gradebookId: "1003", aliases: ["Maya D."], cardSecret: "3P5X2G7V9R" },
-      { id: "st-4", displayName: "Noah Test", codeName: "Noah-T", gradebookId: "1004", aliases: [], cardSecret: "8R2F4J6M3W" }
+      { id: "st-1", displayName: "Avery Sample", codeName: "Avery-S", gradebookId: "1001", aliases: ["A. Sample"], cardSecret: "7K4M9P" },
+      { id: "st-2", displayName: "Jordan Example", codeName: "Jordan-E", gradebookId: "1002", aliases: [], cardSecret: "9N3W6H" },
+      { id: "st-3", displayName: "Maya Demo", codeName: "Maya-D", gradebookId: "1003", aliases: ["Maya D."], cardSecret: "3P5X2G" },
+      { id: "st-4", displayName: "Noah Test", codeName: "Noah-T", gradebookId: "1004", aliases: [], cardSecret: "8R2F4J" }
     ],
     activities: [
       {
@@ -133,7 +133,7 @@
     // Roster tab
     var rosterEl = document.getElementById("tab-roster");
     var stRows = SAMPLE_CLASS.students.map(function (st) {
-      var codeFmt = st.cardSecret.slice(0, 5) + "-" + st.cardSecret.slice(5);
+      var codeFmt = st.cardSecret.slice(0, 3) + "-" + st.cardSecret.slice(3);
       return "<tr><td><strong>" + esc(st.displayName) + "</strong></td><td>" + esc(st.codeName) + "</td><td>" + esc(st.gradebookId) + "</td><td><code>" + esc(codeFmt) + "</code></td></tr>";
     }).join("");
     if (rosterEl) {

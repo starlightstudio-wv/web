@@ -674,6 +674,10 @@
     if (!cfg.apiBase) {
       throw new Error("License server URL (apiBase) is not configured.");
     }
+    // A class card has two codes, and the card code is the one with 6 characters.
+    if (String(code || "").replace(/[^A-Za-z0-9]/g, "").length === 6) {
+      throw new Error("That looks like your card code. Type your Student Code, which has 8 characters.");
+    }
     const deviceId = getOrCreateDeviceId();
     const wantKeys = collectNeededKeyIds(opts && opts.wantKeys);
     const body = {

@@ -162,9 +162,9 @@
   function normalizeCardCode(input) {
     let s = String(input || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
     if (s.startsWith("SLCARD1")) s = s.slice(7);
-    s = s.replace(/[IL]/g, "1").replace(/O/g, "0");
-    if (s.length !== 10) return null;
-    for (let i = 0; i < 10; i++) {
+    s = s.replace(/[IL]/g, "1").replace(/O/g, "0").replace(/U/g, "V");
+    if (s.length !== 6) return null;
+    for (let i = 0; i < 6; i++) {
       if (CROCKFORD.indexOf(s[i]) === -1) return null;
     }
     return s;
@@ -414,6 +414,7 @@
       }
     } else if (noteObj && typeof noteObj.codeName === "string" && noteObj.codeName.trim()) {
       clean.codeName = noteObj.codeName.trim().slice(0, 80);
+      if (noteObj.ask) clean.ask = true; // "Ask my teacher", after the name wasn't recognized.
     }
     const ct = await aesEncrypt(dtKey, encoder.encode(JSON.stringify(clean)));
     if (ct.length > MAX_SEALED_BYTES) {

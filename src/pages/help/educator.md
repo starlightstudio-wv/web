@@ -39,7 +39,7 @@ If you teach the same course more than once, put every section in one class. The
 Click **Class settings** in the bar with your class's name.
 
 - **Details:** the class name, the term, and **Manage sections**.
-- **Student access:** your Student Code, **Copy code**, and **Copy student link**. Check **Print the Student Code on class cards**, and each card also tells students where to unlock. If you ever replace your Student Code, print new cards.
+- **Student access:** your Student Code, **Copy code**, and **Copy student link**. Check **Print the Student Code on class cards**, and each card gets a strip at the bottom with the code and where to unlock. The Student Code has 8 characters and is the same for everyone. The card code has 6 and is different for each student. If you ever replace your Student Code, print new cards.
 - **Joining:** who can join by themselves, and what happens with new code names. See [Who can join](#who-can-join).
 
 ## Decks
@@ -67,10 +67,12 @@ Check **Anonymous** on a question to collect answers without names. Students see
 1. Open the class, go to **Live**, and start a session. If all sections are showing, Educator asks which one it's for.
 2. Put the **Projector** window on your classroom screen.
 3. Students go to **starlightstudio.cc/live**, then scan the QR code or tap the three words on the screen, in order.
-4. They scan their class card, or type their card code or code name. Students on your roster join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join).
+4. They scan their class card, or type their card code or code name. Students with a card code or a code name join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join).
 5. Choose a deck, click **Run deck**, and use **Next** to move through the screens. Joining closes when you show the first screen. Use **Open joining** for a late student.
 
 **What happens to the last screen when you click Next:** with **One at a time**, it's replaced. With **Keep working**, students can finish it. With **Stop answers**, they can still see it, but can't answer.
+
+**A session holds up to 60 students at a time,** or as many as your license has seats, if that's fewer.
 
 **A student from another section** can join, too. You'll see "Visiting from" and their section. Their work goes in their own section.
 
@@ -78,19 +80,25 @@ Check **Anonymous** on a question to collect answers without names. Students see
 
 ### Who can join
 
-A class card shows who a student is. A typed name doesn't, because classmates know each other's names. In **Class settings**, under **Who can join by themselves**, choose one:
+Each class card has a QR code and a 6-character **card code**, such as `K7M-4PX`. Scanning the card and typing its card code do the same thing. A **code name** is the one in your roster's **Code Name** column.
 
-- **Students with a card or a name on your roster.** Classes start with this.
-- **Only students with a card.** A student who types a name waits for you.
-- **Nobody. Ask me every time.** Everyone waits. **Admit everyone with a card** lets those students in together.
+In **Class settings**, under **Who can join by themselves**, choose one:
 
-A student who joined with a card can come back with it during the same session without waiting. A second device, or a student you removed, always waits.
+- **Students with a card code or a code name.** Classes start with this.
+- **Only students with a card code.** A student who types a code name waits for you.
+- **Nobody. Ask me every time.** Everyone waits. **Admit everyone with a card code** lets those students in together.
+
+A student's **roster name isn't a code name,** because classmates know each other's names. If you want students to join with their roster names, type the same name in both places.
+
+A student who joined with a card code can come back with it during the same session without waiting. A second device, or a student you removed, always waits.
+
+**If a student makes a typing mistake,** their page says it doesn't know that card code or code name. **Try again** lets them fix it. **Ask my teacher** puts them in your **Waiting** list. Capital letters, spaces, and punctuation don't matter.
 
 ### Code names
 
-- **A student with a card can pick a new code name.** They check **I want to pick a new code name** before they use the card. The new name replaces the old one, and only you see it.
+- **A student with a card code can pick a new code name.** They check **I want to pick a new code name** before they use the card. The new name replaces the old one, and only you see it.
 - **To approve new code names yourself,** choose **Ask me first** in **Class settings**. The student joins right away, and the request shows on the **Live** tab.
-- **Names that aren't on your roster** wait for you. If you choose **Add as a new student**, they join and go on your roster, marked **New** on the **Live** tab. This works only when a name on your roster can join.
+- **Code names that aren't on your roster** wait for you, once the student taps **Ask my teacher**. If you choose **Add as a new student**, they join and go on your roster, marked **New** on the **Live** tab. This works only when students can join with a code name.
 
 ## Results and grades
 
@@ -104,6 +112,7 @@ A student who joined with a card can come back with it during the same session w
 
 - **"This deck file is from an older test version of Educator."** Educator changed how it saves decks and classes during the beta. Files from before the change won't open. For a Library deck, add it again.
 - **"A new version is ready."** Click **Reload** when it suits you, even during class. Educator keeps your class and your session, and students stay joined. Save your class file afterward, as usual.
+- **A class card doesn't work.** Cards printed before December 24, 2026, have a longer card code that no longer works. Print new cards from the **Roster**.
 - **"Update needed."** The student's page is an older copy. Reload it.
 - **Educator says it couldn't save your latest change.** Your browser is out of storage. Save the class to a file right away. Then, on the start page, remove classes you've already saved to files.
 

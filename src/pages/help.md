@@ -58,6 +58,7 @@ Each move sends an email to the license's owner. If you didn't move it, use the 
 **A seat is one browser.** Each browser on each device uses its own seat, so Chrome and Safari on the same laptop use two. Several tabs in the same browser use one.
 
 - **Choosing a size:** pick about one seat for each browser that will use the apps in a day. A teacher with 120 students across five class periods needs about 120 seats, not 30.
+- **Live sessions:** a Starlight LIVE session holds up to 60 students at a time, even if your license has more seats.
 - **Shared computers:** each person who signs in to a computer, or to a browser, has their own browser storage, so each uses their own seat. Five students taking turns on one computer under their own sign-ins use five seats.
 - **When seats free up:** a student browser's seat frees up after it goes unused for 12 hours.
 - **Signing out a browser:** on the [unlock page](/unlock/), press and hold **Lock this browser**. Its seat frees up right away.

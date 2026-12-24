@@ -495,6 +495,8 @@
   async function performJoin(noteObj) {
     state.errorMsg = "";
     state.view = "joining";
+    state.sessionKey = null;
+    state.lastTry = noteObj || {};
     render();
 
     try {
@@ -517,6 +519,7 @@
         }
       } else if (noteObj && noteObj.codeName) {
         sealedPayload.codeName = noteObj.codeName;
+        sealedPayload.ask = noteObj.ask;
         state.lastCardSecret = null;
       } else {
         state.lastCardSecret = null;
@@ -664,7 +667,8 @@
           state.lastCardSecret = null;
           state.pendingCardSecret = null;
           state.nameNotice = null;
-          state.view = resp.data.status === "removed" ? "removed" : "find";
+          // Turned away before being let in: the teacher's page didn't recognize the code or name.
+          state.view = resp.data.status === "left" ? "find" : state.sessionKey ? "removed" : "unknown";
           clearSavedSession();
           render();
           return;
@@ -1580,7 +1584,7 @@
     var leaveBtn = document.getElementById("btn-live-leave");
     if (!root) return;
     if (leaveBtn) {
-      leaveBtn.classList.toggle("hidden", !["who", "pick-new-name", "waiting", "in"].includes(state.view));
+      leaveBtn.classList.toggle("hidden", !["who", "pick-new-name", "unknown", "waiting", "in"].includes(state.view));
     }
 
     var errHtml = state.errorMsg ? '<div class="error-box">' + esc(state.errorMsg) + "</div>" : "";
@@ -1787,7 +1791,7 @@
         '<button id="btn-who-card" class="big-btn' + (canScanCard ? "" : " primary") + '" type="button">Type your card code</button>' +
         '<label class="new-name-opt"><input id="chk-want-new-name" type="checkbox"' + (state.wantNewName ? " checked" : "") + ' /><span>I want to pick a new code name</span></label>' +
         '<button id="btn-who-name" class="big-btn" type="button">Type your code name</button>' +
-        '<button id="btn-who-none" class="big-btn ghost" type="button">I don\'t have a card</button>' +
+        '<button id="btn-who-none" class="big-btn ghost" type="button">I don\'t have a card code or code name</button>' +
         "</div></div>";
       document.getElementById("chk-want-new-name")?.addEventListener("change", function (e) {
         state.wantNewName = Boolean(e.target && e.target.checked);
@@ -1803,8 +1807,8 @@
       root.innerHTML =
         '<div class="live-card">' + errHtml +
         "<h1>Type your card code</h1>" +
-        "<p>Enter the 10 characters on your class card.</p>" +
-        '<input id="inp-card-code" class="big-input code-input" type="text" placeholder="XXXXX-XXXXX" autocomplete="off" value="' + esc(state.cardCodeDraft) + '" />' +
+        "<p>Enter the 6 characters on your class card.</p>" +
+        '<input id="inp-card-code" class="big-input code-input" type="text" placeholder="XXX-XXX" autocomplete="off" value="' + esc(state.cardCodeDraft) + '" />' +
         '<div class="btn-stack">' +
         '<button id="btn-submit-card" class="big-btn primary" type="button">' + (state.wantNewName ? "Next" : "Join") + "</button>" +
         '<button id="btn-back-who" class="big-btn ghost" type="button">Back</button>' +
@@ -1820,7 +1824,9 @@
         state.cardCodeDraft = raw;
         var norm = P.normalizeCardCode(raw);
         if (!norm) {
-          state.errorMsg = "Please check your 10-character card code.";
+          state.errorMsg = P.normalizeStudentCode(raw).length === 8
+            ? "That looks like your Student Code, and this device already has it. Type the card code instead."
+            : "Please check your 6-character card code.";
           render();
           return;
         }
@@ -1929,6 +1935,28 @@
         }
         state.codeNameDraft = "";
         performJoin({ codeName: name });
+      });
+      return;
+    }
+
+    if (state.view === "unknown") {
+      var tried = state.lastTry || {};
+      root.innerHTML =
+        '<div class="live-card">' +
+        "<h1>" + (tried.codeName ? "We don't know the code name " + esc(tried.codeName) + "." : "We don't know that card code.") + "</h1>" +
+        "<p>Check it and try again. Capital letters and spaces don't matter.</p>" +
+        '<div class="btn-stack">' +
+        '<button id="btn-try-again" class="big-btn primary" type="button">Try again</button>' +
+        '<button id="btn-ask-teacher" class="big-btn ghost" type="button">Ask my teacher</button>' +
+        "</div></div>";
+      document.getElementById("btn-try-again")?.addEventListener("click", function () {
+        state.codeNameDraft = tried.codeName || "";
+        state.cardCodeDraft = tried.cardSecret ? tried.cardSecret.slice(0, 3) + "-" + tried.cardSecret.slice(3) : "";
+        state.view = tried.codeName ? "codename" : "card-type";
+        render();
+      });
+      document.getElementById("btn-ask-teacher")?.addEventListener("click", function () {
+        performJoin(tried.codeName ? { codeName: tried.codeName, ask: true } : {});
       });
       return;
     }

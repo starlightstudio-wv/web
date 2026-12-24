@@ -533,14 +533,14 @@ table.data-table tbody tr:hover { background: #f8fafc; }
 .class-card-item {
   border: 1.5px solid #334155;
   border-radius: 8px;
-  padding: 10px 12px;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  overflow: hidden;
   background: #fff;
   page-break-inside: avoid;
   break-inside: avoid;
 }
+.class-card-main { flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
 .class-card-qr { width: 88px; height: 88px; flex-shrink: 0; }
 .class-card-qr svg { width: 100%; height: 100%; display: block; }
 .class-card-meta { min-width: 0; }
@@ -2424,11 +2424,19 @@ table.grades-grid td:last-child {
   text-decoration: underline;
   cursor: pointer;
 }
-.class-card-unlock,
-.class-card-student-code {
-  font-size: 12px;
+.class-card-label { font-family: var(--sans, inherit); font-size: 11px; font-weight: 500; letter-spacing: 0; color: #475569; }
+.class-card-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-top: 1.5px dashed #334155;
+  background: #e2e8f0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-size: 11.5px;
+  line-height: 1.4;
   color: #0f172a;
 }
-.class-card-unlock { margin-top: 5px; }
-.class-card-student-code strong { font-family: var(--mono); }
+.class-card-strip strong { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
 .class-info-right { display: flex; align-items: center; gap: 10px; }
