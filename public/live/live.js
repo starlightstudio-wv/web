@@ -87,6 +87,12 @@
     joinedAt: 0,
     cardCodeDraft: "",
     codeNameDraft: "",
+    wantNewName: false,
+    newNameDraft: "",
+    pendingCardSecret: null,
+    lastCardSecret: null,
+    nameNotice: null,
+    pickAnotherMode: false,
     pollTimer: null,
     scanHandle: null,
     scanActive: false,
@@ -353,6 +359,12 @@
     state.submissionFeedback = {};
     state.submittedAnswers = {};
     state.outboxItems = [];
+    state.wantNewName = false;
+    state.newNameDraft = "";
+    state.pendingCardSecret = null;
+    state.lastCardSecret = null;
+    state.nameNotice = null;
+    state.pickAnotherMode = false;
     state.cardCodeDraft = "";
     state.codeNameDraft = "";
     state.pickedWords = [];
@@ -493,10 +505,21 @@
       var dtKey = await P.deriveDeviceTeacherKey(pair.privateKey, teacherKey, sidBytes);
 
       var sealedPayload = { v: 1 };
+      state.nameNotice = null;
       if (noteObj && noteObj.cardSecret) {
         sealedPayload.card = await P.computeCardProof(noteObj.cardSecret, sidBytes, devPubBytes);
+        var cleanedNew = noteObj.newName ? P.cleanNewCodeName(noteObj.newName) : "";
+        if (cleanedNew) {
+          sealedPayload.newName = cleanedNew;
+          state.lastCardSecret = noteObj.cardSecret;
+        } else {
+          state.lastCardSecret = null;
+        }
       } else if (noteObj && noteObj.codeName) {
         sealedPayload.codeName = noteObj.codeName;
+        state.lastCardSecret = null;
+      } else {
+        state.lastCardSecret = null;
       }
       var sealedBytes = await P.sealJoinNote(dtKey, sealedPayload);
 
@@ -628,6 +651,8 @@
       });
       if (resp.status === 410) {
         stopHeartbeatLoop();
+        state.lastCardSecret = null;
+        state.pendingCardSecret = null;
         state.view = "ended";
         clearSavedSession();
         render();
@@ -636,6 +661,9 @@
       if (resp.ok) {
         if (resp.data.status === "removed" || resp.data.status === "left") {
           stopHeartbeatLoop();
+          state.lastCardSecret = null;
+          state.pendingCardSecret = null;
+          state.nameNotice = null;
           state.view = resp.data.status === "removed" ? "removed" : "find";
           clearSavedSession();
           render();
@@ -651,6 +679,17 @@
           state.sessionKey = await P.importAesKeyRaw(P.base64UrlToBytes(admit.sessionKey));
           state.keyVersion = Number(admit.keyVersion || resp.data.keyVersion || 1);
           state.slot = Number(admit.slot || 1);
+          state.pendingCardSecret = null;
+          if (admit.name && typeof admit.name === "object" && (admit.name.status === "set" || admit.name.status === "waiting" || admit.name.status === "taken")) {
+            state.nameNotice = {
+              status: admit.name.status,
+              codeName: P.cleanNewCodeName(String(admit.name.codeName || ""))
+            };
+            if (admit.name.status !== "taken") state.lastCardSecret = null;
+          } else {
+            state.nameNotice = null;
+            state.lastCardSecret = null;
+          }
           applyRestoreList(admit.restore);
           await loadDraftsForSession(state.sessionId);
           await loadOutboxForSession(state.sessionId);
@@ -1436,7 +1475,16 @@
           var normCard = P.normalizeCardCode(val);
           if (normCard) {
             stopScanner();
-            performJoin({ cardSecret: normCard });
+            if (state.wantNewName) {
+              state.pendingCardSecret = normCard;
+              state.pickAnotherMode = false;
+              state.newNameDraft = "";
+              state.errorMsg = "";
+              state.view = "pick-new-name";
+              render();
+            } else {
+              performJoin({ cardSecret: normCard });
+            }
           }
         }
       });
@@ -1532,7 +1580,7 @@
     var leaveBtn = document.getElementById("btn-live-leave");
     if (!root) return;
     if (leaveBtn) {
-      leaveBtn.classList.toggle("hidden", !["who", "waiting", "in"].includes(state.view));
+      leaveBtn.classList.toggle("hidden", !["who", "pick-new-name", "waiting", "in"].includes(state.view));
     }
 
     var errHtml = state.errorMsg ? '<div class="error-box">' + esc(state.errorMsg) + "</div>" : "";
@@ -1737,9 +1785,13 @@
         '<div class="btn-stack">' +
         (canScanCard ? '<button id="btn-who-scan" class="big-btn primary" type="button">Scan your class card</button>' : "") +
         '<button id="btn-who-card" class="big-btn' + (canScanCard ? "" : " primary") + '" type="button">Type your card code</button>' +
+        '<label class="new-name-opt"><input id="chk-want-new-name" type="checkbox"' + (state.wantNewName ? " checked" : "") + ' /><span>I want to pick a new code name</span></label>' +
         '<button id="btn-who-name" class="big-btn" type="button">Type your code name</button>' +
         '<button id="btn-who-none" class="big-btn ghost" type="button">I don\'t have a card</button>' +
         "</div></div>";
+      document.getElementById("chk-want-new-name")?.addEventListener("change", function (e) {
+        state.wantNewName = Boolean(e.target && e.target.checked);
+      });
       document.getElementById("btn-who-scan")?.addEventListener("click", function () { startQrScan("card"); });
       document.getElementById("btn-who-card")?.addEventListener("click", function () { state.errorMsg = ""; state.view = "card-type"; render(); });
       document.getElementById("btn-who-name")?.addEventListener("click", function () { state.errorMsg = ""; state.view = "codename"; render(); });
@@ -1754,7 +1806,7 @@
         "<p>Enter the 10 characters on your class card.</p>" +
         '<input id="inp-card-code" class="big-input code-input" type="text" placeholder="XXXXX-XXXXX" autocomplete="off" value="' + esc(state.cardCodeDraft) + '" />' +
         '<div class="btn-stack">' +
-        '<button id="btn-submit-card" class="big-btn primary" type="button">Join</button>' +
+        '<button id="btn-submit-card" class="big-btn primary" type="button">' + (state.wantNewName ? "Next" : "Join") + "</button>" +
         '<button id="btn-back-who" class="big-btn ghost" type="button">Back</button>' +
         "</div></div>";
       var cardInp = document.getElementById("inp-card-code");
@@ -1773,7 +1825,80 @@
           return;
         }
         state.cardCodeDraft = "";
+        if (state.wantNewName) {
+          state.pendingCardSecret = norm;
+          state.pickAnotherMode = false;
+          state.newNameDraft = "";
+          state.errorMsg = "";
+          state.view = "pick-new-name";
+          render();
+          return;
+        }
         performJoin({ cardSecret: norm });
+      });
+      return;
+    }
+
+    if (state.view === "pick-new-name") {
+      root.innerHTML =
+        '<div class="live-card">' + errHtml +
+        "<h1>Pick a new code name</h1>" +
+        "<p>Only your teacher sees it.</p>" +
+        '<input id="inp-new-code-name" class="big-input" type="text" maxlength="40" placeholder="Your new code name" autocomplete="off" value="' + esc(state.newNameDraft) + '" />' +
+        '<div class="btn-stack">' +
+        '<button id="btn-submit-new-name" class="big-btn primary" type="button">Join</button>' +
+        '<button id="btn-back-who" class="big-btn ghost" type="button">Back</button>' +
+        "</div></div>";
+      var newNameInp = document.getElementById("inp-new-code-name");
+      if (newNameInp) {
+        newNameInp.addEventListener("input", function () { state.newNameDraft = newNameInp.value; });
+        newNameInp.focus();
+      }
+      document.getElementById("btn-back-who")?.addEventListener("click", function () {
+        // From "Pick another", the student is still in class.
+        state.view = state.pickAnotherMode ? "in" : "who";
+        state.pendingCardSecret = null;
+        state.pickAnotherMode = false;
+        state.newNameDraft = "";
+        state.errorMsg = "";
+        render();
+      });
+      submitOnEnter("inp-new-code-name", "btn-submit-new-name");
+      document.getElementById("btn-submit-new-name")?.addEventListener("click", async function (ev) {
+        var raw = document.getElementById("inp-new-code-name").value;
+        state.newNameDraft = raw;
+        var cleaned = P.cleanNewCodeName(raw);
+        if (!cleaned) {
+          state.errorMsg = "Please type a new code name.";
+          render();
+          return;
+        }
+        var cardSec = state.pendingCardSecret;
+        state.pendingCardSecret = null;
+        state.newNameDraft = "";
+        if (state.pickAnotherMode) {
+          state.pickAnotherMode = false;
+          stopHeartbeatLoop();
+          stopPolling();
+          ev.currentTarget.disabled = true;
+          // Leave first, or the new join looks like a second device.
+          await Promise.race([sendLeaveBestEffort(), new Promise(function (r) { setTimeout(r, 3000); })]);
+          clearSavedSession();
+          state.sessionKey = null;
+          state.joinId = null;
+          state.joinToken = null;
+          state.screens = [];
+          state.curScreenId = null;
+          state.selectedScreenId = null;
+          state.screenCache = {};
+        }
+        if (!cardSec) {
+          state.errorMsg = "Please scan your card or type your card code again.";
+          state.view = "who";
+          render();
+          return;
+        }
+        performJoin({ cardSecret: cardSec, newName: cleaned });
       });
       return;
     }
@@ -1825,16 +1950,41 @@
       var droppedBanner = state.teacherDropped
         ? '<div class="teacher-dropped-banner" role="status">Your teacher\'s connection dropped. Stay on this page.</div>'
         : "";
+      var nameNoticeHtml = "";
+      if (state.nameNotice) {
+        if (state.nameNotice.status === "set") {
+          nameNoticeHtml = '<div class="name-notice name-notice-set" role="status">Your code name is ' + esc(state.nameNotice.codeName) + ".</div>";
+        } else if (state.nameNotice.status === "waiting") {
+          nameNoticeHtml = '<div class="name-notice name-notice-waiting" role="status">Your teacher will check your new code name.</div>';
+        } else if (state.nameNotice.status === "taken") {
+          nameNoticeHtml = '<div class="name-notice name-notice-taken" role="status">Someone already uses ' + esc(state.nameNotice.codeName) + "." +
+            (state.lastCardSecret ? ' <button id="btn-pick-another-name" class="name-notice-btn" type="button">Pick another</button>' : "") +
+            "</div>";
+        }
+      }
+      var wirePickAnother = function () {
+        document.getElementById("btn-pick-another-name")?.addEventListener("click", function () {
+          if (!state.lastCardSecret) return;
+          state.pendingCardSecret = state.lastCardSecret;
+          state.pickAnotherMode = true;
+          state.newNameDraft = "";
+          state.errorMsg = "";
+          state.view = "pick-new-name";
+          render();
+        });
+      };
       if (state.screens.length === 0) {
         root.innerHTML =
           '<div class="live-card">' +
           droppedBanner +
+          nameNoticeHtml +
           '<div class="in-badge">You\'re in!</div>' +
           (state.teacherMessage
             ? '<div class="teacher-message">' + esc(state.teacherMessage) + "</div>"
             : "<p>Watch the board for your teacher's next step.</p>") +
           '<div class="btn-stack" style="margin-top:12px;"><button id="btn-in-notes" class="big-btn ghost" type="button">My notes</button></div>' +
           "</div>";
+        wirePickAnother();
         document.getElementById("btn-in-notes")?.addEventListener("click", async function () {
           state.prevViewBeforeNotes = "in";
           await loadNotesList();
@@ -1861,6 +2011,7 @@
       root.innerHTML =
         '<div class="live-card screen-mode">' +
         droppedBanner +
+        nameNoticeHtml +
         errHtml +
         (state.teacherMessage ? '<div class="teacher-message">' + esc(state.teacherMessage) + "</div>" : "") +
         '<div class="screen-nav">' + navHtml +
@@ -1870,6 +2021,7 @@
         '<div id="live-screen-host"></div>' +
         "</div>";
 
+      wirePickAnother();
       root.querySelectorAll(".screen-num-btn[data-screen-id]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           if (S && typeof S.stopReadAloud === "function") S.stopReadAloud();

@@ -395,10 +395,23 @@
     return bytesToBase64Url(mac);
   }
 
+  function cleanNewCodeName(raw) {
+    if (typeof raw !== "string") return "";
+    // Remove control, invisible, and direction-changing characters, collapse whitespace, cap at 40.
+    var s = raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+    var chars = Array.from(s);
+    if (chars.length > 40) s = chars.slice(0, 40).join("").trim();
+    return s;
+  }
+
   async function sealJoinNote(dtKey, noteObj) {
     const clean = { v: 1 };
     if (noteObj && typeof noteObj.card === "string" && noteObj.card) {
       clean.card = noteObj.card;
+      if (typeof noteObj.newName === "string") {
+        const nn = cleanNewCodeName(noteObj.newName);
+        if (nn) clean.newName = nn;
+      }
     } else if (noteObj && typeof noteObj.codeName === "string" && noteObj.codeName.trim()) {
       clean.codeName = noteObj.codeName.trim().slice(0, 80);
     }
@@ -424,6 +437,15 @@
       slot: Number(admitObj.slot),
       restore: Array.isArray(admitObj.restore) ? admitObj.restore : [],
     };
+    if (admitObj && admitObj.name && typeof admitObj.name === "object") {
+      const st = admitObj.name.status;
+      if (st === "set" || st === "waiting" || st === "taken") {
+        clean.name = {
+          status: st,
+          codeName: cleanNewCodeName(String(admitObj.name.codeName || ""))
+        };
+      }
+    }
     return aesEncrypt(dtKey, encoder.encode(JSON.stringify(clean)));
   }
 
@@ -737,6 +759,7 @@
     computeStudentCodeTag,
     deriveDeviceTeacherKey,
     computeCardProof,
+    cleanNewCodeName,
     sealJoinNote,
     openJoinNote,
     sealAdmitMessage,

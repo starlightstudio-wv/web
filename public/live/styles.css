@@ -891,3 +891,62 @@ body:has(> .live-page-overlay:not([style*="none"])) > [id^="sl-"][role="status"]
 .edu-screen-body.edu-text-xlarge .edu-number-input { flex-basis: 200px; }
 .edu-screen-body.edu-text-xlarge .edu-text-row { flex-wrap: wrap; }
 
+
+/* Round 8 Part B — New code name option & notices */
+.new-name-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 16px;
+  color: var(--ink, #1e293b);
+  cursor: pointer;
+}
+.new-name-opt input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #86198f;
+  flex-shrink: 0;
+}
+.name-notice {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.name-notice-set {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #14532d;
+}
+.name-notice-waiting {
+  background: #fdf4ff;
+  border-color: #e879f9;
+  color: #701a75;
+}
+.name-notice-taken {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+.name-notice-btn {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid #7f1d1d;
+  background: #fff;
+  color: #7f1d1d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

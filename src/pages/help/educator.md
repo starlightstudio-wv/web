@@ -9,7 +9,7 @@ This page is for teachers using **Starlight Educator** (Starlight EDU). For code
 ## Before you start
 
 - You need an **Educator Code** to use your own classes. Without one, you can look around a sample class.
-- Your students need your **Student Code** on their devices to join a live session. The easiest way is a [class link](/help/#class-links).
+- Your students need your **Student Code** on their devices to join a live session. The easiest way is a [class link](/help/#class-links). To see the code or copy the link, open your class and click **Class settings**.
 - We recommend **Chrome or Edge on a computer** for teachers. There, **Save** updates the class file you opened. Students can use any recent browser on a phone, tablet, Chromebook, or computer.
 
 ## Your class file
@@ -33,6 +33,14 @@ If you teach the same course more than once, put every section in one class. The
 - **Choose what you see:** the section menu changes the Roster, Results, and Grades tabs, and what they print and export. **All sections** shows everyone.
 - **Move a student:** edit the student and choose another section. Their work and grades go with them.
 - **Assignments** are for all sections unless you choose some. **Different dates by section** gives each one its own date.
+
+## Class settings
+
+Click **Class settings** in the bar with your class's name.
+
+- **Details:** the class name, the term, and **Manage sections**.
+- **Student access:** your Student Code, **Copy code**, and **Copy student link**. Check **Print the Student Code on class cards**, and each card also tells students where to unlock. If you ever replace your Student Code, print new cards.
+- **Joining:** who can join by themselves, and what happens with new code names. See [Who can join](#who-can-join).
 
 ## Decks
 
@@ -59,7 +67,7 @@ Check **Anonymous** on a question to collect answers without names. Students see
 1. Open the class, go to **Live**, and start a session. If all sections are showing, Educator asks which one it's for.
 2. Put the **Projector** window on your classroom screen.
 3. Students go to **starlightstudio.cc/live**, then scan the QR code or tap the three words on the screen, in order.
-4. They scan their class card, or type their card code or code name. Students you know join by themselves. Anyone else waits for you to let them in.
+4. They scan their class card, or type their card code or code name. Students on your roster join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join).
 5. Choose a deck, click **Run deck**, and use **Next** to move through the screens. Joining closes when you show the first screen. Use **Open joining** for a late student.
 
 **What happens to the last screen when you click Next:** with **One at a time**, it's replaced. With **Keep working**, students can finish it. With **Stop answers**, they can still see it, but can't answer.
@@ -67,6 +75,22 @@ Check **Anonymous** on a question to collect answers without names. Students see
 **A student from another section** can join, too. You'll see "Visiting from" and their section. Their work goes in their own section.
 
 **If a student's page closes,** they can go back to starlightstudio.cc/live and join again. The answers they sent are safe.
+
+### Who can join
+
+A class card shows who a student is. A typed name doesn't, because classmates know each other's names. In **Class settings**, under **Who can join by themselves**, choose one:
+
+- **Students with a card or a name on your roster.** Classes start with this.
+- **Only students with a card.** A student who types a name waits for you.
+- **Nobody. Ask me every time.** Everyone waits. **Admit everyone with a card** lets those students in together.
+
+A student who joined with a card can come back with it during the same session without waiting. A second device, or a student you removed, always waits.
+
+### Code names
+
+- **A student with a card can pick a new code name.** They check **I want to pick a new code name** before they use the card. The new name replaces the old one, and only you see it.
+- **To approve new code names yourself,** choose **Ask me first** in **Class settings**. The student joins right away, and the request shows on the **Live** tab.
+- **Names that aren't on your roster** wait for you. If you choose **Add as a new student**, they join and go on your roster, marked **New** on the **Live** tab. This works only when a name on your roster can join.
 
 ## Results and grades
 

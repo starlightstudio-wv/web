@@ -2354,3 +2354,81 @@ table.grades-grid td:last-child {
     padding: 8px;
   }
 }
+
+/* Round 8 Part B — Class settings & Student Code cards */
+.class-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .class-settings-btn .class-settings-label {
+    display: none;
+  }
+}
+.class-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cs-section {
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.cs-section legend {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 6px;
+  color: var(--ink, #1e293b);
+}
+.cs-code-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cs-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--surface-2, #f1f5f9);
+  border: 1px solid var(--border, #e2e8f0);
+}
+.cs-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.cs-row-actions {
+  margin-top: 6px;
+}
+.inline-field-err {
+  color: #b91c1c;
+  font-size: 12px;
+  margin-top: 4px;
+  min-height: 0;
+}
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--accent, #86198f);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.class-card-unlock,
+.class-card-student-code {
+  font-size: 12px;
+  color: #0f172a;
+}
+.class-card-unlock { margin-top: 5px; }
+.class-card-student-code strong { font-family: var(--mono); }
+.class-info-right { display: flex; align-items: center; gap: 10px; }
