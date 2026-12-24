@@ -70,7 +70,11 @@ Check **Anonymous** on a question to collect answers without names. Students see
 4. They scan their class card, or type their card code or code name. Students with a card code or a code name join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join).
 5. Choose a deck, click **Run deck**, and use **Next** to move through the screens. Joining closes when you show the first screen. Use **Open joining** for a late student.
 
-**What happens to the last screen when you click Next:** with **One at a time**, it's replaced. With **Keep working**, students can finish it. With **Stop answers**, they can still see it, but can't answer.
+**What happens to the other screens when you show one,** with **Next** or with its own **Show** button, depends on the menu beside **Next**:
+
+- **Keep working.** They stay up, and students can keep answering them. Decks start with this.
+- **One at a time.** They're hidden.
+- **Stop answers.** They stay up to look at, but their answers close.
 
 **A session holds up to 60 students at a time,** or as many as your license has seats, if that's fewer.
 
