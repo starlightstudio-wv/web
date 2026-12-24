@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v21";
+const CACHE_NAME = "starlight-fms-v22";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +17,8 @@ const APP_ASSETS = [
   "./icons/favicon-16x16.png",
   "./icons/favicon-32x32.png",
   "./icons/favicon-48x48.png",
-  "/shared/license-client.js"
+  "/shared/license-client.js",
+  "/shared/app-updates.js"
 ];
 const FONTS_CSS = "https://starlightstudio.cc/fonts/fonts.css";
 const FONTS_PREFIX = "https://starlightstudio.cc/fonts/";

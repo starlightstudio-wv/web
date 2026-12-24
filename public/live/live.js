@@ -5,7 +5,18 @@
 (function () {
   "use strict";
 
-  if ("serviceWorker" in navigator) {
+  if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
+    window.StarlightUpdates.start({
+      accent: "#86198f",
+      message: "A new version is ready. Reload when you finish.",
+      isBusy: function () {
+        if (openPageOverlayEl && openPageOverlayEl.style.display !== "none") return true;
+        // Only these screens can be interrupted. The ended screen may be offering unsent answers.
+        return !["loading", "locked", "find", "notes"].includes(state.view);
+      },
+      canReload: function () { return true; }
+    });
+  } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(function () {});
   }
 
@@ -1516,6 +1527,7 @@
   }
 
   function render() {
+    window.StarlightUpdates?.recheck(); // A waiting update goes in once nothing is in use.
     var root = document.getElementById("live-root");
     var leaveBtn = document.getElementById("btn-live-leave");
     if (!root) return;

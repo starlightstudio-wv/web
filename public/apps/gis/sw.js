@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-gis-v22";
+const CACHE_NAME = "starlight-gis-v23";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -21,7 +21,8 @@ const APP_ASSETS = [
   "./vendor/shp.min.js",
   "./vendor/togeojson.umd.js",
   "./vendor/geotiff.js",
-  "/shared/license-client.js"
+  "/shared/license-client.js",
+  "/shared/app-updates.js"
 ];
 const FONTS_CSS = "https://starlightstudio.cc/fonts/fonts.css";
 const FONTS_PREFIX = "https://starlightstudio.cc/fonts/";

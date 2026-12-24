@@ -8,44 +8,12 @@
 (function () {
   "use strict";
 
-  if ("serviceWorker" in navigator) {
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    let updateReloading = false;
-    const showUpdateBanner = () => {
-      if (document.getElementById("sw-update-banner")) return;
-      const banner = document.createElement("div");
-      banner.id = "sw-update-banner";
-      banner.setAttribute("role", "status");
-      banner.style.cssText = "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:#1e293b;color:#f8fafc;font:500 13px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,0.28);max-width:92vw;flex-wrap:wrap;justify-content:center;";
-      const msg = document.createElement("span");
-      msg.textContent = "A new version is ready. Save your work, then reload.";
-      msg.title = "Browser autosave already protects your work.";
-      const help = document.createElement("span");
-      help.textContent = "(Browser autosave already protects your work.)";
-      help.style.cssText = "font-size:11px;opacity:0.8;";
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = "Reload";
-      btn.style.cssText = "padding:5px 12px;border:none;border-radius:6px;background:#2563eb;color:#fff;font-weight:600;font-size:12px;cursor:pointer;";
-      btn.addEventListener("click", () => {
-        if (updateReloading) return;
-        updateReloading = true;
-        window.location.reload();
-      });
-      banner.append(msg, help, btn);
-      document.body.appendChild(banner);
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadController || updateReloading) return;
-      const hasUnsaved = Boolean(window.__StarlightCore?.hasUnsavedChanges?.());
-      if (!hasUnsaved) {
-        updateReloading = true;
-        window.location.reload();
-      } else {
-        showUpdateBanner();
-      }
+  if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
+    window.StarlightUpdates.start({
+      canReload: () => !Boolean(window.__StarlightCore?.hasUnsavedChanges?.()),
+      message: "A new version is ready. Save your work, then reload. (Browser autosave already protects your work.)",
+      accent: "#2563eb"
     });
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
   let map = null;

@@ -2131,16 +2131,6 @@ table.grades-grid td:last-child {
   display: grid;
   gap: 12px;
 }
-.deck-textsize-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
-}
-.deck-textsize-select {
-  width: auto;
-  min-width: 118px;
-}
 .builder-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2189,6 +2179,41 @@ table.grades-grid td:last-child {
   overflow-wrap: break-word;
   min-width: 0;
 }
+/* Previews at Live's Standard sizes. :where() adds no weight, so Large and Extra large above still win. */
+:where(.builder-preview-stage, #deck-preview-box) .edu-screen-title { font-size: clamp(22px, 3.5vw, 26px); }
+:where(.builder-preview-stage, #deck-preview-box) .edu-text-block { font-size: 18px; line-height: 1.5; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-ask-prompt p { font-size: 18px; font-weight: 700; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-choice-btn { min-height: 48px; padding: 12px 14px; font-size: 17px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-number-input { min-height: 48px; font-size: 18px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-unit-fixed { font-size: 18px; font-weight: 700; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-unit-select { min-height: 48px; font-size: 17px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-text-input { font-size: 17px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-submit-btn { min-height: 48px; font-size: 17px; font-weight: 800; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-ask-status { font-size: 15px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-part-heading { font-size: 16px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-anon-note { font-size: 15px; }
+:where(.builder-preview-stage, #deck-preview-box) .edu-closed-note { font-size: 16px; }
+/* Keep the small "What students see" box in Live compact at every deck text size. */
+.live-preview-box .edu-screen-body.edu-text-large .edu-screen-title,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-screen-title { font-size: 15px; }
+.live-preview-box .edu-screen-body.edu-text-large .edu-text-block,
+.live-preview-box .edu-screen-body.edu-text-large .edu-ask-prompt p,
+.live-preview-box .edu-screen-body.edu-text-large .edu-choice-btn,
+.live-preview-box .edu-screen-body.edu-text-large .edu-number-input,
+.live-preview-box .edu-screen-body.edu-text-large .edu-unit-fixed,
+.live-preview-box .edu-screen-body.edu-text-large .edu-unit-select,
+.live-preview-box .edu-screen-body.edu-text-large .edu-text-input,
+.live-preview-box .edu-screen-body.edu-text-large .edu-submit-btn,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-text-block,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-ask-prompt p,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-choice-btn,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-number-input,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-unit-fixed,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-unit-select,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-text-input,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-submit-btn { font-size: 13.5px; line-height: 1.4; min-height: 0; }
+.live-preview-box .edu-screen-body.edu-text-large .edu-part-heading,
+.live-preview-box .edu-screen-body.edu-text-xlarge .edu-part-heading { font-size: 13px; }
 .builder-teacher-answers {
   margin-top: 12px;
   padding: 10px 12px;

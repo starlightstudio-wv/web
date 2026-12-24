@@ -47,9 +47,8 @@ A **deck** is a list of up to 30 screens to show your class. A screen can have t
 - **Questions with parts:** click **+ Part** to ask up to 8 things about the same situation. Each part has its own points and tries.
 - **Random numbers:** a number question can give each student different numbers. Put a number's name in braces, such as {m}, to show it in the question. Educator works out each student's answer from your formula, and all the parts share the same numbers.
 - **Use an earlier answer:** a formula can use the answer to an earlier number part, such as `partA` or `partB`. Check **Give credit if it's right for their earlier answer**, and one early mistake won't cost a student the later points too.
-- **No right answer:** new multiple-choice questions start this way, and every answer earns full points. To grade one, mark the correct choice.
-- **Text size:** each deck can use standard, large, or extra large text. It changes the student page and the projector.
-- **No right answer?** If you don't mark a correct choice, students get full points for answering, and nobody is told they're right or wrong.
+- **Text size:** click **Settings** beside a deck to choose standard, large, or extra large text. It changes the student page and the projector. You can rename the deck there, too.
+- **No right answer:** new multiple-choice questions start this way. Students get full points for answering, and nobody is told they're right or wrong. To grade one, mark the correct choice.
 
 ### Anonymous questions
 
@@ -80,6 +79,7 @@ Check **Anonymous** on a question to collect answers without names. Students see
 ## Common problems
 
 - **"This deck file is from an older test version of Educator."** Educator changed how it saves decks and classes during the beta. Files from before the change won't open. For a Library deck, add it again.
+- **"A new version is ready."** Click **Reload** when it suits you, even during class. Educator keeps your class and your session, and students stay joined. Save your class file afterward, as usual.
 - **"Update needed."** The student's page is an older copy. Reload it.
 - **Educator says it couldn't save your latest change.** Your browser is out of storage. Save the class to a file right away. Then, on the start page, remove classes you've already saved to files.
 

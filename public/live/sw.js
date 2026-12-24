@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-live-v19";
+const CACHE_NAME = "starlight-live-v20";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const SHELL_ASSETS = [
   "./manifest.json",
   "./live.js",
   "/shared/license-client.js",
+  "/shared/app-updates.js",
   "/shared/edu-protocol.js",
   "/shared/word-pictures.js",
   "/shared/edu-math.js",
@@ -23,9 +24,24 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // All-or-nothing install: bypass HTTP cache and let any failure abort the install
+    // so the previous complete cache stays active.
+    try {
+      await Promise.all(SHELL_ASSETS.map(async (url) => {
+        const res = await fetch(url, { cache: "reload" });
+        if (!res || !res.ok) {
+          throw new Error("Failed to cache " + url);
+        }
+        await cache.put(url, res);
+      }));
+    } catch (err) {
+      await caches.delete(CACHE_NAME);
+      throw err;
+    }
+    await self.skipWaiting();
+  })());
 });
 
 // Every app on this site shares one storage area, so touch only this app's own caches.
@@ -43,18 +59,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first so updates are always fresh, falling back to cache when offline.
   event.respondWith(
-    caches.open(CACHE_NAME).then((cache) => cache.match(req)).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        if (res && res.status === 200 && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(req)))
   );
 });

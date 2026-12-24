@@ -8,7 +8,27 @@
 (function () {
   "use strict";
 
-  if ("serviceWorker" in navigator) {
+  if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
+    window.StarlightUpdates.start({
+      accent: "#86198f",
+      message: "A new version is ready. Save your class, then reload.",
+      canReload: function () {
+        if (document.querySelector(".modal-backdrop.open, .projector-overlay:not(.hidden)")) return false;
+        if (document.getElementById("unlock-code-input")?.value) return false;
+        if (!document.body.classList.contains("is-locked") && window.StarlightEducatorUnlocked?.canReloadForUpdate) {
+          return Boolean(window.StarlightEducatorUnlocked.canReloadForUpdate());
+        }
+        return true;
+      },
+      beforeReload: function () {
+        if (document.querySelector(".modal-backdrop.open")) return "Close the open window first, then reload.";
+        if (!document.body.classList.contains("is-locked") && window.StarlightEducatorUnlocked?.prepareForUpdateReload) {
+          return window.StarlightEducatorUnlocked.prepareForUpdateReload();
+        }
+        return true;
+      }
+    });
+  } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(function () {});
   }
 
