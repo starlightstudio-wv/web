@@ -1997,9 +1997,9 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <table class="raster-stats-table">
-          <tr><th>Dimensions</th><td>${r.width} × ${r.height} px (${total.toLocaleString()} cells)</td></tr>
+          <tr><th>Dimensions</th><td>${escHtml(r.width)} × ${escHtml(r.height)} px (${total.toLocaleString()} cells)</td></tr>
           <tr><th>Bands / Channels</th><td>1</td></tr>
-          <tr><th>NoData Value</th><td>${r.nodata !== null && r.nodata !== undefined ? r.nodata : "None"}</td></tr>
+          <tr><th>NoData Value</th><td>${r.nodata !== null && r.nodata !== undefined ? escHtml(r.nodata) : "None"}</td></tr>
           <tr><th>Valid Pixels</th><td>${valid.toLocaleString()} (${total ? ((valid / total) * 100).toFixed(1) : "0.0"}%)</td></tr>
           <tr><th>Extent (W, S, E, N)</th><td>${w.toFixed(4)}, ${s.toFixed(4)}, ${e.toFixed(4)}, ${n.toFixed(4)}</td></tr>
           <tr><th>Minimum</th><td>${Number.isFinite(r.min) ? r.min.toFixed(3) : "—"}</td></tr>
@@ -2032,7 +2032,7 @@
       const entries = Object.values(s.categoryColors || {});
       const cols = [0, 1, 2, 3].map((i) => {
         const ent = entries[i];
-        if (ent) return (gtype === "line" ? ent.stroke : ent.fill) || CATEGORY_PALETTE[i];
+        if (ent) return (gtype === "line" ? ent.stroke : ent.fill) ? escHtml(gtype === "line" ? ent.stroke : ent.fill) : CATEGORY_PALETTE[i];
         return CATEGORY_PALETTE[i];
       });
       return `<span class="layer-swatch-svg" title="Categorized symbology"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.2" y="1.2" width="6.1" height="6.1" rx="1.3" fill="${cols[0]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="8.7" y="1.2" width="6.1" height="6.1" rx="1.3" fill="${cols[1]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="1.2" y="8.7" width="6.1" height="6.1" rx="1.3" fill="${cols[2]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="8.7" y="8.7" width="6.1" height="6.1" rx="1.3" fill="${cols[3]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/></svg></span>`;
@@ -2040,11 +2040,11 @@
 
     const showFill = s.showFill !== false;
     const showStroke = s.showStroke !== false;
-    const fillCol = showFill ? hexToRgba(s.fill || "#2563eb", Number(s.fillOpacity ?? 0.75)) : "none";
-    const strokeCol = showStroke ? hexToRgba(s.stroke || "#1e293b", Number(s.strokeOpacity ?? 0.95)) : "none";
+    const fillCol = showFill ? escHtml(hexToRgba(s.fill || "#2563eb", Number(s.fillOpacity ?? 0.75))) : "none";
+    const strokeCol = showStroke ? escHtml(hexToRgba(s.stroke || "#1e293b", Number(s.strokeOpacity ?? 0.95))) : "none";
 
     if (gtype === "line") {
-      const lineStroke = showStroke ? hexToRgba(s.stroke || s.fill || "#2563eb", Number(s.strokeOpacity ?? 0.95)) : "#cbd5e1";
+      const lineStroke = showStroke ? escHtml(hexToRgba(s.stroke || s.fill || "#2563eb", Number(s.strokeOpacity ?? 0.95))) : "#cbd5e1";
       const dash = showStroke ? "" : ' stroke-dasharray="2.5 2"';
       return `<span class="layer-swatch-svg" title="Line symbology"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" fill="#f8fafc" stroke="rgba(15,23,42,0.16)" stroke-width="1"/><line x1="3.2" y1="12.8" x2="12.8" y2="3.2" stroke="${lineStroke}" stroke-width="2.6" stroke-linecap="round"${dash}/></svg></span>`;
     }
@@ -2086,11 +2086,11 @@
         <div class="layer-row">
           <input type="checkbox" ${l.visible ? "checked" : ""} title="Toggle visibility" />
           ${renderLayerSwatchHtml(l)}
-          <span class="layer-name" title="${l.id === state.activeLayerId ? "Click to rename" : l.name}">${l.name}</span>
+          <span class="layer-name" title="${l.id === state.activeLayerId ? "Click to rename" : escHtml(l.name)}">${escHtml(l.name)}</span>
           <span class="layer-type-badge" title="${badge.title}">${badge.svg}</span>
         </div>
         <div class="layer-meta">
-          <span>${isRaster && l.raster ? `${l.raster.width}×${l.raster.height} px` : `${l.geojson.features.length} feature${l.geojson.features.length === 1 ? "" : "s"}`}</span>
+          <span>${isRaster && l.raster ? `${escHtml(l.raster.width)}×${escHtml(l.raster.height)} px` : `${l.geojson.features.length} feature${l.geojson.features.length === 1 ? "" : "s"}`}</span>
           <div class="layer-actions">
             <button class="icon-btn layer-lock-btn ${l.locked ? "is-locked" : ""}" data-act="lock" title="${l.locked ? "Unlock layer" : "Lock layer"}">${l.locked ? "🔒" : "🔓"}</button>
             <button class="icon-btn" data-act="zoom" title="Zoom to layer">🔍</button>
@@ -2314,12 +2314,12 @@
     const fieldSel = document.getElementById("style-field");
     const labelSel = document.getElementById("label-field");
     fieldSel.innerHTML = fields.length
-      ? fields.map((f) => `<option value="${f}">${f}</option>`).join("")
+      ? fields.map((f) => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join("")
       : '<option value="">(No fields yet)</option>';
     if (s.field && fields.includes(s.field)) fieldSel.value = s.field;
     else if (fields.length) s.field = fields[0];
 
-    labelSel.innerHTML = '<option value="">(None)</option>' + fields.map((f) => `<option value="${f}">${f}</option>`).join("");
+    labelSel.innerHTML = '<option value="">(None)</option>' + fields.map((f) => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join("");
     labelSel.value = s.labelField || "";
     document.getElementById("label-style-opts").classList.toggle("hidden", !s.labelField);
     document.getElementById("label-font").value = s.labelFont || "Noto Sans Regular";
@@ -2397,13 +2397,13 @@
           .map((item) => {
             const isOpen = openKey === item.key;
             const swStyle = isLine
-              ? `background:${item.stroke};border-color:${item.stroke};`
-              : `background:${item.fill};border-color:${item.stroke};`;
-            return `<div class="cat-item${isOpen ? " open" : ""}" data-key="${item.key.replace(/"/g, "&quot;")}">
-              <div class="cat-row"><span class="cat-swatch-dual" style="${swStyle}"></span><span>${item.label}</span></div>
+              ? `background:${escHtml(item.stroke)};border-color:${escHtml(item.stroke)};`
+              : `background:${escHtml(item.fill)};border-color:${escHtml(item.stroke)};`;
+            return `<div class="cat-item${isOpen ? " open" : ""}" data-key="${escHtml(item.key)}">
+              <div class="cat-row"><span class="cat-swatch-dual" style="${swStyle}"></span><span>${escHtml(item.label)}</span></div>
               <div class="cat-editor${isOpen ? "" : " hidden"}">
-                ${isLine ? "" : `<label>Fill <input type="color" class="cat-fill-inp" value="${item.fill}" /></label>`}
-                <label>Stroke <input type="color" class="cat-stroke-inp" value="${item.stroke}" /></label>
+                ${isLine ? "" : `<label>Fill <input type="color" class="cat-fill-inp" value="${escHtml(item.fill)}" /></label>`}
+                <label>Stroke <input type="color" class="cat-stroke-inp" value="${escHtml(item.stroke)}" /></label>
               </div>
             </div>`;
           })
@@ -2441,7 +2441,7 @@
         });
       } else {
         legEl.innerHTML = legendItems
-          .map((item) => `<div class="legend-item"><span class="layer-swatch" style="background:${item.color};"></span><span>${item.label}</span></div>`)
+          .map((item) => `<div class="legend-item"><span class="layer-swatch" style="background:${escHtml(item.color)};"></span><span>${escHtml(item.label)}</span></div>`)
           .join("");
       }
     } else {
@@ -2488,17 +2488,17 @@
 
     const fields = getLayerFields(l);
     let html = "<thead><tr><th>#</th><th>Type</th><th>Geodesic Measure</th>";
-    fields.forEach((f) => (html += `<th>${f}</th>`));
+    fields.forEach((f) => (html += `<th>${escHtml(f)}</th>`));
     html += "</tr></thead><tbody>";
 
     features.forEach((feat, i) => {
       const fid = feat.properties._id;
       const sel = (fid === state.selectedFeatureId || (state.selectedFeatureIds || []).includes(fid)) ? ' class="selected-row"' : "";
       const measure = formatGeodesicMeasure(feat);
-      html += `<tr data-fid="${fid}"${sel}><td>${i + 1}</td><td>${feat.geometry?.type || ""}</td><td>${measure}</td>`;
+      html += `<tr data-fid="${escHtml(fid)}"${sel}><td>${i + 1}</td><td>${escHtml(feat.geometry?.type)}</td><td>${escHtml(measure)}</td>`;
       fields.forEach((f) => {
         const val = feat.properties[f] ?? "";
-        html += `<td><input class="cell-input" data-fid="${fid}" data-field="${f}" value="${String(val).replace(/"/g, "&quot;")}" /></td>`;
+        html += `<td><input class="cell-input" data-fid="${escHtml(fid)}" data-field="${escHtml(f)}" value="${escHtml(val)}" /></td>`;
       });
       html += "</tr>";
     });
@@ -2574,13 +2574,13 @@
     }
     card.classList.remove("hidden");
     const entries = Object.entries(feat.properties || {}).filter(([k]) => k !== "_id");
-    let html = `<div style="margin-bottom:6px;"><strong>${feat.geometry.type}</strong> · <span style="color:var(--primary);">${formatGeodesicMeasure(feat)}</span></div>`;
+    let html = `<div style="margin-bottom:6px;"><strong>${escHtml(feat.geometry.type)}</strong> · <span style="color:var(--primary);">${escHtml(formatGeodesicMeasure(feat))}</span></div>`;
     if (!entries.length) {
       html += '<div style="color:var(--text-muted);">No attributes yet. Open the Table to add fields or values.</div>';
     } else {
       html += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
       entries.forEach(([k, v]) => {
-        html += `<tr><td style="padding:3px 4px;color:var(--text-muted);border-bottom:1px solid #f1f5f9;">${k}</td><td style="padding:3px 4px;font-weight:600;border-bottom:1px solid #f1f5f9;">${v}</td></tr>`;
+        html += `<tr><td style="padding:3px 4px;color:var(--text-muted);border-bottom:1px solid #f1f5f9;">${escHtml(k)}</td><td style="padding:3px 4px;font-weight:600;border-bottom:1px solid #f1f5f9;">${escHtml(v)}</td></tr>`;
       });
       html += "</table>";
     }
@@ -4484,8 +4484,8 @@
           pendingCsv = { name: file.name.replace(/\.[^.]+$/, ""), ...parsed };
           const lonSel = document.getElementById("csv-lon-col");
           const latSel = document.getElementById("csv-lat-col");
-          lonSel.innerHTML = parsed.headers.map((h) => `<option value="${h}">${h}</option>`).join("");
-          latSel.innerHTML = parsed.headers.map((h) => `<option value="${h}">${h}</option>`).join("");
+          lonSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
+          latSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
           const guessLon = parsed.headers.find((h) => /^(lon|lng|longitude|x)$/i.test(h));
           const guessLat = parsed.headers.find((h) => /^(lat|latitude|y)$/i.test(h));
           if (guessLon) lonSel.value = guessLon;
