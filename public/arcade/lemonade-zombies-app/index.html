@@ -693,20 +693,20 @@
     var box = null, lastFocus = null, timer = 0;
     function closed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
     function link() {
-      return '<button type="button" class="ssg-link" data-ssg="open">' + (KIDS ? '👪 For grown-ups' : '♥ Support free lessons') + '</button>';
+      return '<button type="button" class="ssg-link" data-ssg="open">' + (KIDS ? '👪 For grown-ups' : '♥ Support Starlight Studio') + '</button>';
     }
     function card() {
       if (KIDS || closed()) return '';
       return '<div class="ssg-card" data-ssg-card><b>Glad you made it this far.</b> This lesson is free, with no ads and no logins, because people like you support Starlight Studio, a nonprofit.' +
-        '<div class="ssg-row"><a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support free lessons ›</a>' +
+        '<div class="ssg-row"><a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
         '<button type="button" class="ssg-no" data-ssg="dismiss">No thanks</button></div></div>';
     }
     function panel() {
       if (KIDS) return '<h2>For grown-ups</h2>' + (C.about ? '<p>' + C.about + '</p>' : '') +
-        '<p>Starlight Studio is a nonprofit. Our lessons and games are free, with no ads and no logins, because people like you support them.</p>' +
+        '<p>Starlight Studio is a nonprofit. Our games are free, with no ads and no logins, because people like you support them.</p>' +
         '<div id="ssg-gate"><button type="button" class="ssg-hold" id="ssg-hold"><i></i><span>Press and hold to visit our website</span></button>' +
         '<p class="ssg-small">This keeps young players from leaving by accident.</p></div>';
-      return '<h2>Support free lessons</h2>' +
+      return '<h2>Support Starlight Studio</h2>' +
         '<p>Starlight Studio is a 501(c)(3) nonprofit. This lesson is free, with no ads and no logins, because people like you support it. A small monthly gift helps us make more.</p>' +
         '<a class="ssg-go" href="' + URL + '" target="_blank" rel="noopener">Support Starlight Studio ›</a>' +
         '<p class="ssg-small">Opens starlightstudio.cc in a new tab. Gifts are tax-deductible.</p>';
