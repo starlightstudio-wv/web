@@ -26,7 +26,7 @@ A subscription, which comes with a license code, is one of two ways to [support 
 
 Each license comes with two codes, and we email both to the license's owner:
 
-- **Educator Code** (starts with `EDU-`): just for you. It works in one browser at a time, and it's the code that manages the license.
+- **Educator Code** (starts with `EDU-`): just for you. Each app works in [one place at a time](#moving-your-educator-code), and it's the code that manages the license.
 - **Student Code**: share it with your class. It works in as many browsers as the license's student seats.
 
 ### Getting a license
@@ -37,31 +37,33 @@ Each license comes with two codes, and we email both to the license's owner:
 
 ### Using a code
 
-Open any app with locked content, go to **App Info**, tap **Get a License**, and enter your code. You can also enter it on the [unlock page](/unlock/). That browser is now unlocked. It works offline too, and checks in with our server whenever it's online.
+Open any app with locked content, go to **App Info**, tap **Get a License**, and enter your code. You can also enter it on the [unlock page](/unlock/). That browser is now unlocked, for lessons and every app. It works offline too, and checks in with our server whenever it's online. With an Educator Code, open each app once while you're online before you use it offline.
 
 ### Class links
 
 A class link fills in your Student Code for your students, so they don't have to type it. In the browser that has your Educator Code, open the [unlock page](/unlock/) or **App Info** in an app, and tap **Copy class link**. Then share the link with your class, for example in your class page.
 
-Students open the link and tap **Unlock**. Anyone with the link can use a student seat, so share it only with your class. If it spreads, use **Replace codes**, and the old link stops working.
+Students open the link and tap **Unlock**. Anyone with the link can use a student seat, so share it only with your class. If it spreads, [replace your codes](#managing-your-license), and the old link stops working.
 
 ### Moving your Educator Code
 
-If you enter your Educator Code in a new browser while it's open in another one, tap **Move to this browser**. You can move it 3 times a day. The old browser goes back to Preview the next time you open a page there while online, or within 14 days if it stays offline. A page that's already open stays open, so you can finish and save your work.
+Your Educator Code can have each app open in one place at a time: **Starlight EDU**, **Starlight GIS**, and **Starlight FMS** each have their own place. Lessons, Starlight LIVE, and the unlock page share one more. So you can use EDU in one browser and GIS in another, with the same code.
 
-The old browser remembers your code. When you come back to it, tap **Move to this browser** in the bar at the bottom of the page. Moving your code doesn't move your work, so save your projects and classes to files first. On a shared computer, tap **Forget my code on this browser** instead. That doesn't delete your work.
+If you open an app while it's in use somewhere else, tap **Move here**. For lessons and the unlock page, the button says **Move to this browser**. You can move each app 3 times a day, and moving one doesn't affect the others. The old copy goes back to Preview the next time you open it while online, or within 14 days if it stays offline. A page that's already open stays open, so you can finish and save your work. Starlight EDU [stops editing](/help/educator/#two-copies-of-educator) instead, to protect your class file.
+
+The old browser remembers your code. When you come back to it, tap the same button in the bar at the bottom of the page. Moving your code doesn't move your work, so save your projects and classes to files first. On a shared computer, tap **Forget my code on this browser** instead. That locks every Starlight app and lesson in that browser, and it doesn't delete your work.
 
 Each move sends an email to the license's owner. If you didn't move it, use the **Replace codes** link in that email.
 
 ## Seats
 
-**A seat is one browser.** Each browser on each device uses its own seat, so Chrome and Safari on the same laptop use two. Several tabs in the same browser use one.
+**A seat is one browser.** Each browser on each device uses its own seat, so Chrome and Safari on the same laptop use two. Several tabs in the same browser use one, and so do several apps. These are the seats for your Student Code. Your Educator Code doesn't use one.
 
 - **Choosing a size:** pick about one seat for each browser that will use the apps in a day. A teacher with 120 students across five class periods needs about 120 seats, not 30.
 - **Live sessions:** a Starlight LIVE session holds up to 60 students at a time, even if your license has more seats.
 - **Shared computers:** each person who signs in to a computer, or to a browser, has their own browser storage, so each uses their own seat. Five students taking turns on one computer under their own sign-ins use five seats.
 - **When seats free up:** a student browser's seat frees up after it goes unused for 12 hours.
-- **Signing out a browser:** on the [unlock page](/unlock/), press and hold **Lock this browser**. Its seat frees up right away.
+- **Signing out a browser:** on the [unlock page](/unlock/), press and hold **Lock this browser**. Every Starlight app and lesson there locks, and its seat frees up right away.
 
 ### "All seats for this code are in use"
 
@@ -73,9 +75,9 @@ You can:
 
 ## Managing your license
 
-These are on the [unlock page](/unlock/), on the browser that has your Educator Code.
+These are on the [unlock page](/unlock/), on a browser that has your Educator Code.
 
-- **Replace codes:** makes a new Educator Code and a new Student Code, and the old ones stop working. Use it if a code was shared with people it shouldn't be. Your students will need the new Student Code.
+- **Replace codes:** emails the license's owner a link that makes a new Educator Code and a new Student Code. Nothing changes until the owner opens the link and presses the button. Then the old codes stop working, and the new ones arrive by email. The link works for 24 hours. Use it if a code was shared with people it shouldn't be. Your students will need the new Student Code.
 - **Change email:** moves the license to a new owner email. We email the new address to confirm it, then email the current address, which can approve, cancel, or replace the codes. **The change happens only if the current address approves it** within 7 days; otherwise nothing changes. If you can no longer get into the current owner email, contact us.
 
 ## Lost codes

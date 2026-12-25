@@ -376,7 +376,7 @@
           var move = document.createElement("button");
           move.type = "button";
           move.className = "btn-sm";
-          move.textContent = "Move to this browser";
+          move.textContent = "Move here";
           move.style.cssText = "display:inline-block;margin-top:6px;";
           move.addEventListener("click", function () { doUnlock({ move: true }); });
           errEl.appendChild(document.createElement("br"));
@@ -492,7 +492,7 @@
       });
 
       document.getElementById("btn-info-lock")?.addEventListener("click", async function () {
-        if (!confirm("Lock Starlight EDU and free this browser's license slot?")) return;
+        if (!confirm("Lock this browser? Starlight apps and lessons here stay locked until you enter a code again.")) return;
         try {
           if (window.StarlightLicense?.release) await window.StarlightLicense.release();
         } catch (_) {}
@@ -525,6 +525,29 @@
     document.getElementById("btn-close-info-modal")?.addEventListener("click", close);
     document.getElementById("btn-done-info-modal")?.addEventListener("click", close);
     modal?.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  }
+
+  // The one way to install is the downloadable app. The menu item is there only when this computer has a download.
+  function setupInstall() {
+    var ua = navigator.userAgent;
+    var os = /Windows/.test(ua) ? "win" : (/Macintosh/.test(ua) && !(navigator.maxTouchPoints > 1) ? "mac" : "");
+    var url = ((window.STARLIGHT_EDU_CONFIG || {}).desktopApp || {})[os];
+    var modal = document.getElementById("install-modal");
+    if (!modal || !url || /StarlightDesktop\//.test(ua)) return;
+    document.querySelectorAll(".install-only").forEach(function (el) { el.classList.remove("hidden"); });
+    var close = function () { modal.classList.remove("open"); };
+    document.getElementById("btn-install-app")?.addEventListener("click", function () {
+      document.getElementById("install-body").innerHTML =
+        "<p>Starlight EDU gets its own window and works like Chrome. After it opens, unlock it with your Educator Code.</p>" +
+        '<a class="btn-sm primary" href="' + url + '">Download for ' + (os === "mac" ? "Mac" : "Windows") + "</a>" +
+        "<p><strong>The first time you open it,</strong> " + (os === "mac"
+          ? "your Mac blocks it, because we don't pay Apple to check it. Open <strong>System Settings</strong>, choose <strong>Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>."
+          : "Windows may say it protected your PC, because we don't pay to have the app signed. Click <strong>More info</strong>, and then click <strong>Run anyway</strong>.") +
+        " A school computer may not allow this.</p>";
+      modal.classList.add("open");
+    });
+    document.getElementById("btn-close-install")?.addEventListener("click", close);
+    modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
   }
 
   var bootLoadingSince = 0;
@@ -648,6 +671,7 @@
     setupMenus();
     var unlockApi = setupUnlockModal();
     setupInfoModal(unlockApi.openModal);
+    setupInstall();
 
     if (!window.StarlightLicense) {
       ensurePreviewInit();

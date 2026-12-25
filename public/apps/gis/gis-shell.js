@@ -194,7 +194,7 @@
           const move = document.createElement("button");
           move.type = "button";
           move.className = "btn-sm";
-          move.textContent = "Move to this browser";
+          move.textContent = "Move here";
           move.style.cssText = "display:inline-block;margin-top:6px;";
           move.addEventListener("click", () => doUnlock({ move: true }));
           errEl.appendChild(document.createElement("br"));
@@ -346,7 +346,7 @@
       });
 
       document.getElementById("btn-info-lock")?.addEventListener("click", async (e) => {
-        if (!confirm("Lock Starlight GIS and free this browser's license slot?")) return;
+        if (!confirm("Lock this browser? Starlight apps and lessons here stay locked until you enter a code again.")) return;
         const btn = e.currentTarget;
         const msgEl = document.getElementById("info-license-msg");
         btn.disabled = true;

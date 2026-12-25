@@ -13,7 +13,7 @@
  *   StarlightLicense.release()
  *   StarlightLicense.freeSeats()
  *   StarlightLicense.startEmailChange(newEmail)
- *   StarlightLicense.replaceCodes()
+ *   StarlightLicense.replaceCodes()  (emails the owner a link)
  *   StarlightLicense.getClassLink()
  *   StarlightLicense.getDeviceId()
  *   StarlightLicense.requestPersistentStorage()
@@ -124,6 +124,15 @@
     global.STARLIGHT_LICENSE_CONFIG || {}
   );
 
+  // The Educator Code has one place for each app. An app names its own (cfg.place). Lessons, LIVE, and the
+  // unlock page share the unnamed one.
+  const APP_NAMES = { edu: "Starlight EDU", gis: "Starlight GIS", fms: "Starlight FMS" };
+  const APP_NAME = APP_NAMES[cfg.place] || "";
+  const PASS_KEYS = [STORAGE_KEYS.PASS].concat(Object.keys(APP_NAMES).map((p) => STORAGE_KEYS.PASS + "_" + p));
+  const OWN_PASS_KEY = APP_NAME ? STORAGE_KEYS.PASS + "_" + cfg.place : STORAGE_KEYS.PASS;
+  const OTHER_COPY = APP_NAME ? "another copy of " + APP_NAME : "another browser";
+  const MOVE_LABEL = APP_NAME ? "Move here" : "Move to this browser";
+
   const listeners = new Set();
   let currentPassPayload = null;
   let lastSeatInfo = null; // { seatsUsed, size, endsAt, movesLeft, freesLeft }
@@ -132,6 +141,8 @@
   let checkTimer = null;
   let lastCheckAt = 0; // timestamp of last check ATTEMPT (success or refusal)
   let checkInFlight = false;
+  let moved = false; // the Educator Code is in use in another browser
+  let awaySince = 0; // when the person left this page (only with cfg.awayCheckMs)
   let movedBarDismissed = false;
   let movedBarTimer = null;
   let pageIsLesson = false;
@@ -185,6 +196,27 @@
     try {
       global.localStorage.removeItem(key);
     } catch (_) {}
+  }
+
+  // A Student pass works in every app on this browser, so it is always under the shared name.
+  function passKeyFor(payload) {
+    return payload && payload.role === "student" ? STORAGE_KEYS.PASS : OWN_PASS_KEY;
+  }
+
+  function readPass() {
+    const own = getStorage(OWN_PASS_KEY);
+    if (own || !APP_NAME) return own;
+    const shared = getStorage(STORAGE_KEYS.PASS);
+    const payload = decodePassPayload(shared);
+    return payload && payload.role === "student" ? shared : null;
+  }
+
+  function removePass() {
+    removeStorage(passKeyFor(decodePassPayload(readPass())));
+  }
+
+  function removeAllPasses() {
+    for (const key of PASS_KEYS) removeStorage(key);
   }
 
   function getStoredKeys() {
@@ -449,6 +481,7 @@
   function showMovedBar(opts) {
     if (typeof document === "undefined" || !document.body) return;
     if (movedBarDismissed && !(opts && opts.force)) return;
+    if (cfg.ownMovedScreen && opts && opts.wasUnlocked) return; // The app shows its own (getStatus().moved).
     const stack = getNoticeStack();
     if (!stack) return;
     const code = (opts && opts.code) || getStorage(STORAGE_KEYS.CODE) || "";
@@ -472,14 +505,14 @@
     const msgEl = document.createElement("div");
     msgEl.style.fontWeight = "600";
     msgEl.textContent = wasUnlocked
-      ? "Your Educator Code is now in use in another browser. You can finish and save your work here. This page will return to Preview the next time it opens."
-      : "Your Educator Code is in use in another browser.";
+      ? "Your Educator Code is now in use in " + OTHER_COPY + ". You can finish and save your work here. This page will return to Preview the next time it opens."
+      : "Your Educator Code is in use in " + OTHER_COPY + ".";
     textCol.appendChild(msgEl);
 
     if (!lesson) {
       const subEl = document.createElement("div");
       subEl.style.cssText = "margin-top:3px;font-size:12.5px;color:var(--text-mid,#5a574b);";
-      subEl.textContent = "Work you haven't saved to a file is still in the other browser.";
+      subEl.textContent = "Work you haven't saved to a file is still in the other " + (APP_NAME ? "copy." : "browser.");
       textCol.appendChild(subEl);
     }
 
@@ -516,7 +549,7 @@
 
     const moveBtn = document.createElement("button");
     moveBtn.type = "button";
-    moveBtn.textContent = "Move to this browser";
+    moveBtn.textContent = MOVE_LABEL;
     moveBtn.style.cssText =
       "min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:var(--accent,#2e7046);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;";
 
@@ -592,7 +625,7 @@
           errEl.textContent = moveErr.message || "You've reached the daily move limit.";
           errEl.style.display = "block";
           moveBtn.disabled = true;
-          moveBtn.textContent = "Move to this browser";
+          moveBtn.textContent = MOVE_LABEL;
         } else {
           errEl.textContent = (moveErr && moveErr.message) || "Could not move Educator Code.";
           errEl.style.display = "block";
@@ -613,9 +646,11 @@
     });
 
     forgetYesBtn.addEventListener("click", function () {
-      // No server call: this browser no longer holds the seat.
+      // This app's place is already elsewhere. Tell the server only if another app here still has one.
+      const holdsOther = PASS_KEYS.some((k) => k !== OWN_PASS_KEY && getStorage(k));
       removeStorage(STORAGE_KEYS.CODE);
-      removeStorage(STORAGE_KEYS.PASS);
+      removeAllPasses();
+      if (holdsOther) sendRelease(code);
       removeStorage(STORAGE_KEYS.CONTENT_KEYS);
       currentStudentCode = null;
       if (!pageEverUnlocked) {
@@ -666,7 +701,7 @@
     if (currentPassPayload && typeof currentPassPayload.iat === "number") {
       return currentPassPayload.iat;
     }
-    const decoded = decodePassPayload(getStorage(STORAGE_KEYS.PASS));
+    const decoded = decodePassPayload(readPass());
     return decoded && typeof decoded.iat === "number" ? decoded.iat : undefined;
   }
 
@@ -685,6 +720,7 @@
       deviceId,
       wantKeys,
     };
+    if (APP_NAME) body.place = cfg.place;
     if (opts && opts.auto) body.auto = true;
     if (opts && opts.move) body.move = true;
     if (opts && typeof opts.passIssuedAt === "number") {
@@ -714,10 +750,15 @@
     }
 
     lastCheckAt = Date.now();
-    setStorage(STORAGE_KEYS.CODE, String(code || "").trim().toUpperCase());
-    setStorage(STORAGE_KEYS.PASS, data.pass);
-    setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
+    moved = false;
+    const newCode = String(code || "").trim().toUpperCase();
+    if (getStorage(STORAGE_KEYS.CODE) !== newCode) removeAllPasses(); // Another code's passes don't count.
     currentPassPayload = decodePassPayload(data.pass);
+    // Keys, then the pass, then the code, so another tab that sees one already has the ones before it.
+    if (data.contentKeys) mergeStoredKeys(data.contentKeys);
+    setStorage(passKeyFor(currentPassPayload), data.pass);
+    setStorage(STORAGE_KEYS.CODE, newCode);
+    setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
     if (isPassValidOffline(currentPassPayload).valid) {
       pageEverUnlocked = true;
     }
@@ -730,9 +771,6 @@
       currentStudentCode = data.studentCode.trim().toUpperCase();
     } else {
       currentStudentCode = null;
-    }
-    if (data.contentKeys) {
-      mergeStoredKeys(data.contentKeys);
     }
     lastSeatInfo = {
       seatsUsed: typeof data.seatsUsed === "number" ? data.seatsUsed : null,
@@ -771,16 +809,20 @@
 
   async function releaseSeat() {
     const code = getStorage(STORAGE_KEYS.CODE);
-    const deviceId = getOrCreateDeviceId();
     removeStorage(STORAGE_KEYS.CODE);
-    removeStorage(STORAGE_KEYS.PASS);
+    removeAllPasses();
     removeStorage(STORAGE_KEYS.CONTENT_KEYS);
     currentPassPayload = null;
     lastSeatInfo = null;
     currentStudentCode = null;
     notifyListeners();
+    return sendRelease(code);
+  }
+
+  // Gives up every place and seat this browser holds.
+  async function sendRelease(code) {
     if (!code || !cfg.apiBase) return { ok: true, offline: false };
-    const payload = { code, deviceId };
+    const payload = { code, deviceId: getOrCreateDeviceId() };
     if (!(global.navigator && global.navigator.onLine)) {
       setStorage(STORAGE_KEYS.PENDING_RELEASE, JSON.stringify(payload));
       return { ok: true, offline: true };
@@ -805,7 +847,7 @@
       throw new Error("License server URL (apiBase) is not configured.");
     }
     const code = getStorage(STORAGE_KEYS.CODE);
-    const pass = getStorage(STORAGE_KEYS.PASS);
+    const pass = readPass();
     if (!code || !pass) {
       const err = new Error("Open this page on the browser where you entered your Educator Code.");
       err.code = "INVALID_PASS";
@@ -838,7 +880,7 @@
       throw new Error("License server URL (apiBase) is not configured.");
     }
     const code = getStorage(STORAGE_KEYS.CODE);
-    const pass = getStorage(STORAGE_KEYS.PASS);
+    const pass = readPass();
     if (!code || !pass) {
       const err = new Error("Open this page on the browser where you entered your Educator Code.");
       err.code = "INVALID_PASS";
@@ -866,7 +908,7 @@
       throw new Error("License server URL (apiBase) is not configured.");
     }
     const code = getStorage(STORAGE_KEYS.CODE);
-    const pass = getStorage(STORAGE_KEYS.PASS);
+    const pass = readPass();
     if (!code || !pass) {
       const err = new Error("Open this page on the browser where you entered your Educator Code.");
       err.code = "INVALID_PASS";
@@ -886,26 +928,6 @@
       if (data.code) err.code = data.code;
       throw err;
     }
-    lastCheckAt = Date.now();
-    if (data.educatorCode) {
-      setStorage(STORAGE_KEYS.CODE, String(data.educatorCode).trim().toUpperCase());
-    }
-    if (data.pass) {
-      setStorage(STORAGE_KEYS.PASS, data.pass);
-      currentPassPayload = decodePassPayload(data.pass);
-    }
-    if (typeof data.studentCode === "string" && data.studentCode.trim()) {
-      currentStudentCode = data.studentCode.trim().toUpperCase();
-    }
-    setStorage(STORAGE_KEYS.MAX_CLOCK, String(lastCheckAt));
-    lastSeatInfo = {
-      seatsUsed: typeof data.seatsUsed === "number" ? data.seatsUsed : 0,
-      size: typeof data.size === "number" ? data.size : (lastSeatInfo ? lastSeatInfo.size : null),
-      endsAt: typeof data.endsAt === "number" ? data.endsAt : (lastSeatInfo ? lastSeatInfo.endsAt : null),
-      movesLeft: typeof data.movesLeft === "number" ? data.movesLeft : (lastSeatInfo ? lastSeatInfo.movesLeft : null),
-      freesLeft: typeof data.freesLeft === "number" ? data.freesLeft : (lastSeatInfo ? lastSeatInfo.freesLeft : null),
-    };
-    notifyListeners();
     return data;
   }
 
@@ -922,7 +944,9 @@
       data = await checkWithServer(code);
     } catch (err) {
       if (isMovedError(code, err)) {
+        moved = true;
         showMovedBar({ code, wasUnlocked, force: true });
+        if (cfg.ownMovedScreen) notifyListeners(); // Other apps would redraw an open page.
       }
       throw err;
     }
@@ -957,15 +981,18 @@
       }
     } catch (err) {
       if (err && (err.status === 403 || err.status === 404)) {
-        removeStorage(STORAGE_KEYS.PASS);
+        removePass();
         currentStudentCode = null;
         if (isMovedError(code, err)) {
           // Keep saved Educator Code and show the Move bar; do not reload/redraw unlocked page.
+          moved = true;
           showMovedBar({ code, wasUnlocked });
+          if (cfg.ownMovedScreen) notifyListeners(); // Other apps would redraw an open page.
           return;
         }
         if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
           removeStorage(STORAGE_KEYS.CODE);
+          removeAllPasses();
         }
         if (err.code === "DEVICE_LIMIT_REACHED") {
           showCalmNotice(
@@ -987,9 +1014,13 @@
   function maybeCheckOnReturn() {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     if (checkInFlight) return;
+    const awayMs = awaySince ? Date.now() - awaySince : 0;
+    awaySince = 0;
     const code = getStorage(STORAGE_KEYS.CODE);
     if (!code || !cfg.apiBase || !(global.navigator && global.navigator.onLine)) return;
-    const threshold = isEducatorCode(code) ? EDUCATOR_AWAY_CHECK_MS : AWAY_CHECK_MS;
+    let threshold = isEducatorCode(code) ? EDUCATOR_AWAY_CHECK_MS : AWAY_CHECK_MS;
+    // An app that edits shared files can ask to check sooner, after a real absence.
+    if (cfg.awayCheckMs && !moved && isEducatorCode(code) && awayMs >= cfg.awayCheckMs) threshold = cfg.awayCheckMs;
     if (Date.now() - lastCheckAt >= threshold) {
       autoCheck();
     }
@@ -997,15 +1028,19 @@
 
   async function onStorageSync(e) {
     if (!e || !e.key) return;
-    if (e.key === STORAGE_KEYS.PASS && e.newValue) {
+    if (PASS_KEYS.includes(e.key) && e.newValue) {
       const payload = decodePassPayload(e.newValue);
+      if (e.key !== passKeyFor(payload)) return; // Another app's place.
       const check = isPassValidOffline(payload);
       if (check.valid) {
         const wasUnlocked = isUnlocked();
+        const wasMoved = moved;
+        moved = false;
         currentPassPayload = payload;
         pageEverUnlocked = true;
         movedBarDismissed = false;
         removeMovedBar();
+        if (wasUnlocked && wasMoved && cfg.ownMovedScreen) notifyListeners();
         if (!wasUnlocked) {
           if (isLessonPage()) {
             try {
@@ -1015,7 +1050,10 @@
           notifyListeners();
         }
       }
-    } else if (e.key === STORAGE_KEYS.CODE && !e.newValue) {
+    } else if (e.key === STORAGE_KEYS.CODE && e.newValue) {
+      // The code was entered in another app on this browser. This app takes its own place.
+      if (isEducatorCode(e.newValue) && !isUnlocked() && !readPass() && !checkInFlight) autoCheck();
+    } else if (e.key === STORAGE_KEYS.CODE) {
       currentStudentCode = null;
       movedBarDismissed = false;
       removeMovedBar();
@@ -1041,6 +1079,8 @@
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "visible") {
             maybeCheckOnReturn();
+          } else if (!awaySince) {
+            awaySince = Date.now();
           }
         });
       }
@@ -1048,10 +1088,13 @@
         global.addEventListener("focus", function () {
           maybeCheckOnReturn();
         });
+        global.addEventListener("blur", function () {
+          if (!awaySince) awaySince = Date.now();
+        });
         global.addEventListener("online", function () {
           flushPendingRelease();
           const savedCode = getStorage(STORAGE_KEYS.CODE);
-          if (savedCode && isEducatorCode(savedCode) && !getStorage(STORAGE_KEYS.PASS) && !checkInFlight) {
+          if (savedCode && isEducatorCode(savedCode) && !readPass() && !checkInFlight) {
             autoCheck();
           }
         });
@@ -1114,7 +1157,7 @@
     if (err.canMove) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = "Move to this browser";
+      btn.textContent = MOVE_LABEL;
       btn.style.cssText =
         "display:inline-block;margin-left:8px;padding:4px 10px;border:none;border-radius:6px;background:var(--accent,#2e7046);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;";
       btn.addEventListener("click", async function () {
@@ -1281,6 +1324,7 @@
     const check = isPassValidOffline(currentPassPayload);
     return {
       unlocked: check.valid,
+      moved,
       reason: check.reason || null,
       code: getStorage(STORAGE_KEYS.CODE),
       deviceId: getOrCreateDeviceId(),
@@ -1343,7 +1387,7 @@
     initialized = true;
 
     pageIsLesson = isLessonPage();
-    currentPassPayload = decodePassPayload(getStorage(STORAGE_KEYS.PASS));
+    currentPassPayload = decodePassPayload(readPass());
     let check = isPassValidOffline(currentPassPayload);
     if (check.valid) pageEverUnlocked = true;
 
@@ -1363,7 +1407,7 @@
           if (check.valid) pageEverUnlocked = true;
         } catch (err) {
           if (err && (err.status === 403 || err.status === 404)) {
-            removeStorage(STORAGE_KEYS.PASS);
+            removePass();
             currentPassPayload = null;
             currentStudentCode = null;
             check = isPassValidOffline(null);
@@ -1371,6 +1415,7 @@
               showMovedBar({ code: savedCode, wasUnlocked: false });
             } else if (err.code === "NOT_FOUND" || err.code === "DEVICE_RESET") {
               removeStorage(STORAGE_KEYS.CODE);
+              removeAllPasses();
             }
           }
         }

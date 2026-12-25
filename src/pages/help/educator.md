@@ -21,6 +21,14 @@ This page is for teachers using **Starlight Educator** (Starlight EDU). For code
 - **Use Save with Passphrase** if other people can open your files. Nobody can open the class without the passphrase, including us, so keep it somewhere safe.
 - **Anyone who can open the file can see every section's students, work, and grades.** There is one file and one passphrase for the whole class. If two teachers shouldn't see each other's students, use two classes.
 
+### Two copies of Educator
+
+Educator works in one place at a time, so two copies can't change the same class.
+
+- **If you move your code to another copy,** the first one stops editing and shows **Starlight EDU moved**. It notices when you come back to it after a minute or more away. You can still save there, or click **Move back here**. If a live session is running, you can finish it first.
+- **If the class file has changed since you opened it there,** you can only use **Save As…**, which keeps both versions.
+- **If your class was saved somewhere else,** Educator tells you when you come back to it. Click **Open the latest version** to keep working on the newest one. If you also have unsaved changes, use **Save As…** first to keep both. This works in Chrome and Edge on a computer.
+
 ### Safari, Firefox, and iPad
 
 These browsers don't let a website change a file on your device. **Save** downloads a new, complete copy of the class instead. The newest file is the one to keep, and it may have a number added to its name, such as `biology (1).slclass`.
@@ -111,6 +119,18 @@ A student who joined with a card code can come back with it during the same sess
 - **Grades** has your assignments. An assignment can use a deck's points, a lesson's progress, or scores you type.
 - A **dash** in Grades means the assignment isn't for that student's section. It doesn't count in their total.
 - To put scores in your school's gradebook, click a column and choose **Copy column**, or use **Export Gradebook CSV**.
+
+### Attendance
+
+**Joining a live session counts as attendance.** Go to **Grades**, then **Attendance**, to see each session's date and time, and when each student joined. It's saved in your class file.
+
+- **Absent** means the student's section had a session, and the student didn't join it.
+- **To change a mark,** click it and choose Present, Late, Absent, or Excused. **Undo my change** puts it back.
+- **To remove a test run,** click the session's date and choose **Delete from the log**. Answers and grades stay.
+- **Visitors** from another section are listed at the bottom of that session's attendance. In their own section, a day they missed shows **Visited** instead of Absent.
+- **Export Attendance CSV** saves a copy for a spreadsheet.
+
+Attendance shows which students joined, not proof that they were in the room. It isn't part of a student's grade.
 
 ## Common problems
 

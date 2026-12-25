@@ -69,12 +69,12 @@ import Base from '../layouts/Base.astro';
 
         <div class="sl-owner-block">
           <h3>Replace codes</h3>
-          <p class="sl-muted">Makes a new Educator Code and a new Student Code and signs out other browsers. This browser stays unlocked with the new Educator Code.</p>
+          <p class="sl-muted">Makes a new Educator Code and a new Student Code. The old ones stop working everywhere. We email the license&#39;s owner a link, and nothing changes until they open it.</p>
           <button type="button" id="btn-replace-codes" class="btn btn-outline">Replace codes</button>
           <div id="replace-codes-confirm" class="sl-confirm-box" hidden>
-            <p style="margin:0 0 10px;font-size:15px;">Are you sure? Your Student Code will change too, and students will need the new one.</p>
+            <p style="margin:0 0 10px;font-size:15px;">Email the owner a link to replace the codes? Your Student Code will change too, and students will need the new one.</p>
             <div class="sl-row">
-              <button type="button" id="btn-replace-codes-yes" class="btn btn-ink">Yes, replace codes</button>
+              <button type="button" id="btn-replace-codes-yes" class="btn btn-ink">Email the link</button>
               <button type="button" id="btn-replace-codes-no" class="btn btn-outline">Cancel</button>
             </div>
           </div>
@@ -358,7 +358,7 @@ import Base from '../layouts/Base.astro';
       const frees = st.freesLeft !== null && st.freesLeft !== undefined ? st.freesLeft : "—";
       freeSeatsStats.innerHTML =
         '<div class="sl-stat"><strong>' + used + " / " + size + "</strong>Seats used</div>" +
-        '<div class="sl-stat"><strong>' + moves + "</strong>Moves left today</div>" +
+        '<div class="sl-stat"><strong>' + moves + "</strong>Browser moves left today</div>" +
         '<div class="sl-stat"><strong>' + frees + "</strong>Frees left today</div>";
     }
 
@@ -510,18 +510,16 @@ import Base from '../layouts/Base.astro';
     document.getElementById("btn-replace-codes-yes").addEventListener("click", async function () {
       const yesBtn = document.getElementById("btn-replace-codes-yes");
       yesBtn.disabled = true;
-      replaceMsg.textContent = "Replacing codes…";
+      replaceMsg.textContent = "Sending the link…";
       replaceMsg.className = "sl-msg";
       try {
-        const data = await window.StarlightLicense.replaceCodes();
+        await window.StarlightLicense.replaceCodes();
         replaceConfirm.hidden = true;
         replaceMsg.textContent =
-          "New Educator Code: " + data.educatorCode + " · New Student Code: " + data.studentCode +
-          ". Both have also been emailed to the owner email.";
+          "Check the owner email. It has a link that replaces the codes, and it works for 24 hours.";
         replaceMsg.className = "sl-msg ok";
-        renderStatus();
       } catch (err) {
-        replaceMsg.textContent = (err && err.message) || "Could not replace codes.";
+        replaceMsg.textContent = (err && err.message) || "Could not send the link.";
         replaceMsg.className = "sl-msg err";
       } finally {
         yesBtn.disabled = false;

@@ -52,6 +52,8 @@
             <div class="file-menu-sep" role="separator"></div>
             <button id="btn-rename-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Rename Class…</button>
             <button id="btn-close-class" class="file-menu-item requires-class" type="button" role="menuitem" disabled>Close Class</button>
+            <div class="file-menu-sep install-only hidden" role="separator"></div>
+            <button id="btn-install-app" class="file-menu-item install-only hidden" type="button" role="menuitem">Install Starlight EDU…</button>
           </div>
         </div>
         <div class="file-menu-wrap" id="classes-menu-wrap">
@@ -173,6 +175,32 @@
     </div>
   </div>
 
+  <!-- Install (filled in by educator-shell.js) -->
+  <div id="install-modal" class="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <div class="info-modal-head">
+        <h3 id="install-title" style="margin:0;">Install Starlight EDU</h3>
+        <button id="btn-close-install" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="install-body"></div>
+    </div>
+  </div>
+
+  <!-- Shown when the Educator Code moves somewhere else. It's before the modal below, so saving can ask questions on top of it. -->
+  <div id="paused-screen" class="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="paused-title" tabindex="-1">
+      <h3 id="paused-title">Starlight EDU moved</h3>
+      <p>Your Educator Code is now in use in another copy of Starlight EDU. Editing stops here, so two copies can't change the same class.</p>
+      <p id="paused-class" role="status"></p>
+      <p id="paused-error" role="alert" style="color:var(--danger);"></p>
+      <div class="modal-actions">
+        <button id="btn-paused-move" class="btn-sm" type="button">Move back here</button>
+        <button id="btn-paused-save-as" class="btn-sm" type="button">Save As…</button>
+        <button id="btn-paused-save" class="btn-sm primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Generic dynamic modal used by unlocked engine -->
   <div id="app-modal" class="modal-backdrop">
     <div id="app-modal-card" class="modal-card">
@@ -201,18 +229,24 @@
 
   <script>
     window.STARLIGHT_LICENSE_CONFIG = {
+      place: "edu",
+      keyIds: ["edu-1"], // Asked for with the first check, which saves a second one.
       apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8787"
         : "https://api.starlightstudio.cc",
       unlockUrl: "/unlock/",
       subscribeUrl: "/support/#subscribe",
       supportUrl: "/help/",
+      ownMovedScreen: true, // Educator stops editing when the code moves (pausedScreen in the Unlocked code).
+      awayCheckMs: 60 * 1000, // Notice a move after a minute away, before two copies change the same class.
       previewMode: true
     };
     window.STARLIGHT_EDU_CONFIG = {
       eduApiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8788"
-        : "https://edu.starlightstudio.cc"
+        : "https://edu.starlightstudio.cc",
+      // Links to the downloadable app. An empty link hides that choice.
+      desktopApp: { mac: "", win: "" }
     };
   </script>
   <script src="/shared/license-client.js"></script>
