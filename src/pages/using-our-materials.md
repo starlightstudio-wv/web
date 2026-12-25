@@ -1,10 +1,10 @@
 ---
 layout: ../layouts/Page.astro
 title: Using our materials
-summary: Our lessons and games are free to use, and teachers may use and print them with their own students.
+summary: Teachers may use and print our lessons and games with their own students.
 ---
 
-Starlight Studio's lessons and games are free for everyone to use on our website. Teachers, students, families, and libraries are all welcome.
+Teachers, students, families, and libraries are all welcome to use our lessons and games on our website. Games are free, and so is the Learn part of every lesson. A license unlocks the rest.
 
 Our lessons, games, and apps are © Jeff Groff, who created them, and licensed exclusively to Starlight Studio. Unless one says otherwise, each is **all rights reserved**, with one permission: **teachers may use and print our lessons and games with their own students.**
 

@@ -15,12 +15,12 @@ const links = {
 };
 const manageUrl = s.stripeManageUrl ?? '';
 ---
-<Base title="Support" description="Two ways to support Starlight Studio: donate to keep our lessons and games free, or subscribe to unlock our apps and extra content.">
+<Base title="Support" description="Two ways to support Starlight Studio: donate to help us make lessons and games, or subscribe to unlock our full lessons and apps.">
   <section class="page-hero">
     <div class="wrap">
       <p class="eyebrow">Support Starlight Studio</p>
       <h1>Two ways to support us</h1>
-      <p class="lead">Every Starlight Studio lesson and game is free, with no ads and no logins. Donations keep it that way. Subscriptions unlock our apps and extra content. Both help us bring hands-on learning to more kids.</p>
+      <p class="lead">Our games are free, and so is the Learn part of every lesson, with no ads and no logins. Donations keep it that way. Subscriptions unlock the rest of each lesson and every tool in our apps. Both help us bring hands-on learning to more kids.</p>
     </div>
   </section>
 
@@ -29,13 +29,13 @@ const manageUrl = s.stripeManageUrl ?? '';
       <a class="card way" href="#donate">
         <span class="way-stripe s-yellow"></span>
         <h2>Donate</h2>
-        <p>Give once or monthly to keep our lessons and games free for everyone. Gifts are tax-deductible.</p>
+        <p>Give once or monthly to help us make new lessons and games, and to keep the free parts free for everyone. Gifts are tax-deductible.</p>
         <span class="way-go">Give a gift ↓</span>
       </a>
       <a class="card way" href="#subscribe">
         <span class="way-stripe s-blue"></span>
         <h2>Subscribe</h2>
-        <p>Unlock every tool in our apps, plus any locked content, in any web browser with no account needed.</p>
+        <p>Unlock the explorations, labs, and quizzes in our lessons, plus every tool in our apps, in any web browser with no account needed.</p>
         <span class="way-go">See subscriptions ↓</span>
       </a>
     </div>
@@ -74,7 +74,7 @@ const manageUrl = s.stripeManageUrl ?? '';
         <div class="card where">
           <h2>Where your gift goes</h2>
           <ul>
-            <li><span class="dot d-blue"></span><div><strong>Free lessons and games</strong><span>New lessons, labs, and games for classrooms and families, free for everyone.</span></div></li>
+            <li><span class="dot d-blue"></span><div><strong>Lessons and games</strong><span>New games and lessons for classrooms and families. Games and the Learn part of every lesson are free for everyone.</span></div></li>
             <li><span class="dot d-orange"></span><div><strong>Workshops in local schools</strong><span>Hands-on STEAM sessions led by licensed teachers.</span></div></li>
             <li><span class="dot d-green"></span><div><strong>A home in Shepherdstown</strong><span>A permanent community center for after-school and summer programs.</span></div></li>
           </ul>
@@ -90,8 +90,8 @@ const manageUrl = s.stripeManageUrl ?? '';
   <section class="wrap section" id="subscribe">
     <h2 class="section-title">Subscribe</h2>
     <div class="card sub-card">
-      <p>A subscription unlocks every tool in Starlight Studio's apps, and any locked content, in the web browsers that use its code. There's no account to make: you get a license code by email and enter it once in each browser. Subscriptions are monthly or yearly, and you choose the number of seats. A seat is one browser, counted per day.</p>
-      <p class="sub-soon"><strong>Coming soon.</strong> Our first apps, for mapping and for farm planning, are in testing now. Subscriptions open when they launch.</p>
+      <p>A subscription unlocks every part of our lessons, and every tool in our apps, in the web browsers that use its code. There's no account to make: you get a license code by email and enter it once in each browser. Subscriptions are monthly or yearly, and you choose the number of seats. A seat is one browser, counted per day.</p>
+      <p class="sub-soon"><strong>Subscriptions aren't open yet.</strong> Our first apps, for mapping and for farm planning, are in testing now, and subscriptions open when they launch. Until then, you can <a href="/unlock/">try everything free for 14 days</a>.</p>
       <p class="sub-foot">Already have a code? <a href="/unlock/">Unlock this browser</a> or <a href="/help/">see Help</a>.</p>
     </div>
   </section>
@@ -100,14 +100,14 @@ const manageUrl = s.stripeManageUrl ?? '';
   <section class="wrap section" style="padding-top: 0">
     <h2 class="faq-title">Questions</h2>
     <div class="faq">
-      <details><summary>What's the difference between donating and subscribing?</summary><p>A donation is a gift: it keeps our lessons and games free for everyone, and it's tax-deductible. A subscription pays for something you use: it unlocks our apps and any locked content for you or your class, so it isn't tax-deductible. Both support our work.</p></details>
-      <details><summary>What&rsquo;s free?</summary><p>Our lessons and games are free to use on our website, and teachers may print them for their own students (see <a href="/using-our-materials/">Using our materials</a>). A subscription unlocks the full tools in our apps. Support is never required.</p></details>
+      <details><summary>What's the difference between donating and subscribing?</summary><p>A donation is a gift: it helps us make lessons and games and keep the free parts free for everyone, and it's tax-deductible. A subscription pays for something you use: it unlocks our full lessons and apps for you or your class, so it isn't tax-deductible. Both support our work.</p></details>
+      <details><summary>What&rsquo;s free?</summary><p>Our games are free. So are the Learn part of every lesson and the Preview version of our apps. A subscription unlocks the explorations, labs, and quizzes in our lessons, and every tool in our apps. Teachers may use and print our lessons with their own students (see <a href="/using-our-materials/">Using our materials</a>).</p></details>
       <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl
         ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link. Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</>
         : <>Reply to your receipt email{site.contactEmail && <> or <a href={`mailto:${site.contactEmail}`}>email us</a></>}, and we'll change or cancel it right away.</>}</p></details>
       <details><summary>Is my gift tax-deductible?</summary><p>Yes. Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit. Your receipt is your record for taxes.</p></details>
       <details><summary>Can my school, business, or group give?</summary><p>Yes. {site.contactEmail ? <><a href={`mailto:${site.contactEmail}`}>Email us</a>, and</> : 'Get in touch, and'} we'll send an invoice or set up a gift that fits your group.</p></details>
-      <details><summary>Are there other ways to support us?</summary><p>You can <a href={site.shopUrl}>visit our shop</a>, sign your kids up for a <a href="/workshops/">workshop</a>, or share our free lessons and games with a teacher or parent you know.</p></details>
+      <details><summary>Are there other ways to support us?</summary><p>You can <a href={site.shopUrl}>visit our shop</a>, sign your kids up for a <a href="/workshops/">workshop</a>, or share our lessons and games with a teacher or parent you know.</p></details>
     </div>
   </section>
 </Base>

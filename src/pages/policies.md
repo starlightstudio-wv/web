@@ -70,7 +70,7 @@ By using our website, lessons, games, or apps, you agree to these terms.
 
 ### Unlocked licenses
 
-- **What a license covers:** a license unlocks every Starlight Studio app, and any locked content, in the browsers that use its code.
+- **What a license covers:** a license unlocks every Starlight Studio app and every part of our lessons, in the browsers that use its code.
 - **A purchase, not a gift:** a subscription pays for access, so unlike a [donation](/support/#donate), it isn't tax-deductible.
 - **Seats:** each license has a number of seats. **A seat is one browser, counted per day.** Each browser on each device uses its own seat, so Chrome and Safari on the same laptop use two. Choose about one seat for each browser that will use the apps in a day. A browser's seat frees up after it goes unused for 12 hours.
 - **Sharing:** you may share your code with the people your license is for, such as your family, or the students in your classes, within its seats. Please don't post it publicly, sell it, or share it beyond its seats.

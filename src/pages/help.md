@@ -16,11 +16,11 @@ Please never email us a card number. We never need it.
 
 ## Lessons, games, and apps
 
-Most of our lessons and games are free, with nothing to unlock. They save your progress in your browser, so use the same browser on the same device to pick up where you left off.
+Our games are free, with nothing to unlock. In our lessons, the **Learn** tab is free, and a license unlocks the other tabs. Lessons and games save your progress in your browser, so use the same browser on the same device to pick up where you left off.
 
-Our apps, and any other locked content, are free to use in **Preview**. A license code **Unlocks** all of them.
+Our apps are free to use in **Preview**. One license code **unlocks** every app and every lesson.
 
-A subscription, which comes with a license code, is one of two ways to [support Starlight Studio](/support/). The other is a donation, which keeps our free lessons and games free.
+A subscription, which comes with a license code, is one of two ways to [support Starlight Studio](/support/). The other is a donation, which helps us make lessons and games.
 
 ### Your two codes
 
