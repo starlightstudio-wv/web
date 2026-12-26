@@ -1,28 +1,31 @@
-# License
+# Copyright and permissions
 
-## Lessons and games
+## Lessons, games, apps, and class resources
 
-Starlight Studio's lessons and games, in `public/learn/` and `public/arcade/`, are © 2026 Starlight Studio and licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)**, unless a file says otherwise.
+Everything in `public/learn/`, `public/arcade/`, `public/apps/`, `public/live/`, `public/library/`, and `public/shared/` is © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio. The materials in `public/class/` are © 2026 Jeff Groff, all rights reserved. This applies unless a file says otherwise.
 
-Full license: https://creativecommons.org/licenses/by-nc-sa/4.0/
+**Teachers may use and print our lessons, games, and class resources with their own students.** Any other copying, sharing, adapting, or commercial use needs written permission.
 
-You may use, share, and adapt them for non-commercial purposes, as long as you credit Starlight Studio and release your adapted versions under the same license. Each file also carries its own license notice, so it travels with the file.
+You may not copy, sell, or redistribute the apps. Being able to read these files on GitHub doesn't give you permission to reuse them.
 
-## How to credit us
+Our full terms: https://starlightstudio.cc/policies/
 
-> "[Title]" by [Creator], Starlight Studio (starlightstudio.cc), licensed CC BY-NC-SA 4.0
+## The website
 
-For example: *"Radioactive Decay: Kinds of Decay and Half-Life" by Jeff Groff, Starlight Studio (starlightstudio.cc), licensed CC BY-NC-SA 4.0.* If you changed it, add "adapted from".
+The website itself (its pages, news, and design) is © 2026 Starlight Studio. All rights reserved.
 
-## Not covered by this license
+## Names and logos
 
-- **Names and logos:** the Starlight Studio, Starlight Studio Arcade, and Starlight Studio Learn names and logos.
-- **Material by others:** photos, images, quotes, and data made by other people keep their own licenses. They are credited where they appear.
+The Starlight Studio, Starlight Studio Arcade, and Starlight Studio Learn names and logos may not be used on other work, or in a way that suggests we made or endorse it.
 
-## Other uses
+## Material by others
 
-For uses the license doesn't allow, such as commercial use, please get in touch through https://starlightstudio.cc. Permission can be granted case by case, in writing.
+Photos, maps, fonts, software libraries, and other items made by other people keep their own licenses. Their licenses and credits are included with them.
+
+## Asking for permission
+
+Write to support@starlightstudio.cc. Starlight Studio can give permission in writing.
 
 ## Who we are
 
-Starlight Studio is a registered d/b/a of the Groff Family Foundation, a 501(c)(3) nonprofit. Our lessons and games are created by Jeff Groff unless another creator is named. More for visitors: https://starlightstudio.cc/using-our-materials/
+Starlight Studio is a registered d/b/a of the Groff Family Foundation, a 501(c)(3) nonprofit. Our lessons, games, and apps are created by Jeff Groff, who holds their copyright and licenses them exclusively to Starlight Studio. More for visitors: https://starlightstudio.cc/using-our-materials/

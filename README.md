@@ -16,18 +16,16 @@ Tips:
 - See **Images** below for the right image size.
 - Every change is saved in the site's history, so mistakes can be undone.
 
-## License and credits
+## Copyright and credits
 
-Lessons and games are licensed **CC BY-NC-SA 4.0** (free to use, share and adapt for non-commercial purposes; adaptations must keep the same license). See [LICENSE.md](LICENSE.md). The *Using our materials* page explains this for visitors, and the site footer says it on every page. Each resource has a **Creator** and **License** in Pages CMS, shown on its card.
+Lessons, games, and apps are **© 2026 Jeff Groff, all rights reserved, and licensed exclusively to Starlight Studio**. Teachers may use and print the lessons and games with their own students. Any other use needs written permission. See [LICENSE.md](LICENSE.md). The *Using our materials* page explains this for visitors. Each resource has a **Creator** and **License** in Pages CMS, shown on its card.
 
-Each lesson or game file should also carry the license itself, so it travels with the file:
+Each lesson or game file also carries its own notice, so it travels with the file:
 
-- in the `<head>`: `<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">`
-- in its visible credit or about screen: "© 2026 Starlight Studio · starlightstudio.cc · Licensed CC BY-NC-SA 4.0" (linked to the license)
+- in the header comment: "© 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio."
+- in its visible credit or about screen: "© 2026 Jeff Groff · Licensed exclusively to Starlight Studio · starlightstudio.cc"
 
-Add these to the lesson and game templates so new ones include them automatically.
-
-The full step-by-step guide, with copy-paste snippets, is the *Starlight Studio: License and Credits Guide* (https://claude.ai/artifact/Uc366aR5ghrnH4MQQK9jpi). Lessons and games credit their creator by name, e.g. "Lesson by Jeff Groff".
+Lessons and games credit their creator by name, e.g. "Lesson by Jeff Groff".
 
 ## Link previews (Facebook and others)
 
