@@ -240,6 +240,7 @@
                   <select id="grad-mode" class="form-control">
                     <option value="classes">Classes (Discrete)</option>
                     <option value="continuous">Continuous (Smooth)</option>
+                    <option value="unique">Unique Values (Categories)</option>
                   </select>
                 </div>
                 <div id="grad-classes-opts" class="form-grid-2">
@@ -262,6 +263,15 @@
                       <option value="stddev">Std. Deviation</option>
                     </select>
                   </div>
+                </div>
+                <div id="raster-custom-breaks-row" class="form-row hidden">
+                  <label for="raster-custom-breaks">Custom Breaks <span style="opacity:0.7;font-weight:400;">(optional, comma-separated)</span></label>
+                  <input type="text" id="raster-custom-breaks" class="form-control" placeholder="e.g. 500, 1000, 1500, 2000" />
+                  <div id="raster-custom-breaks-note" class="hidden" style="font-size:11px;color:#b45309;margin-top:4px;line-height:1.35;"></div>
+                </div>
+                <div id="grad-midpoint-row" class="form-row hidden">
+                  <label for="grad-midpoint">Middle Value (Yellow) <span style="opacity:0.7;font-weight:400;">(optional)</span></label>
+                  <input type="number" id="grad-midpoint" class="form-control" step="any" placeholder="Auto (midpoint of min &amp; max)" />
                 </div>
                 <div id="grad-continuous-opts" class="form-row hidden">
                   <label for="grad-curve">Ramp Scale</label>
@@ -420,25 +430,53 @@
           <div class="form-row">
             <label for="analysis-tool">Tool</label>
             <select id="analysis-tool" class="form-control">
-              <optgroup label="Selection">
+              <optgroup label="Select">
                 <option value="select-attr">Select by Attribute</option>
                 <option value="select-loc">Select by Location</option>
+                <option value="filter-layer">Filter a Layer</option>
               </optgroup>
-              <optgroup label="Vector Geoprocessing">
+              <optgroup label="Vector">
                 <option value="buffer">Buffer</option>
                 <option value="clip">Clip</option>
                 <option value="intersect">Intersect</option>
+                <option value="erase">Erase</option>
+                <option value="union">Union</option>
+                <option value="centroids">Centroids</option>
+                <option value="summarize-within">Summarize Within</option>
+                <option value="near">Near (Distance &amp; Bearing)</option>
                 <option value="merge">Merge Layers</option>
                 <option value="dissolve">Dissolve</option>
               </optgroup>
-              <optgroup label="Joins">
+              <optgroup label="Tables">
+                <option value="field-calc">Calculate a Field</option>
                 <option value="csv-join">Table Join</option>
                 <option value="spatial-join">Spatial Join</option>
+              </optgroup>
+              <optgroup label="Points">
+                <option value="great-circle">Great-Circle Line</option>
+                <option value="kernel-density">Density Surface (Kernel)</option>
+                <option value="nearest-neighbor">Nearest Neighbor Test</option>
+                <option value="hot-spots">Hot Spots (Getis-Ord Gi*)</option>
+              </optgroup>
+              <optgroup label="Terrain">
+                <option value="terrain-slope">Slope</option>
+                <option value="terrain-aspect">Aspect</option>
+                <option value="terrain-hillshade">Hillshade</option>
+                <option value="terrain-contours">Contours</option>
               </optgroup>
               <optgroup label="Raster">
                 <option value="raster-load">Import GeoTIFF</option>
                 <option value="raster-class">Raster Classification</option>
+                <option value="raster-reclass">Reclassify</option>
+                <option value="raster-clip">Clip Raster</option>
+                <option value="raster-weighted">Weighted Overlay</option>
+                <option value="raster-lcp">Least-Cost Path</option>
+                <option value="raster-rgb">Three-Band Picture</option>
                 <option value="raster-math">Raster Math (Calculator)</option>
+              </optgroup>
+              <optgroup label="Charts">
+                <option value="chart-attr">Attribute Chart</option>
+                <option value="elev-profile">Elevation Profile</option>
               </optgroup>
             </select>
           </div>
@@ -501,7 +539,12 @@
 
         <!-- Bottom Status Bar -->
         <footer class="statusbar">
-          <span id="status-coords">Lon: --, Lat: --</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="status-coords">Lon: --, Lat: --</span>
+            <button type="button" id="btn-coord-format" class="btn-sm" style="padding:1px 6px;font-size:10.5px;" title="Toggle Decimal Degrees / DMS">DD</button>
+            <button type="button" id="btn-typed-coords" class="btn-sm" style="padding:1px 6px;font-size:10.5px;" title="Go to or add a point by coordinates">Go to / Add…</button>
+            <span id="status-scale" style="color:#475569;font-size:11px;white-space:nowrap;" title="Approximate map scale at center">1:--</span>
+          </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <label for="crs-select">Display CRS:</label>
             <select id="crs-select" class="btn-sm" style="padding:2px 6px;font-size:11.5px;">
@@ -653,7 +696,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.3.3-beta</span>
+            <span class="info-version-badge">Version 1.7.3-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -925,5 +968,37 @@
   <script src="/shared/app-updates.js"></script>
   <script src="./src/gis-preview.js"></script>
   <script src="./gis-shell.js"></script>
+  <!-- Typed Coordinates Modal (R4-3) -->
+  <div id="typed-coords-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:420px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:15px;">Go to / Add Point by Coordinates</h3>
+        <button type="button" id="btn-close-typed-coords" class="icon-btn" title="Close">✕</button>
+      </div>
+      <div class="form-row">
+        <label for="tc-format">Format</label>
+        <select id="tc-format" class="form-control">
+          <option value="dd-latlon">Decimal Degrees (Lat, Lon)</option>
+          <option value="dd-lonlat">Decimal Degrees (Lon, Lat)</option>
+          <option value="dms">Degrees, Minutes, Seconds (DMS)</option>
+          <option value="crs">Display Coordinate System (X, Y)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="tc-input">Coordinates</label>
+        <input type="text" id="tc-input" class="form-control" placeholder="e.g. 44.4605, -110.8281" />
+      </div>
+      <div class="form-row">
+        <label for="tc-name">Point Label (optional)</label>
+        <input type="text" id="tc-name" class="form-control" placeholder="e.g. Old Faithful" />
+      </div>
+      <div id="tc-error" style="color:#dc2626;font-size:12px;margin:4px 0;min-height:16px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-tc-cancel" class="btn-sm">Cancel</button>
+        <button type="button" id="btn-tc-goto" class="btn-sm">Go To</button>
+        <button type="button" id="btn-tc-add" class="btn-sm primary">Add Point</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

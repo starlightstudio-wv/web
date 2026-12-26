@@ -93,7 +93,9 @@
     viridis: ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"],
     plasma: ["#0d0887", "#7e03a8", "#cc4778", "#f89540", "#f0f921"],
     rdylbu: ["#d73027", "#fc8d59", "#ffffbf", "#91bfdb", "#4575b4"],
-    grayscale: ["#f8fafc", "#cbd5e1", "#64748b", "#334155", "#0f172a"]
+    grayscale: ["#f8fafc", "#cbd5e1", "#64748b", "#334155", "#0f172a"],
+    hillshade: ["#000000", "#404040", "#808080", "#bfbfbf", "#ffffff"],
+    aspect: ["#ef4444", "#f97316", "#facc15", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899", "#ef4444"]
   };
   const RAMP_LABELS = {
     blues: "Blues",
@@ -103,12 +105,16 @@
     viridis: "Viridis",
     plasma: "Plasma",
     rdylbu: "Red-Yellow-Blue",
-    grayscale: "Grayscale"
+    grayscale: "Grayscale",
+    hillshade: "Hillshade (Dark to Light)",
+    aspect: "Aspect Wheel"
   };
 
   const CATEGORY_PALETTE = [
     "#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed",
-    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5"
+    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
+    "#0d9488", "#e11d48", "#84cc16", "#9333ea", "#f59e0b",
+    "#0284c7", "#be123c", "#15803d", "#a16207", "#6366f1"
   ];
 
   // Built-in CRS catalog (live map always stays Web Mercator EPSG:3857)
@@ -557,26 +563,131 @@
     }
   }
 
+  function float32ToBase64(arr) {
+    const f32 = arr instanceof Float32Array ? arr : new Float32Array(arr);
+    const bytes = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength);
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+    }
+    const chunk = 0x8000;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToFloat32(b64) {
+    if (typeof b64 !== "string" || !b64) return new Float32Array(0);
+    let bytes;
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      const buf = Buffer.from(b64, "base64");
+      bytes = new Uint8Array(buf.byteLength);
+      bytes.set(buf);
+    } else {
+      const binary = atob(b64);
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    }
+    return new Float32Array(bytes.buffer);
+  }
+
+  function uint8ToBase64(arr) {
+    const bytes = arr instanceof Uint8Array ? arr : new Uint8Array(arr);
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+    }
+    const chunk = 0x8000;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUint8(b64) {
+    if (typeof b64 !== "string" || !b64) return new Uint8Array(0);
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      const buf = Buffer.from(b64, "base64");
+      const out = new Uint8Array(buf.byteLength);
+      out.set(buf);
+      return out;
+    }
+    const binary = atob(b64);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  }
+
+  function snapshotLayerForUndo(l) {
+    if (l && l.geometryType === "raster" && l.raster) {
+      const { values, rgb, ...rasterMeta } = l.raster;
+      const cloned = clone({ ...l, raster: rasterMeta });
+      cloned.raster.values = values;
+      if (rgb) {
+        cloned.raster.rgb = {
+          r: rgb.r,
+          g: rgb.g,
+          b: rgb.b,
+          rName: rgb.rName,
+          gName: rgb.gName,
+          bName: rgb.bName,
+          stretch: rgb.stretch
+        };
+      }
+      return cloned;
+    }
+    return clone(l);
+  }
+
+  function snapshotStateForUndo() {
+    return {
+      layers: state.layers.map(snapshotLayerForUndo),
+      activeLayerId: state.activeLayerId,
+      selectedFeatureId: state.selectedFeatureId
+    };
+  }
+
   function buildProjectPayload() {
     if (!state.projectId) state.projectId = uid("proj");
     if (!state.sync || typeof state.sync !== "object") state.sync = { processedDeltaIds: [], conflicts: [] };
     return {
-      version: 2,
-      schemaVersion: 2,
+      version: 3,
+      schemaVersion: 3,
       projectId: state.projectId,
       sync: clone(state.sync),
       app: "StarlightGIS",
       projectName: state.projectName || "Untitled Project",
       basemap: state.basemap,
       displayCrs: state.displayCrs,
+      declination: Number.isFinite(Number(state.declination)) ? Number(state.declination) : 0,
       crs: clone(state.customCrs || []),
       center: map ? map.getCenter().toArray() : [-98.5, 39.8],
       zoom: map ? map.getZoom() : 4,
-      layers: state.layers.map((l) =>
-        l.geometryType === "raster" && l.raster
-          ? { ...l, raster: { ...l.raster, values: Array.from(l.raster.values) } }
-          : l
-      )
+      layers: state.layers.map((l) => {
+        if (l.geometryType === "raster" && l.raster) {
+          const { values, rgb, ...rasterMeta } = l.raster;
+          const outRaster = {
+            ...rasterMeta,
+            valuesEncoding: "float32-base64",
+            valuesBase64: float32ToBase64(values)
+          };
+          if (rgb && rgb.r && rgb.g && rgb.b) {
+            outRaster.rgb = {
+              encoding: "uint8-base64",
+              rBase64: uint8ToBase64(rgb.r),
+              gBase64: uint8ToBase64(rgb.g),
+              bBase64: uint8ToBase64(rgb.b),
+              rName: rgb.rName,
+              gName: rgb.gName,
+              bName: rgb.bName,
+              stretch: rgb.stretch
+            };
+          }
+          return { ...l, raster: outRaster };
+        }
+        return l;
+      })
     };
   }
 
@@ -668,8 +779,8 @@
   function applyProjectData(data, fallbackName = null) {
     if (!data || typeof data !== "object") throw new Error(OLD_GIS_SCHEMA_MSG);
     const ver = Number(data.version ?? data.schemaVersion);
-    if (!Number.isFinite(ver) || ver < 2) throw new Error(OLD_GIS_SCHEMA_MSG);
-    if (ver > 2) throw new Error(NEW_GIS_SCHEMA_MSG);
+    if (!Number.isFinite(ver) || ver < 3) throw new Error(OLD_GIS_SCHEMA_MSG);
+    if (ver > 3) throw new Error(NEW_GIS_SCHEMA_MSG);
     if (!Array.isArray(data.layers)) throw new Error("Invalid .slgis file");
     const cleanFallback = fallbackName ? String(fallbackName).replace(/\.(slgis|json)$/i, "") : null;
     state.projectId = data.projectId || uid("proj");
@@ -677,12 +788,41 @@
       ? { processedDeltaIds: Array.isArray(data.sync.processedDeltaIds) ? data.sync.processedDeltaIds.slice() : [], conflicts: Array.isArray(data.sync.conflicts) ? clone(data.sync.conflicts) : [] }
       : { processedDeltaIds: [], conflicts: [] };
     state.projectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
+    state.declination = Number.isFinite(Number(data.declination)) ? Number(data.declination) : 0;
     registerCustomCrsList(data.crs || []);
-    state.layers = data.layers.map((l) =>
-      l.geometryType === "raster" && l.raster && Array.isArray(l.raster.values)
-        ? { ...l, raster: { ...l.raster, values: new Float32Array(l.raster.values) } }
-        : l
-    );
+    state.layers = data.layers.map((l) => {
+      if (l.geometryType === "raster" && l.raster) {
+        const { valuesBase64, valuesEncoding, values, rgb, ...rasterMeta } = l.raster;
+        let decoded;
+        if (typeof valuesBase64 === "string" && valuesBase64.length > 0) {
+          decoded = base64ToFloat32(valuesBase64);
+        } else if (values instanceof Float32Array) {
+          decoded = values;
+        } else {
+          decoded = new Float32Array(0);
+        }
+        let decodedRgb;
+        if (rgb) {
+          if (typeof rgb.rBase64 === "string" && typeof rgb.gBase64 === "string" && typeof rgb.bBase64 === "string") {
+            decodedRgb = {
+              r: base64ToUint8(rgb.rBase64),
+              g: base64ToUint8(rgb.gBase64),
+              b: base64ToUint8(rgb.bBase64),
+              rName: rgb.rName,
+              gName: rgb.gName,
+              bName: rgb.bName,
+              stretch: rgb.stretch
+            };
+          } else if (rgb.r instanceof Uint8Array || rgb.r instanceof Float32Array) {
+            decodedRgb = rgb;
+          }
+        }
+        const outRaster = { ...rasterMeta, values: decoded };
+        if (decodedRgb) outRaster.rgb = decodedRgb;
+        return { ...l, raster: outRaster };
+      }
+      return l;
+    });
     applyGisSyncRevisions(state.layers, false);
     state.activeLayerId = data.layers[0]?.id || null;
     state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
@@ -703,6 +843,7 @@
     if (map && data.center && data.zoom) {
       map.jumpTo({ center: data.center, zoom: data.zoom });
     }
+    if (typeof window._starlightClearLcpMarkers === "function") window._starlightClearLcpMarkers();
     refreshAll();
     renderProjectInfoBar();
   }
@@ -903,9 +1044,23 @@
     document.getElementById("btn-selection-to-layer")?.classList.add("hidden");
   }
 
+  function getVisibleFeatures(layer) {
+    if (!layer) return [];
+    const all = layer.geojson?.features || [];
+    if (layer.geometryType === "raster") return all;
+    if (layer.filter && Array.isArray(layer.filter.conditions) && layer.filter.conditions.length) {
+      return all.filter((f) => matchesLayerFilter(f, layer.filter));
+    }
+    return all;
+  }
+
+  function isLayerFiltered(layer) {
+    return Boolean(layer && layer.geometryType !== "raster" && layer.filter && Array.isArray(layer.filter.conditions) && layer.filter.conditions.length);
+  }
+
   function getLayerFeaturesForAnalysis(layer, selOnly) {
     if (!layer) return [];
-    const all = layer.geojson.features || [];
+    const all = getVisibleFeatures(layer);
     if (!selOnly) return all;
     const selIds = new Set(layer.selectedFeatureIds || []);
     if (layer.selectedFeatureId) selIds.add(layer.selectedFeatureId);
@@ -1001,13 +1156,7 @@
   }
 
   function pushUndo() {
-    state.undoStack.push(
-      clone({
-        layers: state.layers.map((l) => l.geometryType === "raster" && l.raster ? { ...l, raster: { ...l.raster, values: Array.from(l.raster.values) } } : l),
-        activeLayerId: state.activeLayerId,
-        selectedFeatureId: state.selectedFeatureId
-      })
-    );
+    state.undoStack.push(snapshotStateForUndo());
     if (state.undoStack.length > 50) state.undoStack.shift();
     state.redoStack = [];
     updateUndoButtons();
@@ -1047,13 +1196,7 @@
       return;
     }
     if (!state.undoStack.length) return;
-    state.redoStack.push(
-      clone({
-        layers: state.layers,
-        activeLayerId: state.activeLayerId,
-        selectedFeatureId: state.selectedFeatureId
-      })
-    );
+    state.redoStack.push(snapshotStateForUndo());
     const prev = state.undoStack.pop();
     state.layers = prev.layers;
     state.activeLayerId = prev.activeLayerId;
@@ -1069,13 +1212,7 @@
     }
     finishActiveEdit();
     if (!state.redoStack.length) return;
-    state.undoStack.push(
-      clone({
-        layers: state.layers,
-        activeLayerId: state.activeLayerId,
-        selectedFeatureId: state.selectedFeatureId
-      })
-    );
+    state.undoStack.push(snapshotStateForUndo());
     const next = state.redoStack.pop();
     state.layers = next.layers;
     state.activeLayerId = next.activeLayerId;
@@ -1266,6 +1403,7 @@
     const palColor = color || CATEGORY_PALETTE[state.layers.length % CATEGORY_PALETTE.length];
     const gtype = geometryType || detectGeometryType(geojson);
     const st = defaultStyle(palColor);
+    if (gtype === "line" && color) st.stroke = color;
     st.labelAnchor = gtype === "polygon" ? "inside-center" : (gtype === "line" ? "line-above" : "top");
     const layer = {
       id: uid("lyr"),
@@ -1333,6 +1471,50 @@
     const out = [];
     for (let i = 0; i < count; i++) out.push(sampleRampColor(ramp, i / (count - 1)));
     return out;
+  }
+
+  function mapValueWithMidpoint(val, min, max, midpoint) {
+    if (!Number.isFinite(max) || !Number.isFinite(min) || max <= min) return 0.5;
+    const rawMid = (midpoint !== undefined && midpoint !== null && String(midpoint).trim() !== "")
+      ? Number(midpoint)
+      : (min + max) / 2;
+    if (!Number.isFinite(rawMid)) return Math.max(0, Math.min(1, (val - min) / (max - min)));
+    const mid = Math.max(min + 1e-9, Math.min(max - 1e-9, rawMid));
+    if (val <= mid) return Math.max(0, Math.min(0.5, 0.5 * ((val - min) / (mid - min))));
+    return Math.max(0.5, Math.min(1, 0.5 + 0.5 * ((val - mid) / (max - mid))));
+  }
+
+  function evaluateAttributeConditions(props, conditions, joinOp = "AND") {
+    if (!Array.isArray(conditions) || !conditions.length) return true;
+    const evalOne = (c) => {
+      if (!c || !c.field) return true;
+      const raw = props?.[c.field];
+      const op = c.op || "=";
+      const val = String(c.val ?? "");
+      const caseSens = !!c.caseSensitive;
+      const sRaw = String(raw ?? "");
+      const cmpRaw = caseSens ? sRaw : sRaw.toLowerCase();
+      const cmpVal = caseSens ? val : val.toLowerCase();
+      if (op === "contains") return cmpRaw.includes(cmpVal);
+      if (op === "starts") return cmpRaw.startsWith(cmpVal);
+      const numVal = Number(val);
+      const rNum = Number(raw);
+      const bothNum = val.trim() !== "" && !Number.isNaN(numVal) && raw !== "" && raw !== null && raw !== undefined && !Number.isNaN(rNum);
+      if (op === "=") return bothNum ? rNum === numVal : cmpRaw === cmpVal;
+      if (op === "!=") return bothNum ? rNum !== numVal : cmpRaw !== cmpVal;
+      if (op === ">") return bothNum && rNum > numVal;
+      if (op === ">=") return bothNum && rNum >= numVal;
+      if (op === "<") return bothNum && rNum < numVal;
+      if (op === "<=") return bothNum && rNum <= numVal;
+      return false;
+    };
+    if (String(joinOp).toUpperCase() === "OR") return conditions.some(evalOne);
+    return conditions.every(evalOne);
+  }
+
+  function matchesLayerFilter(feature, filter) {
+    if (!filter || !Array.isArray(filter.conditions) || !filter.conditions.length) return true;
+    return evaluateAttributeConditions(feature?.properties, filter.conditions, filter.joinOp || "AND");
   }
 
   function computeJenksBreaks(sorted, k) {
@@ -1424,21 +1606,151 @@
     return t;
   }
 
+  function inspectCustomBreaks(str, min, max) {
+    if (typeof str !== "string" || !str.trim()) {
+      return { valid: [], badTokens: [], outOfRange: [] };
+    }
+    const tokens = str.split(/[,\s;]+/).map((t) => t.trim()).filter(Boolean);
+    const badTokens = [];
+    const outOfRange = [];
+    const valid = [];
+    const hasBounds = Number.isFinite(min) && Number.isFinite(max);
+    for (const tok of tokens) {
+      const n = Number(tok);
+      if (!Number.isFinite(n)) {
+        badTokens.push(tok);
+      } else if (hasBounds && (n <= min || n >= max)) {
+        outOfRange.push(tok);
+      } else {
+        valid.push(n);
+      }
+    }
+    return {
+      valid: Array.from(new Set(valid)).sort((a, b) => a - b),
+      badTokens,
+      outOfRange
+    };
+  }
+
+  function parseCustomBreaks(str) {
+    return inspectCustomBreaks(str).valid;
+  }
+
+  function sampleRasterValuesForStats(raster, maxSamples = 4000) {
+    const vals = raster?.values || [];
+    const nodata = raster?.nodata;
+    const valid = [];
+    const step = Math.max(1, Math.floor(vals.length / maxSamples));
+    for (let i = 0; i < vals.length; i += step) {
+      const v = vals[i];
+      if (v !== undefined && Number.isFinite(v) && (nodata === null || nodata === undefined || v !== nodata)) {
+        valid.push(v);
+      }
+    }
+    return valid;
+  }
+
+  function computeRasterClassBreaks(raster, style) {
+    const nums = sampleRasterValuesForStats(raster, 4000);
+    const min = Number.isFinite(raster?.min) ? raster.min : (nums.length ? Math.min(...nums) : 0);
+    const max = Number.isFinite(raster?.max) ? raster.max : (nums.length ? Math.max(...nums) : min);
+    const custom = parseCustomBreaks(style?.customBreaks || "");
+    if (custom.length > 0) {
+      const inRange = custom.filter((b) => b > min && b < max);
+      return inRange;
+    }
+    const k = Math.max(2, Math.min(9, Number(style?.gradClasses ?? 5)));
+    const method = style?.gradMethod || "jenks";
+    if (!nums.length) return [];
+    const breaks = computeClassBreaks(nums, k, method);
+    if (breaks.length > 0) return breaks;
+    if (max <= min) return [];
+    const out = [];
+    for (let i = 1; i < k; i++) out.push(min + ((max - min) * i) / k);
+    return out;
+  }
+
+  function getRasterUniqueValuesInfo(raster, maxCount = 64) {
+    const vals = raster?.values || [];
+    const nodata = raster?.nodata;
+    const seen = new Set();
+    let extraCount = 0;
+    const extraSeen = new Set();
+    for (let i = 0; i < vals.length; i++) {
+      const v = vals[i];
+      if (v === undefined || !Number.isFinite(v) || (nodata !== null && nodata !== undefined && v === nodata)) continue;
+      const rounded = Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : Number(v.toFixed(4));
+      if (seen.has(rounded)) continue;
+      if (seen.size < maxCount) {
+        seen.add(rounded);
+      } else if (!extraSeen.has(rounded)) {
+        extraSeen.add(rounded);
+        extraCount++;
+      }
+    }
+    return { values: Array.from(seen).sort((a, b) => a - b), extraCount };
+  }
+
+  function getRasterUniqueValues(raster, maxCount = 64) {
+    return getRasterUniqueValuesInfo(raster, maxCount).values;
+  }
+
   function computePaint(layer) {
     const s = layer.style;
     if (layer.geometryType === "raster" && layer.raster) {
       const r = layer.raster;
+      if (r.rgb && r.rgb.r && r.rgb.g && r.rgb.b) {
+        return {
+          colorExpr: s.fill,
+          strokeExpr: s.stroke,
+          radiusExpr: 7,
+          legendItems: [
+            { key: "R", label: `Red: ${r.rgb.rName || "Red"}`, color: "#dc2626" },
+            { key: "G", label: `Green: ${r.rgb.gName || "Green"}`, color: "#16a34a" },
+            { key: "B", label: `Blue: ${r.rgb.bName || "Blue"}`, color: "#2563eb" }
+          ],
+          continuousMeta: null
+        };
+      }
       const ramp = COLOR_RAMPS[s.ramp] || COLOR_RAMPS.viridis;
       const legendItems = [];
       let continuousMeta = null;
-      if ((s.gradMode || "classes") === "continuous") {
-        continuousMeta = { min: r.min, max: r.max, ramp, curve: "linear" };
+      const mode = s.gradMode || "classes";
+      if (mode === "continuous") {
+        const isAspect = s.ramp === "aspect" || r.terrainType === "aspect";
+        const hasCustomMid = !isAspect && s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
+        continuousMeta = isAspect
+          ? { min: 0, max: 360, ramp, curve: "linear", midpoint: null }
+          : { min: r.min, max: r.max, ramp, curve: "linear", midpoint: hasCustomMid ? Number(s.midpoint) : null };
+      } else if (mode === "unique") {
+        if (!s.uniqueColors || typeof s.uniqueColors !== "object") s.uniqueColors = {};
+        if (!s.uniqueLabels || typeof s.uniqueLabels !== "object") s.uniqueLabels = {};
+        const uvals = getRasterUniqueValues(r, 64);
+        uvals.forEach((v, i) => {
+          const key = String(v);
+          if (!s.uniqueColors[key]) s.uniqueColors[key] = CATEGORY_PALETTE[i % CATEGORY_PALETTE.length];
+          const label = s.uniqueLabels[key] !== undefined && s.uniqueLabels[key] !== ""
+            ? s.uniqueLabels[key]
+            : key;
+          legendItems.push({ key, label, color: s.uniqueColors[key] });
+        });
       } else {
-        const k = Math.max(2, Math.min(9, Number(s.gradClasses ?? 5)));
-        const colors = sampleRampColors(ramp, k);
-        const step = (r.max - r.min) / k;
-        for (let i = 0; i < k; i++) {
-          legendItems.push({ label: `${(r.min + step * i).toFixed(1)} – ${(r.min + step * (i + 1)).toFixed(1)}`, color: colors[i] });
+        const breaks = computeRasterClassBreaks(r, s);
+        const classCount = breaks.length + 1;
+        const min = Number.isFinite(r.min) ? r.min : 0;
+        const max = Number.isFinite(r.max) ? r.max : min;
+        const hasCustomMid = s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
+        const colors = hasCustomMid
+          ? Array.from({ length: classCount }, (_, i) => {
+              const lo = i === 0 ? min : breaks[i - 1];
+              const hi = i === classCount - 1 ? max : breaks[i];
+              return sampleRampColor(ramp, mapValueWithMidpoint((lo + hi) / 2, min, max, s.midpoint));
+            })
+          : sampleRampColors(ramp, classCount);
+        for (let i = 0; i < classCount; i++) {
+          const lo = i === 0 ? min : breaks[i - 1];
+          const hi = i === classCount - 1 ? max : breaks[i];
+          legendItems.push({ label: `${lo.toFixed(1)} – ${hi.toFixed(1)}`, color: colors[i] });
         }
       }
       return { colorExpr: s.fill, strokeExpr: s.stroke, radiusExpr: 7, legendItems, continuousMeta };
@@ -1449,6 +1761,7 @@
     let radiusExpr = Math.max(4.5, s.size);
     const legendItems = [];
     let continuousMeta = null;
+    let vectorPaintMeta = null;
 
     if (s.mode === "category" && s.field) {
       if (!s.categoryColors || typeof s.categoryColors !== "object") s.categoryColors = {};
@@ -1484,31 +1797,60 @@
         const max = Math.max(...nums);
         const ramp = COLOR_RAMPS[s.ramp] || COLOR_RAMPS.blues;
         if (max > min) {
+          const hasCustomMid = s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
           if (s.gradMode === "continuous") {
             const curve = s.gradCurve || "linear";
-            const stops = 6;
             const expr = ["interpolate", ["linear"], ["to-number", ["get", s.field], min]];
-            for (let i = 0; i <= stops; i++) {
-              const t = i / stops;
-              const val = min + (max - min) * applyCurve(t, curve);
-              const col = sampleRampColor(ramp, t);
-              if (i === 0 || val > expr[expr.length - 2] + 1e-9) {
-                expr.push(val, col);
+            if (hasCustomMid) {
+              const mid = Math.max(min + 1e-9, Math.min(max - 1e-9, Number(s.midpoint)));
+              const pts = [
+                [min, sampleRampColor(ramp, 0)],
+                [(min + mid) / 2, sampleRampColor(ramp, 0.25)],
+                [mid, sampleRampColor(ramp, 0.5)],
+                [(mid + max) / 2, sampleRampColor(ramp, 0.75)],
+                [max, sampleRampColor(ramp, 1)]
+              ];
+              pts.forEach(([val, col], i) => {
+                if (i === 0 || val > expr[expr.length - 2] + 1e-9) expr.push(val, col);
+              });
+            } else {
+              const stops = 6;
+              for (let i = 0; i <= stops; i++) {
+                const t = i / stops;
+                const val = min + (max - min) * applyCurve(t, curve);
+                const col = sampleRampColor(ramp, t);
+                if (i === 0 || val > expr[expr.length - 2] + 1e-9) {
+                  expr.push(val, col);
+                }
               }
             }
             colorExpr = expr;
-            continuousMeta = { min, max, ramp, curve };
+            continuousMeta = { min, max, ramp, curve, midpoint: hasCustomMid ? Number(s.midpoint) : null };
+            vectorPaintMeta = { mode: "graduated", gradMode: "continuous", field: s.field, min, max, ramp, curve, midpoint: hasCustomMid ? Number(s.midpoint) : null, stops: expr.slice(3) };
           } else {
-            const k = Math.max(2, Math.min(9, Number(s.gradClasses ?? 5)));
-            const method = s.gradMethod || "jenks";
-            const breaks = computeClassBreaks(nums, k, method);
-            const colors = sampleRampColors(ramp, breaks.length + 1);
-            const expr = ["step", ["to-number", ["get", s.field], min], colors[0]];
-            for (let i = 0; i < breaks.length; i++) {
-              expr.push(breaks[i], colors[i + 1]);
+            const custom = parseCustomBreaks(s.customBreaks || "");
+            let breaks;
+            if (custom.length > 0) {
+              breaks = custom.filter((b) => b > min && b < max);
+            } else {
+              const k = Math.max(2, Math.min(9, Number(s.gradClasses ?? 5)));
+              const method = s.gradMethod || "jenks";
+              breaks = computeClassBreaks(nums, k, method);
             }
-            colorExpr = expr;
             const bounds = [min, ...breaks, max];
+            const colors = hasCustomMid
+              ? Array.from({ length: breaks.length + 1 }, (_, i) => sampleRampColor(ramp, mapValueWithMidpoint((bounds[i] + bounds[i + 1]) / 2, min, max, s.midpoint)))
+              : sampleRampColors(ramp, breaks.length + 1);
+            if (breaks.length > 0) {
+              const expr = ["step", ["to-number", ["get", s.field], min], colors[0]];
+              for (let i = 0; i < breaks.length; i++) {
+                expr.push(breaks[i], colors[i + 1]);
+              }
+              colorExpr = expr;
+            } else {
+              colorExpr = colors[0];
+            }
+            vectorPaintMeta = { mode: "graduated", gradMode: "classes", field: s.field, min, max, breaks, colors, ramp, midpoint: hasCustomMid ? Number(s.midpoint) : null };
             for (let i = 0; i < colors.length; i++) {
               legendItems.push({ label: `${bounds[i].toFixed(1)} – ${bounds[i + 1].toFixed(1)}`, color: colors[i] });
             }
@@ -1522,14 +1864,17 @@
         const max = Math.max(...nums);
         if (max > min) {
           radiusExpr = ["interpolate", ["linear"], ["to-number", ["get", s.field], min], min, 4, max, 20];
+          vectorPaintMeta = { mode: "proportional", field: s.field, min, max };
           legendItems.push({ label: `Min (${min}) → 4px`, color: s.fill });
           legendItems.push({ label: `Max (${max}) → 20px`, color: s.fill });
         }
       }
     }
 
-    return { colorExpr, strokeExpr, radiusExpr, legendItems, continuousMeta };
+    return { colorExpr, strokeExpr, radiusExpr, legendItems, continuousMeta, vectorPaintMeta };
   }
+
+  const _renderedRasterSources = new Map();
 
   function syncMapLayers() {
     if (!map || !map.getStyle()) return;
@@ -1549,6 +1894,7 @@
     Object.keys(styleObj.sources || {}).forEach((srcId) => {
       if (srcId.startsWith("src_") && !keepSources.has(srcId)) {
         if (map.getSource(srcId)) map.removeSource(srcId);
+        _renderedRasterSources.delete(srcId);
       }
     });
 
@@ -1565,10 +1911,14 @@
         if (typeof unlockedHooks.renderRasterToDataUrl === "function") {
           const rendered = unlockedHooks.renderRasterToDataUrl(l.raster, l.style);
           const rastId = `lyr_${l.id}_rast`;
+          const coordKey = rendered.coordinates ? JSON.stringify(rendered.coordinates) : "";
+          const prev = _renderedRasterSources.get(srcId);
           if (!map.getSource(srcId)) {
             map.addSource(srcId, { type: "image", url: rendered.url, coordinates: rendered.coordinates });
-          } else {
+            _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
+          } else if (!prev || prev.url !== rendered.url || prev.coordKey !== coordKey) {
             map.getSource(srcId).updateImage({ url: rendered.url, coordinates: rendered.coordinates });
+            _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
           }
           if (!map.getLayer(rastId)) {
             map.addLayer({ id: rastId, type: "raster", source: srcId, paint: { "raster-resampling": "nearest" } });
@@ -1582,10 +1932,13 @@
 
       const { colorExpr, strokeExpr, radiusExpr } = computePaint(l);
 
+      const filteredData = isLayerFiltered(l)
+        ? { type: "FeatureCollection", features: getVisibleFeatures(l) }
+        : l.geojson;
       if (!map.getSource(srcId)) {
-        map.addSource(srcId, { type: "geojson", data: l.geojson, tolerance: 0 });
+        map.addSource(srcId, { type: "geojson", data: filteredData, tolerance: 0 });
       } else {
-        map.getSource(srcId).setData(l.geojson);
+        map.getSource(srcId).setData(filteredData);
       }
       const showFill = l.style.showFill !== false;
       const showStroke = l.style.showStroke !== false;
@@ -1692,7 +2045,7 @@
         const lblPoints = { type: "FeatureCollection", features: [] };
         if (l.visible && l.style.labelField && typeof turf !== "undefined") {
           const pos = l.style.labelAnchor || "inside-center";
-          (l.geojson.features || []).forEach((f) => {
+          getVisibleFeatures(l).forEach((f) => {
             if (!f.geometry) return;
             try {
               const bb = turf.bbox(f);
@@ -1881,12 +2234,14 @@
       });
       if (!map) return;
       usingVectorStyle = true;
+      _renderedRasterSources.clear();
       // diff: false forces a full style load, so "style.load" fires and our layers are re-added.
       // A diffed setStyle drops the app's layers without firing it (seen when resuming a project).
       map.setStyle(styleUrl, { diff: false });
       map.once("style.load", () => {
         syncMapLayers();
         syncHighlightOverlay();
+        if (typeof window._starlightSyncLcpMarkers === "function") window._starlightSyncLcpMarkers();
       });
       return;
     }
@@ -1915,6 +2270,7 @@
     if (!map || !map.getStyle()) return;
     if (usingVectorStyle) {
       usingVectorStyle = false;
+      _renderedRasterSources.clear();
       const emptyStyle = { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [] };
       if (key !== "blank") {
         const sourceDef = { type: "raster", tiles, tileSize: 256, attribution: bm.attribution };
@@ -1926,6 +2282,7 @@
       map.once("style.load", () => {
         syncMapLayers();
         syncHighlightOverlay();
+        if (typeof window._starlightSyncLcpMarkers === "function") window._starlightSyncLcpMarkers();
       });
       return;
     }
@@ -1990,6 +2347,32 @@
     const variance = valid ? Math.max(0, sumSq / valid - mean * mean) : 0;
     const stdDev = Math.sqrt(variance);
     const [w, s, e, n] = r.bbox || [0, 0, 0, 0];
+    const midLatRad = ((s + n) / 2) * (Math.PI / 180);
+    const estCellXM = r.width ? Math.abs(e - w) * 111320 * Math.cos(midLatRad) / r.width : 0;
+    const estCellYM = r.height ? Math.abs(n - s) * 110540 / r.height : 0;
+    const cellSizeM = r.cellSizeM || { x: estCellXM, y: estCellYM };
+    const formatCell = (cs) => {
+      if (!cs) return "—";
+      const cx = Number(cs.x ?? cs[0] ?? 0);
+      const cy = Number(cs.y ?? cs[1] ?? cx);
+      if (!Number.isFinite(cx) || cx <= 0) return "—";
+      return `${cx.toFixed(1)} × ${cy.toFixed(1)} m`;
+    };
+    const origCellStr = r.origCellSize
+      ? (r.origCellSize.unit === "deg"
+        ? `${Number(r.origCellSize.x).toFixed(6)}° × ${Number(r.origCellSize.y).toFixed(6)}° (${formatCell(r.origCellSize.meters)})`
+        : r.origCellSize.unit && r.origCellSize.unit !== "m"
+          ? `${Number(r.origCellSize.x).toFixed(1)} × ${Number(r.origCellSize.y).toFixed(1)} ${escHtml(r.origCellSize.unit)}${r.origCellSize.meters ? ` (${formatCell(r.origCellSize.meters)})` : ""}`
+          : formatCell(r.origCellSize))
+      : formatCell(cellSizeM);
+    const resamplingLabel = r.resampling === "nearest"
+      ? "Nearest cell (Categories)"
+      : r.resampling === "bilinear"
+        ? "Bilinear (Measurements)"
+        : "—";
+    const bandLabel = r.bandCount && r.bandCount > 1
+      ? `Band ${(r.bandIndex ?? 0) + 1} of ${r.bandCount}`
+      : "1";
 
     const titleEl = document.getElementById("raster-info-title");
     const bodyEl = document.getElementById("raster-info-body");
@@ -1997,8 +2380,12 @@
     if (bodyEl) {
       bodyEl.innerHTML = `
         <table class="raster-stats-table">
-          <tr><th>Dimensions</th><td>${escHtml(r.width)} × ${escHtml(r.height)} px (${total.toLocaleString()} cells)</td></tr>
-          <tr><th>Bands / Channels</th><td>1</td></tr>
+          <tr><th>Dimensions</th><td>${escHtml(r.width)} × ${escHtml(r.height)} cells (${total.toLocaleString()} total)${r.downsampled ? ` <span style="color:#b45309;">(downsampled from ${escHtml(r.origWidth)} × ${escHtml(r.origHeight)})</span>` : ""}</td></tr>
+          <tr><th>Band</th><td>${escHtml(bandLabel)}</td></tr>
+          <tr><th>Cell Size (m)</th><td>${formatCell(cellSizeM)}</td></tr>
+          <tr><th>Original CRS</th><td>${escHtml(r.srcCrs || "EPSG:4326 (built-in / unspecified)")}</td></tr>
+          <tr><th>Original Cell Size</th><td>${origCellStr}</td></tr>
+          <tr><th>Resampling</th><td>${escHtml(resamplingLabel)}</td></tr>
           <tr><th>NoData Value</th><td>${r.nodata !== null && r.nodata !== undefined ? escHtml(r.nodata) : "None"}</td></tr>
           <tr><th>Valid Pixels</th><td>${valid.toLocaleString()} (${total ? ((valid / total) * 100).toFixed(1) : "0.0"}%)</td></tr>
           <tr><th>Extent (W, S, E, N)</th><td>${w.toFixed(4)}, ${s.toFixed(4)}, ${e.toFixed(4)}, ${n.toFixed(4)}</td></tr>
@@ -2021,18 +2408,18 @@
       const isCont = (s.gradMode || "classes") === "continuous";
       if (isCont) {
         const gid = `swg_${String(l.id).replace(/[^a-z0-9_-]/gi, "")}`;
-        const stops = ramp.map((col, idx) => `<stop offset="${Math.round((idx / Math.max(1, ramp.length - 1)) * 100)}%" stop-color="${col}"/>`).join("");
+        const stops = ramp.map((col, idx) => `<stop offset="${Math.round((idx / Math.max(1, ramp.length - 1)) * 100)}%" stop-color="${escHtml(col)}"/>`).join("");
         return `<span class="layer-swatch-svg" title="Graduated color ramp"><svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs><rect x="1" y="1" width="14" height="14" rx="3" fill="url(#${gid})" stroke="rgba(15,23,42,0.28)" stroke-width="1"/></svg></span>`;
       }
       const bands = sampleRampColors(ramp, 4);
-      return `<span class="layer-swatch-svg" title="Graduated classes"><svg width="16" height="16" viewBox="0 0 16 16"><clipPath id="swc_${String(l.id).replace(/[^a-z0-9_-]/gi, "")}"><rect x="1" y="1" width="14" height="14" rx="3"/></clipPath><g clip-path="url(#swc_${String(l.id).replace(/[^a-z0-9_-]/gi, "")})">${bands.map((c, i) => `<rect x="${1 + i * 3.5}" y="1" width="3.6" height="14" fill="${c}"/>`).join("")}</g><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="1"/></svg></span>`;
+      return `<span class="layer-swatch-svg" title="Graduated classes"><svg width="16" height="16" viewBox="0 0 16 16"><clipPath id="swc_${String(l.id).replace(/[^a-z0-9_-]/gi, "")}"><rect x="1" y="1" width="14" height="14" rx="3"/></clipPath><g clip-path="url(#swc_${String(l.id).replace(/[^a-z0-9_-]/gi, "")})">${bands.map((c, i) => `<rect x="${1 + i * 3.5}" y="1" width="3.6" height="14" fill="${escHtml(c)}"/>`).join("")}</g><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="1"/></svg></span>`;
     }
 
     if (mode === "category") {
       const entries = Object.values(s.categoryColors || {});
       const cols = [0, 1, 2, 3].map((i) => {
         const ent = entries[i];
-        if (ent) return (gtype === "line" ? ent.stroke : ent.fill) ? escHtml(gtype === "line" ? ent.stroke : ent.fill) : CATEGORY_PALETTE[i];
+        if (ent) { const c = gtype === "line" ? ent.stroke : ent.fill; return c ? escHtml(c) : CATEGORY_PALETTE[i]; }
         return CATEGORY_PALETTE[i];
       });
       return `<span class="layer-swatch-svg" title="Categorized symbology"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.2" y="1.2" width="6.1" height="6.1" rx="1.3" fill="${cols[0]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="8.7" y="1.2" width="6.1" height="6.1" rx="1.3" fill="${cols[1]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="1.2" y="8.7" width="6.1" height="6.1" rx="1.3" fill="${cols[2]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/><rect x="8.7" y="8.7" width="6.1" height="6.1" rx="1.3" fill="${cols[3]}" stroke="rgba(15,23,42,0.2)" stroke-width="0.7"/></svg></span>`;
@@ -2090,7 +2477,13 @@
           <span class="layer-type-badge" title="${badge.title}">${badge.svg}</span>
         </div>
         <div class="layer-meta">
-          <span>${isRaster && l.raster ? `${escHtml(l.raster.width)}×${escHtml(l.raster.height)} px` : `${l.geojson.features.length} feature${l.geojson.features.length === 1 ? "" : "s"}`}</span>
+          <span>${(() => {
+            if (isRaster && l.raster) return `${escHtml(l.raster.width)}×${escHtml(l.raster.height)} cells`;
+            const total = l.geojson.features.length;
+            if (!isLayerFiltered(l)) return `${total} feature${total === 1 ? "" : "s"}`;
+            const shown = getVisibleFeatures(l).length;
+            return `${shown}/${total} shown`;
+          })()}</span>
           <div class="layer-actions">
             <button class="icon-btn layer-lock-btn ${l.locked ? "is-locked" : ""}" data-act="lock" title="${l.locked ? "Unlock layer" : "Lock layer"}">${l.locked ? "🔒" : "🔓"}</button>
             <button class="icon-btn" data-act="zoom" title="Zoom to layer">🔍</button>
@@ -2102,6 +2495,7 @@
             <button class="icon-btn" data-act="del" title="Remove layer">🗑</button>
           </div>
         </div>
+        ${!isRaster && isLayerFiltered(l) ? `<div class="layer-filter-row"><span class="layer-filter-badge" title="Layer filter is active">Filtered</span><button type="button" class="icon-btn layer-clear-filter-btn" data-act="clear-filter" title="Clear filter">Clear filter</button></div>` : ""}
       `;
 
       const nameSpan = card.querySelector(".layer-name");
@@ -2151,6 +2545,12 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const act = btn.dataset.act;
+          if (act === "clear-filter") {
+            pushUndo();
+            l.filter = null;
+            refreshAll();
+            setStatus(`Cleared filter on "${l.name}"`);
+          }
           if (act === "lock") {
             l.locked = !l.locked;
             if (l.locked && state.activeLayerId === l.id) {
@@ -2268,7 +2668,7 @@
       rampMenu.innerHTML = Object.keys(COLOR_RAMPS)
         .map((rk) => {
           const grad = `linear-gradient(to right, ${COLOR_RAMPS[rk].join(", ")})`;
-          return `<button type="button" class="ramp-option${rk === activeRamp ? " active" : ""}" data-ramp="${rk}"><span>${RAMP_LABELS[rk] || rk}</span><span class="ramp-bar" style="background:${grad};"></span></button>`;
+          return `<button type="button" class="ramp-option${rk === activeRamp ? " active" : ""}" data-ramp="${escHtml(rk)}"><span>${escHtml(RAMP_LABELS[rk] || rk)}</span><span class="ramp-bar" style="background:${grad};"></span></button>`;
         })
         .join("");
       rampMenu.querySelectorAll(".ramp-option").forEach((opt) => {
@@ -2287,10 +2687,22 @@
     const gradClassesSel = document.getElementById("grad-classes");
     const gradMethodSel = document.getElementById("grad-method");
     const gradCurveSel = document.getElementById("grad-curve");
-    if (gradModeSel) gradModeSel.value = s.gradMode || "classes";
+    const customBreaksInp = document.getElementById("raster-custom-breaks");
+    if (gradModeSel) {
+      const uniqOpt = gradModeSel.querySelector('option[value="unique"]');
+      if (uniqOpt) {
+        uniqOpt.hidden = !isRaster;
+        uniqOpt.disabled = !isRaster;
+      }
+      if (!isRaster && s.gradMode === "unique") s.gradMode = "classes";
+      gradModeSel.value = s.gradMode || "classes";
+    }
     if (gradClassesSel) gradClassesSel.value = String(s.gradClasses ?? 5);
     if (gradMethodSel) gradMethodSel.value = s.gradMethod || "jenks";
     if (gradCurveSel) gradCurveSel.value = s.gradCurve || "linear";
+    if (customBreaksInp && document.activeElement !== customBreaksInp) {
+      customBreaksInp.value = s.customBreaks || "";
+    }
 
     document.getElementById("btn-no-fill").classList.toggle("active", s.showFill === false);
     document.getElementById("style-fill").classList.toggle("color-off", s.showFill === false);
@@ -2361,8 +2773,58 @@
     document.getElementById("style-field-opts").classList.toggle("hidden", !isRaster && s.mode === "single");
     document.getElementById("style-field").closest(".form-row").classList.toggle("hidden", isRaster);
     document.getElementById("style-grad-opts").classList.toggle("hidden", !isRaster && s.mode !== "graduated");
+    const isRgbRaster = isRaster && !!(l.raster && l.raster.rgb);
+    const gradModeRow = document.getElementById("grad-mode")?.closest(".form-row");
+    if (gradModeRow) gradModeRow.classList.toggle("hidden", isRgbRaster);
+    const rampPickerRow = document.getElementById("ramp-picker")?.closest(".form-row");
+    if (rampPickerRow) rampPickerRow.classList.toggle("hidden", isRgbRaster || (isRaster && (s.gradMode || "classes") === "unique"));
     document.getElementById("grad-curve").closest(".form-row").classList.toggle("hidden", isRaster);
-    document.getElementById("grad-classes-opts").classList.toggle("hidden", (s.gradMode || "classes") !== "classes");
+    document.getElementById("grad-classes-opts").classList.toggle("hidden", isRgbRaster || (s.gradMode || "classes") !== "classes");
+    const customBreaksRow = document.getElementById("raster-custom-breaks-row");
+    const isGradVector = !isRaster && s.mode === "graduated";
+    const showCustomBreaks = !isRgbRaster && (isRaster || isGradVector) && (s.gradMode || "classes") === "classes";
+    if (customBreaksRow) customBreaksRow.classList.toggle("hidden", !showCustomBreaks);
+    const customBreaksEl = document.getElementById("raster-custom-breaks");
+    if (customBreaksEl && customBreaksEl !== document.activeElement) customBreaksEl.value = s.customBreaks || "";
+    const midpointRow = document.getElementById("grad-midpoint-row");
+    const showMidpoint = !isRgbRaster && (isRaster || isGradVector) && s.ramp === "rdylbu" && (s.gradMode || "classes") !== "unique";
+    if (midpointRow) midpointRow.classList.toggle("hidden", !showMidpoint);
+    const midpointEl = document.getElementById("grad-midpoint");
+    if (midpointEl && midpointEl !== document.activeElement) midpointEl.value = s.midpoint !== undefined && s.midpoint !== null ? s.midpoint : "";
+    const customBreaksNote = document.getElementById("raster-custom-breaks-note");
+    if (customBreaksNote) {
+      if (showCustomBreaks && typeof s.customBreaks === "string" && s.customBreaks.trim()) {
+        let min = 0, max = 0, hasData = false;
+        if (isRaster && l.raster) {
+          const nums = sampleRasterValuesForStats(l.raster, 4000);
+          min = Number.isFinite(l.raster.min) ? l.raster.min : (nums.length ? Math.min(...nums) : 0);
+          max = Number.isFinite(l.raster.max) ? l.raster.max : (nums.length ? Math.max(...nums) : min);
+          hasData = true;
+        } else if (isGradVector && s.field) {
+          const nums = (l.geojson.features || []).map((f) => Number(f.properties?.[s.field])).filter((n) => !Number.isNaN(n));
+          if (nums.length) { min = Math.min(...nums); max = Math.max(...nums); hasData = true; }
+        }
+        const info = hasData ? inspectCustomBreaks(s.customBreaks, min, max) : { badTokens: [], outOfRange: [] };
+        const parts = [];
+        if (info.badTokens.length) parts.push(`${info.badTokens.join(", ")} (not a number)`);
+        if (info.outOfRange.length) {
+          const minLbl = Number.isInteger(min) ? min : Number(min.toFixed(1));
+          const maxLbl = Number.isInteger(max) ? max : Number(max.toFixed(1));
+          const oorLbl = info.outOfRange.length === 2 ? `${info.outOfRange[0]} and ${info.outOfRange[1]}` : info.outOfRange.join(", ");
+          parts.push(`${oorLbl} (not between ${minLbl} and ${maxLbl})`);
+        }
+        if (parts.length) {
+          customBreaksNote.textContent = `Not used: ${parts.join(", ")}.`;
+          customBreaksNote.classList.remove("hidden");
+        } else {
+          customBreaksNote.textContent = "";
+          customBreaksNote.classList.add("hidden");
+        }
+      } else {
+        customBreaksNote.textContent = "";
+        customBreaksNote.classList.add("hidden");
+      }
+    }
     document.getElementById("grad-continuous-opts").classList.toggle("hidden", isRaster || (s.gradMode || "classes") !== "continuous");
     document.getElementById("label-field").closest(".form-row").classList.toggle("hidden", isRaster);
     if (isRaster) document.getElementById("label-style-opts").classList.add("hidden");
@@ -2381,7 +2843,9 @@
     if (continuousMeta) {
       legEl.classList.remove("hidden");
       const gradCss = `linear-gradient(to right, ${continuousMeta.ramp.join(", ")})`;
-      const midVal = continuousMeta.min + (continuousMeta.max - continuousMeta.min) * applyCurve(0.5, continuousMeta.curve);
+      const midVal = (continuousMeta.midpoint !== null && continuousMeta.midpoint !== undefined && Number.isFinite(continuousMeta.midpoint))
+        ? continuousMeta.midpoint
+        : continuousMeta.min + (continuousMeta.max - continuousMeta.min) * applyCurve(0.5, continuousMeta.curve);
       legEl.innerHTML = `
         <div class="grad-legend-bar" style="background:${gradCss};"></div>
         <div class="grad-legend-labels">
@@ -2391,7 +2855,41 @@
         </div>`;
     } else if (legendItems.length) {
       legEl.classList.remove("hidden");
-      if (s.mode === "category") {
+      if (isRaster && (s.gradMode || "classes") === "unique") {
+        const uInfo = getRasterUniqueValuesInfo(l.raster, 64);
+        const extraNote = uInfo.extraCount > 0
+          ? `<div class="raster-uval-extra-note" style="font-size:11px;color:#b45309;margin-top:6px;line-height:1.35;">Showing 64 of ${64 + uInfo.extraCount} categories (${uInfo.extraCount} left out and shown in gray). Consider switching to Continuous (Smooth).</div>`
+          : "";
+        legEl.innerHTML = legendItems
+          .map((item) => `
+            <div class="legend-item" data-uval="${escHtml(item.key)}" style="gap:6px;">
+              <input type="color" class="raster-uval-color" value="${escHtml(item.color)}" style="width:22px;height:22px;padding:0;border:none;background:none;cursor:pointer;" title="Color for ${escHtml(item.key)}" />
+              <span style="font-size:11px;color:#475569;min-width:26px;">${escHtml(item.key)}</span>
+              <input type="text" class="form-control raster-uval-label" value="${escHtml(s.uniqueLabels?.[item.key] ?? "")}" placeholder="Label" style="flex:1;padding:2px 6px;font-size:11px;height:22px;" />
+            </div>`)
+          .join("") + extraNote;
+        legEl.querySelectorAll(".legend-item[data-uval]").forEach((row) => {
+          const key = row.dataset.uval;
+          const cInp = row.querySelector(".raster-uval-color");
+          const lInp = row.querySelector(".raster-uval-label");
+          if (cInp) {
+            cInp.addEventListener("input", () => {
+              l.style.uniqueColors = l.style.uniqueColors || {};
+              l.style.uniqueColors[key] = cInp.value;
+              syncMapLayers();
+              renderLayerList();
+              scheduleAutosave(true);
+            });
+          }
+          if (lInp) {
+            lInp.addEventListener("input", () => {
+              l.style.uniqueLabels = l.style.uniqueLabels || {};
+              l.style.uniqueLabels[key] = lInp.value;
+              scheduleAutosave(true);
+            });
+          }
+        });
+      } else if (s.mode === "category") {
         const openKey = legEl.dataset.openKey || "";
         legEl.innerHTML = legendItems
           .map((item) => {
@@ -2495,7 +2993,7 @@
       const fid = feat.properties._id;
       const sel = (fid === state.selectedFeatureId || (state.selectedFeatureIds || []).includes(fid)) ? ' class="selected-row"' : "";
       const measure = formatGeodesicMeasure(feat);
-      html += `<tr data-fid="${escHtml(fid)}"${sel}><td>${i + 1}</td><td>${escHtml(feat.geometry?.type)}</td><td>${escHtml(measure)}</td>`;
+      html += `<tr data-fid="${escHtml(fid)}"${sel}><td>${i + 1}</td><td>${escHtml(feat.geometry?.type || "")}</td><td>${escHtml(measure)}</td>`;
       fields.forEach((f) => {
         const val = feat.properties[f] ?? "";
         html += `<td><input class="cell-input" data-fid="${escHtml(fid)}" data-field="${escHtml(f)}" value="${escHtml(val)}" /></td>`;
@@ -2565,6 +3063,135 @@
     return "--";
   }
 
+  function computeAzimuthDeg(p1, p2) {
+    if (typeof turf !== "undefined" && typeof turf.bearing === "function") {
+      const b = turf.bearing(turf.point(p1), turf.point(p2));
+      return ((b % 360) + 360) % 360;
+    }
+    const rad = Math.PI / 180;
+    const lat1 = p1[1] * rad, lat2 = p2[1] * rad;
+    const dLon = (p2[0] - p1[0]) * rad;
+    const y = Math.sin(dLon) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+    return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+  }
+
+  function formatQuadrantBearing(az) {
+    const a = ((Number(az) % 360) + 360) % 360;
+    if (a === 0 || a === 360) return "N 0.0° E";
+    if (a === 90) return "N 90.0° E";
+    if (a === 180) return "S 0.0° E";
+    if (a === 270) return "S 90.0° W";
+    if (a < 90) return `N ${a.toFixed(1)}° E`;
+    if (a < 180) return `S ${(180 - a).toFixed(1)}° E`;
+    if (a < 270) return `S ${(a - 180).toFixed(1)}° W`;
+    return `N ${(360 - a).toFixed(1)}° W`;
+  }
+
+  function formatDMS(deg, isLat) {
+    const num = Number(deg);
+    if (!Number.isFinite(num)) return "--";
+    const hemi = isLat ? (num >= 0 ? "N" : "S") : (num >= 0 ? "E" : "W");
+    const abs = Math.abs(num);
+    let d = Math.floor(abs);
+    const mFloat = (abs - d) * 60;
+    let m = Math.floor(mFloat);
+    let s = (mFloat - m) * 60;
+    if (s >= 59.95) { s = 0; m += 1; }
+    if (m >= 60) { m = 0; d += 1; }
+    return `${d}° ${String(m).padStart(2, "0")}' ${s.toFixed(1).padStart(4, "0")}" ${hemi}`;
+  }
+
+  function parseSingleDms(str, defaultPos = true) {
+    const s = String(str || "").trim().toUpperCase();
+    if (!s) return NaN;
+    const hemiMatch = s.match(/[NSEW]/);
+    const hemi = hemiMatch ? hemiMatch[0] : null;
+    const nums = s.replace(/[NSEW]/g, " ").match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || !nums.length) return NaN;
+    const d = Math.abs(Number(nums[0]));
+    const m = nums.length >= 2 ? Number(nums[1]) : 0;
+    const sec = nums.length >= 3 ? Number(nums[2]) : 0;
+    if (!Number.isFinite(d) || !Number.isFinite(m) || !Number.isFinite(sec)) return NaN;
+    if (m < 0 || m >= 60 || sec < 0 || sec >= 60) return NaN;
+    let val = d + m / 60 + sec / 3600;
+    if (hemi === "S" || hemi === "W") val = -val;
+    else if (!hemi && (String(nums[0]).startsWith("-") || !defaultPos)) val = -val;
+    return val;
+  }
+
+  function parseTypedCoords(text, fmt) {
+    const raw = String(text || "").trim();
+    if (!raw) throw new Error("Enter coordinates first.");
+    if (fmt === "dms") {
+      let parts = raw.split(",").map((x) => x.trim()).filter(Boolean);
+      if (parts.length !== 2) {
+        const m1 = raw.match(/^(.*?[NSns])\s+([\d°'"″′\.\s\-+]+[EWew])$/);
+        const m2 = raw.match(/^(.*?[EWew])\s+([\d°'"″′\.\s\-+]+[NSns])$/);
+        const m3 = raw.match(/^([NSns]\s*[\d°'"″′\.\s\-+]+)\s+([EWew]\s*[\d°'"″′\.\s\-+]+)$/);
+        const m4 = raw.match(/^([EWew]\s*[\d°'"″′\.\s\-+]+)\s+([NSns]\s*[\d°'"″′\.\s\-+]+)$/);
+        const m = m1 || m2 || m3 || m4;
+        if (m) parts = [m[1].trim(), m[2].trim()];
+      }
+      if (parts.length !== 2) throw new Error("Enter latitude and longitude separated by a comma (e.g. 44° 27' 37.8″ N, 110° 49' 41.2″ W).");
+      const k0 = /[NSns]/.test(parts[0]) ? "lat" : (/[EWew]/.test(parts[0]) ? "lon" : "");
+      const k1 = /[NSns]/.test(parts[1]) ? "lat" : (/[EWew]/.test(parts[1]) ? "lon" : "");
+      if (k0 && k1 && k0 === k1) {
+        throw new Error(k0 === "lat"
+          ? "Both values are labeled N/S (latitude). Provide one latitude (N/S) and one longitude (E/W)."
+          : "Both values are labeled E/W (longitude). Provide one latitude (N/S) and one longitude (E/W).");
+      }
+      let latStr = parts[0], lonStr = parts[1];
+      if ((k0 === "lon" && (!k1 || k1 === "lat")) || (k1 === "lat" && !k0)) {
+        latStr = parts[1];
+        lonStr = parts[0];
+      }
+      const lat = parseSingleDms(latStr, true);
+      const lon = parseSingleDms(lonStr, true);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        throw new Error("Could not read valid DMS latitude (−90 to 90) and longitude (−180 to 180).");
+      }
+      return [lon, lat];
+    }
+    const nums = raw.split(/[,\s]+/).filter(Boolean).map(Number);
+    if (nums.length !== 2 || !Number.isFinite(nums[0]) || !Number.isFinite(nums[1])) {
+      throw new Error("Enter two numbers separated by a comma.");
+    }
+    if (fmt === "dd-latlon") {
+      const [lat, lon] = nums;
+      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error("Latitude must be between −90 and 90, and longitude between −180 and 180.");
+      return [lon, lat];
+    }
+    if (fmt === "dd-lonlat") {
+      const [lon, lat] = nums;
+      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error("Longitude must be between −180 and 180, and latitude between −90 and 90.");
+      return [lon, lat];
+    }
+    if (fmt === "crs") {
+      const out = reprojectCoord([nums[0], nums[1]], state.displayCrs, "EPSG:4326");
+      if (!out || !Number.isFinite(out[0]) || !Number.isFinite(out[1]) || Math.abs(out[1]) > 90 || Math.abs(out[0]) > 180) {
+        throw new Error("Those coordinates could not be converted to valid latitude and longitude.");
+      }
+      return [out[0], out[1]];
+    }
+    throw new Error("Choose a coordinate format.");
+  }
+
+  function updateStatusScale() {
+    const el = document.getElementById("status-scale");
+    if (!el || !map) return;
+    const lat = map.getCenter().lat;
+    const z = map.getZoom();
+    const mPerPx = (78271.51696 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, z);
+    const ratio = mPerPx / 0.0002645833;
+    if (!Number.isFinite(ratio) || ratio <= 0) { el.textContent = "1:--"; return; }
+    const rounded = ratio >= 100000 ? Math.round(ratio / 1000) * 1000
+      : ratio >= 10000 ? Math.round(ratio / 100) * 100
+      : ratio >= 1000 ? Math.round(ratio / 10) * 10
+      : Math.max(1, Math.round(ratio));
+    el.textContent = `1:${rounded.toLocaleString()}`;
+  }
+
   function showInspector(feat) {
     const card = document.getElementById("inspector-card");
     const body = document.getElementById("inspector-body");
@@ -2584,7 +3211,103 @@
       });
       html += "</table>";
     }
+    const gType = feat.geometry?.type;
+    const decl = Number.isFinite(Number(state.declination)) ? Number(state.declination) : 0;
+    if (gType === "LineString" || gType === "MultiLineString") {
+      const lines = gType === "LineString" ? [feat.geometry.coordinates || []] : (feat.geometry.coordinates || []);
+      const segs = [];
+      lines.forEach((coords, pIdx) => {
+        for (let i = 0; i + 1 < coords.length; i++) {
+          const p1 = coords[i], p2 = coords[i + 1];
+          if (!p1 || !p2) continue;
+          const az = computeAzimuthDeg(p1, p2);
+          const back = (az + 180) % 360;
+          const mag = ((az - decl) % 360 + 360) % 360;
+          const distKm = (typeof turf !== "undefined") ? turf.distance(turf.point(p1), turf.point(p2), { units: "kilometers" }) : null;
+          segs.push({ pIdx: pIdx + 1, sIdx: i + 1, az, back, mag, distKm });
+        }
+      });
+      if (segs.length) {
+        const shown = segs.slice(0, 50);
+        html += `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">`;
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">`;
+        html += `<strong style="font-size:11.5px;">Bearings</strong>`;
+        html += `<label style="font-size:10.5px;color:#475569;display:flex;align-items:center;gap:3px;">Declination (east is +) <input type="number" id="inspector-declination" step="0.1" value="${escHtml(decl)}" style="width:58px;padding:1px 4px;font-size:11px;border:1px solid #cbd5e1;border-radius:4px;" /></label>`;
+        html += `</div>`;
+        if (segs.length === 1) {
+          const s = segs[0];
+          html += `<table style="width:100%;border-collapse:collapse;font-size:11.5px;">`;
+          html += `<tr><td style="padding:2px 4px;color:var(--text-muted);">Azimuth (True)</td><td style="padding:2px 4px;font-weight:600;">${s.az.toFixed(1)}°</td></tr>`;
+          html += `<tr><td style="padding:2px 4px;color:var(--text-muted);">Quadrant</td><td style="padding:2px 4px;font-weight:600;">${escHtml(formatQuadrantBearing(s.az))}</td></tr>`;
+          html += `<tr><td style="padding:2px 4px;color:var(--text-muted);">Back Bearing</td><td style="padding:2px 4px;font-weight:600;">${s.back.toFixed(1)}° (${escHtml(formatQuadrantBearing(s.back))})</td></tr>`;
+          if (decl !== 0) {
+            html += `<tr><td style="padding:2px 4px;color:var(--text-muted);">Magnetic (${decl >= 0 ? "+" : ""}${decl.toFixed(1)}°)</td><td style="padding:2px 4px;font-weight:600;">${s.mag.toFixed(1)}° (${escHtml(formatQuadrantBearing(s.mag))})</td></tr>`;
+          }
+          html += `</table>`;
+        } else {
+          html += `<div style="max-height:140px;overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:10.5px;">`;
+          html += `<tr><th style="text-align:left;padding:2px;">#</th><th style="text-align:left;padding:2px;">Az.</th><th style="text-align:left;padding:2px;">Quad.</th><th style="text-align:left;padding:2px;">Back</th>${decl !== 0 ? '<th style="text-align:left;padding:2px;">Mag.</th>' : ""}</tr>`;
+          shown.forEach((s, idx) => {
+            html += `<tr><td style="padding:2px;color:#64748b;">${idx + 1}</td><td style="padding:2px;font-weight:600;">${s.az.toFixed(1)}°</td><td style="padding:2px;">${escHtml(formatQuadrantBearing(s.az))}</td><td style="padding:2px;">${s.back.toFixed(1)}°</td>${decl !== 0 ? `<td style="padding:2px;">${s.mag.toFixed(1)}°</td>` : ""}</tr>`;
+          });
+          html += `</table></div>`;
+          if (segs.length > 50) html += `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">Showing first 50 of ${segs.length} segments.</div>`;
+        }
+        html += `</div>`;
+      }
+    } else if (gType === "Point") {
+      html += `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">`;
+      html += `<strong style="font-size:11.5px;display:block;margin-bottom:4px;">Point by Bearing &amp; Distance</strong>`;
+      html += `<div style="display:grid;grid-template-columns:1fr 1fr 62px;gap:4px;margin-bottom:4px;">`;
+      html += `<input type="number" id="inp-bd-az" step="0.1" value="45" placeholder="Az (°)" class="form-control" style="font-size:11px;padding:2px 4px;" title="Azimuth (0–360° clockwise from north)" />`;
+      html += `<input type="number" id="inp-bd-dist" step="any" min="0" value="1" placeholder="Dist" class="form-control" style="font-size:11px;padding:2px 4px;" title="Distance" />`;
+      html += `<select id="inp-bd-units" class="form-control" style="font-size:11px;padding:2px;"><option value="km">km</option><option value="m">m</option><option value="mi">mi</option><option value="ft">ft</option></select>`;
+      html += `</div>`;
+      html += `<button type="button" id="btn-bd-add" class="btn-sm" style="width:100%;font-size:11px;">Add Point</button>`;
+      html += `</div>`;
+    }
     body.innerHTML = html;
+    const declInp = document.getElementById("inspector-declination");
+    if (declInp) {
+      declInp.addEventListener("change", () => {
+        const v = Number(declInp.value);
+        state.declination = Number.isFinite(v) ? v : 0;
+        showInspector(feat);
+      });
+    }
+    const bdBtn = document.getElementById("btn-bd-add");
+    if (bdBtn) {
+      bdBtn.addEventListener("click", () => {
+        const azRaw = String(document.getElementById("inp-bd-az")?.value ?? "").trim();
+        const distRaw = String(document.getElementById("inp-bd-dist")?.value ?? "").trim();
+        const u = document.getElementById("inp-bd-units")?.value || "km";
+        if (!azRaw || !distRaw) {
+          setStatus("Enter both an azimuth and a positive distance.");
+          return;
+        }
+        const az = Number(azRaw);
+        const distVal = Number(distRaw);
+        if (!Number.isFinite(az) || !Number.isFinite(distVal) || distVal <= 0) {
+          setStatus("Enter a valid azimuth and positive distance.");
+          return;
+        }
+        const factorKm = u === "m" ? 0.001 : u === "mi" ? 1.609344 : u === "ft" ? 0.0003048 : 1;
+        const dest = turf.destination(feat, distVal * factorKm, ((az % 360) + 360) % 360, { units: "kilometers" });
+        pushUndo();
+        let targetLyr = getActiveLayer();
+        if (!targetLyr || targetLyr.geometryType !== "point" || targetLyr.locked) {
+          targetLyr = createLayer("Bearing Points", "point", { type: "FeatureCollection", features: [] });
+        }
+        dest.properties = { _id: uid("feat"), name: `From ${feat.properties?.name || "Point"}`, azimuth: Number((((az % 360) + 360) % 360).toFixed(2)), distance: distVal, units: u };
+        targetLyr.geojson.features.push(dest);
+        if (!targetLyr.fields.includes("azimuth")) targetLyr.fields.push("azimuth");
+        if (!targetLyr.fields.includes("distance")) targetLyr.fields.push("distance");
+        if (!targetLyr.fields.includes("units")) targetLyr.fields.push("units");
+        selectFeature(dest.properties._id, true);
+        refreshAll();
+        setStatus(`Added point at ${(((az % 360) + 360) % 360).toFixed(1)}°, ${distVal} ${u}.`);
+      });
+    }
   }
 
   function selectFeature(fid, panTo = false) {
@@ -3282,7 +4005,7 @@
         if (def.requiresKey === "esri" && (!unlocked || !getEsriApiKey())) card.classList.add("hidden");
         if (def.requiresKey === "carto" && (!unlocked || !getCartoApiKey())) card.classList.add("hidden");
         card.dataset.basemap = bm.key;
-        card.innerHTML = `${thumbHtml}<div><div class="basemap-label">${bm.title} <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">${bm.sub}</div></div>`;
+        card.innerHTML = `${thumbHtml}<div><div class="basemap-label">${escHtml(bm.title)} <span class="unlocked-lock-badge">🔒</span></div><div class="basemap-sub">${escHtml(bm.sub)}</div></div>`;
         if (blankCard) basemapListEl.insertBefore(card, blankCard);
         else basemapListEl.appendChild(card);
       });
@@ -3397,16 +4120,34 @@
     syncEsriBasemapVisibility();
     setInterval(checkSaveReminder, 60000);
 
-    map.on("mousemove", (e) => {
-      const { lng, lat } = e.lngLat;
+    map.on("move", updateStatusScale);
+    map.on("zoom", updateStatusScale);
+    map.on("resize", updateStatusScale);
+    updateStatusScale();
+
+    let _lastMouseLngLat = null;
+    const renderStatusCoords = (lng, lat) => {
       const out = reprojectCoord([lng, lat], "EPSG:4326", state.displayCrs);
       const units = getCrsUnits(state.displayCrs);
       const isDeg = units === "deg";
       const fmt = (n) => (isDeg ? n.toFixed(5) : n.toFixed(2));
       const uLbl = formatUnitLabel(units);
-      document.getElementById("status-coords").textContent = isDeg
-        ? `Lon: ${fmt(out[0])}, Lat: ${fmt(out[1])}`
+      const scEl = document.getElementById("status-coords");
+      if (!scEl) return;
+      scEl.textContent = isDeg
+        ? (state.coordFormat === "dms"
+          ? `${formatDMS(out[1], true)}, ${formatDMS(out[0], false)}`
+          : `Lon: ${fmt(out[0])}, Lat: ${fmt(out[1])}`)
         : `X: ${fmt(out[0])} ${uLbl}, Y: ${fmt(out[1])} ${uLbl}`;
+    };
+    window.__renderLastStatusCoords = () => {
+      if (_lastMouseLngLat) renderStatusCoords(_lastMouseLngLat[0], _lastMouseLngLat[1]);
+    };
+
+    map.on("mousemove", (e) => {
+      const { lng, lat } = e.lngLat;
+      _lastMouseLngLat = [lng, lat];
+      renderStatusCoords(lng, lat);
       if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length) {
         updateDrawPreview([lng, lat]);
       }
@@ -3437,6 +4178,45 @@
       if (state.tool === "pan") return;
 
       const active = getActiveLayer();
+      if (active && active.visible && active.geometryType === "raster" && active.raster && state.tool === "select") {
+        const r = active.raster;
+        const [w, s, eMax, n] = r.bbox || [0, 0, 0, 0];
+        const lon = coord[0];
+        const lat = coord[1];
+        const card = document.getElementById("inspector-card");
+        const body = document.getElementById("inspector-body");
+        if (lon >= w && lon <= eMax && lat >= s && lat <= n && r.width > 0 && r.height > 0) {
+          const col = Math.min(r.width - 1, Math.max(0, Math.floor(((lon - w) / (eMax - w)) * r.width)));
+          const row = Math.min(r.height - 1, Math.max(0, Math.floor(((n - lat) / (n - s)) * r.height)));
+          const rawVal = r.values[row * r.width + col];
+          const isEmpty = rawVal === undefined || Number.isNaN(rawVal) || (r.nodata !== null && r.nodata !== undefined && rawVal === r.nodata);
+          const valText = isEmpty ? "NoData (empty)" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4));
+          const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
+          const customLbl = labelKey && active.style?.uniqueLabels?.[labelKey] ? ` (${active.style.uniqueLabels[labelKey]})` : "";
+          let crsCoordRow = "";
+          if (state.displayCrs && state.displayCrs !== "EPSG:4326" && typeof proj4 !== "undefined") {
+            try {
+              const entry = findCrsEntry(state.displayCrs);
+              const pt = proj4("EPSG:4326", entry?.proj4 || state.displayCrs, [lon, lat]);
+              crsCoordRow = `<tr><th>${escHtml(state.displayCrs)}</th><td>${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}</td></tr>`;
+            } catch (_) {}
+          }
+          if (card && body) {
+            card.classList.remove("hidden");
+            body.innerHTML = `
+              <div style="font-weight:600;margin-bottom:6px;">${escHtml(active.name)} <span style="opacity:0.65;font-weight:400;">(Raster cell)</span></div>
+              <table class="raster-stats-table" style="width:100%;font-size:12px;">
+                <tr><th>Value</th><td><strong>${escHtml(valText)}</strong>${escHtml(customLbl)}</td></tr>
+                <tr><th>Row, Col</th><td>${row}, ${col}</td></tr>
+                <tr><th>Lon, Lat</th><td>${lon.toFixed(6)}, ${lat.toFixed(6)}</td></tr>
+                ${crsCoordRow}
+              </table>`;
+          }
+        } else if (card) {
+          card.classList.add("hidden");
+        }
+        return;
+      }
       const layerIds = (active && active.visible && active.geometryType !== "raster")
         ? [`lyr_${active.id}_pt`, `lyr_${active.id}_sym`, `lyr_${active.id}_line`, `lyr_${active.id}_fill`].filter((id) => map.getLayer(id))
         : [];
@@ -3665,6 +4445,60 @@
     document.getElementById("btn-undo").addEventListener("click", undo);
     document.getElementById("btn-redo").addEventListener("click", redo);
     document.getElementById("btn-close-inspector").addEventListener("click", () => showInspector(null));
+    const btnCoordFmt = document.getElementById("btn-coord-format");
+    if (btnCoordFmt) {
+      btnCoordFmt.addEventListener("click", () => {
+        state.coordFormat = state.coordFormat === "dms" ? "dd" : "dms";
+        btnCoordFmt.textContent = state.coordFormat === "dms" ? "DMS" : "DD";
+        if (typeof window.__renderLastStatusCoords === "function") window.__renderLastStatusCoords();
+      });
+    }
+    const tcModal = document.getElementById("typed-coords-modal");
+    const closeTc = () => tcModal?.classList.remove("open");
+    document.getElementById("btn-typed-coords")?.addEventListener("click", () => {
+      const errEl = document.getElementById("tc-error");
+      if (errEl) errEl.textContent = "";
+      tcModal?.classList.add("open");
+      document.getElementById("tc-input")?.focus();
+    });
+    document.getElementById("btn-close-typed-coords")?.addEventListener("click", closeTc);
+    document.getElementById("btn-tc-cancel")?.addEventListener("click", closeTc);
+    document.getElementById("btn-tc-goto")?.addEventListener("click", () => {
+      const errEl = document.getElementById("tc-error");
+      try {
+        const lonlat = parseTypedCoords(document.getElementById("tc-input")?.value, document.getElementById("tc-format")?.value);
+        if (map) map.flyTo({ center: lonlat, zoom: Math.max(map.getZoom(), 11) });
+        setStatus(`Centered at ${lonlat[1].toFixed(5)}, ${lonlat[0].toFixed(5)}`);
+        closeTc();
+      } catch (e) {
+        if (errEl) errEl.textContent = e.message || String(e);
+      }
+    });
+    document.getElementById("btn-tc-add")?.addEventListener("click", () => {
+      const errEl = document.getElementById("tc-error");
+      try {
+        const lonlat = parseTypedCoords(document.getElementById("tc-input")?.value, document.getElementById("tc-format")?.value);
+        const lbl = (document.getElementById("tc-name")?.value || "").trim();
+        pushUndo();
+        let targetLyr = getActiveLayer();
+        if (!targetLyr || targetLyr.geometryType !== "point" || targetLyr.locked) {
+          targetLyr = createLayer("Typed Points", "point", { type: "FeatureCollection", features: [] });
+        }
+        const feat = {
+          type: "Feature",
+          properties: { _id: uid("feat"), name: lbl || `Point ${targetLyr.geojson.features.length + 1}` },
+          geometry: { type: "Point", coordinates: lonlat }
+        };
+        targetLyr.geojson.features.push(feat);
+        selectFeature(feat.properties._id, true);
+        if (map) map.flyTo({ center: lonlat, zoom: Math.max(map.getZoom(), 11) });
+        refreshAll();
+        setStatus(`Added "${feat.properties.name}" at ${lonlat[1].toFixed(5)}, ${lonlat[0].toFixed(5)}.`);
+        closeTc();
+      } catch (e) {
+        if (errEl) errEl.textContent = e.message || String(e);
+      }
+    });
 
     const newLayerModal = document.getElementById("new-layer-modal");
     document.getElementById("btn-add-layer").addEventListener("click", () => {
@@ -4022,7 +4856,7 @@
     [
       "style-mode", "style-fill", "style-stroke", "style-size", "style-stroke-width",
       "style-fill-opacity", "style-stroke-opacity", "style-field",
-      "grad-mode", "grad-classes", "grad-method", "grad-curve",
+      "grad-mode", "grad-classes", "grad-method", "grad-curve", "raster-custom-breaks", "grad-midpoint",
       "label-field", "label-font", "label-size", "label-color", "label-halo-color",
       "label-halo-width", "label-anchor", "label-offset", "label-no-overlap"
     ].forEach((id) => {
@@ -4046,6 +4880,10 @@
         l.style.gradClasses = Number(document.getElementById("grad-classes").value);
         l.style.gradMethod = document.getElementById("grad-method").value;
         l.style.gradCurve = document.getElementById("grad-curve").value;
+        const cbEl = document.getElementById("raster-custom-breaks");
+        if (cbEl) l.style.customBreaks = cbEl.value;
+        const mpEl = document.getElementById("grad-midpoint");
+        if (mpEl) l.style.midpoint = mpEl.value.trim() === "" ? "" : Number(mpEl.value);
         l.style.labelField = document.getElementById("label-field").value;
         l.style.labelFont = document.getElementById("label-font").value;
         l.style.labelSize = Number(document.getElementById("label-size").value);
@@ -4501,7 +5339,17 @@
             importInput.value = "";
             return;
           }
-          await unlockedHooks.importGeoTiffFile(file);
+          const imported = await unlockedHooks.importGeoTiffFile(file);
+          if (!imported || (Array.isArray(imported) && !imported.length)) {
+            setStatus("Ready", { persist: true });
+            importInput.value = "";
+            return;
+          }
+          if (Array.isArray(imported) && imported.length > 1) {
+            setStatus(`Imported ${imported.length} layers from ${file.name}`);
+            importInput.value = "";
+            return;
+          }
         }
         setStatus(`Imported ${file.name}`);
       } catch (err) {
@@ -4858,6 +5706,10 @@
     renderAttributeTable,
     showInspector,
     selectFeature,
+    computeAzimuthDeg,
+    formatQuadrantBearing,
+    formatDMS,
+    parseTypedCoords,
     zoomToLayer,
     setTool,
     setBasemap,
@@ -4865,6 +5717,8 @@
     getEsriApiKey,
     syncEsriBasemapVisibility,
     getLayerFields,
+    getVisibleFeatures,
+    isLayerFiltered,
     getLayerFeaturesForAnalysis,
     createLayer,
     computePaint,
@@ -4872,6 +5726,9 @@
     hexToRgba,
     sampleRampColor,
     sampleRampColors,
+    mapValueWithMidpoint,
+    evaluateAttributeConditions,
+    matchesLayerFilter,
     computeClassBreaks,
     parseCsv,
     findSelectedFeatureAndLayer,
@@ -4893,6 +5750,12 @@
     registerCustomCrsList,
     clearCustomCrsDefs,
     openManageCrsModal: () => document.querySelector(".btn-open-crs-manager")?.click(),
+    float32ToBase64,
+    base64ToFloat32,
+    snapshotStateForUndo,
+    parseCustomBreaks,
+    computeRasterClassBreaks,
+    getRasterUniqueValues,
     buildProjectPayload,
     applyProjectData,
     hasLoadedProject: () => hasLoadedProject,
