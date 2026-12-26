@@ -84,6 +84,7 @@
         <button id="tool-pan" class="tb-btn requires-project active" data-tool="pan" title="Pan &amp; navigate map"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.3 16.5a2 2 0 0 1 2.8-2.8L8 15.5"/></svg> Pan</button>
         <button id="tool-select" class="tb-btn requires-project" data-tool="select" title="Click or drag box to select features">Select</button>
         <button id="tool-create" class="tb-btn requires-project" title="Create new feature in active layer">+ Create</button>
+        <button id="btn-snap" class="tb-btn snap-toggle-btn active hidden" type="button" aria-pressed="true" title="Toggle snapping to points, corners, and edges">Snap</button>
         <button id="tool-edit" class="tb-btn requires-project" data-tool="edit" title="Edit vertices, edges, or delete">✎ Edit</button>
       </div>
 
@@ -488,12 +489,14 @@
           <input id="file-raster-import" type="file" accept=".tif,.tiff" class="hidden" />
         </div>
       </aside>
+      <div id="sidebar-resizer" class="panel-resizer-v" role="separator" aria-orientation="vertical" aria-label="Resize left panel" aria-valuemin="240" aria-valuemax="600" tabindex="0" title="Drag or use arrow keys to resize panel (double-click to reset)"></div>
 
       <!-- Map + Attribute Table -->
       <main class="main-area">
         <div class="map-wrap">
           <div id="map"></div>
           <div id="select-box" class="select-box hidden"></div>
+          <div id="snap-indicator" class="snap-indicator hidden" aria-hidden="true"></div>
           <button id="btn-expand-sidebar" class="sidebar-expand-btn" title="Expand Layers, Style, Basemap &amp; Analysis panel" aria-label="Expand panel">›</button>
 
           <!-- Active Drawing / Editing Helper Bar -->
@@ -524,6 +527,7 @@
 
         <!-- Attribute Table Drawer -->
         <section id="attr-drawer" class="attr-drawer collapsed">
+          <div id="table-resizer" class="panel-resizer-h" role="separator" aria-orientation="horizontal" aria-label="Resize attribute table" tabindex="0" title="Drag or use arrow keys to resize table (double-click to reset)"></div>
           <div class="attr-header">
             <strong id="attr-layer-title" style="font-size:13px;">Attribute Table</strong>
             <span id="attr-count" style="font-size:12px;color:var(--text-muted);"></span>
@@ -552,8 +556,7 @@
               <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
               <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
               <option value="ESRI:102008">North America Albers Equal Area</option>
-              <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
-              <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+          <option value="__utm__">UTM Zone…</option>
               <option value="CUSTOM">Custom EPSG / PROJ4…</option>
             </select>
             <span id="status-msg">Ready</span>
@@ -663,13 +666,19 @@
         <select id="csv-crs" class="form-control">
           <option value="EPSG:4326">WGS 84 Lat/Lon (EPSG:4326)</option>
           <option value="EPSG:3857">Web Mercator (EPSG:3857)</option>
-          <option value="EPSG:32617">UTM Zone 17N (EPSG:32617)</option>
-          <option value="EPSG:32618">UTM Zone 18N (EPSG:32618)</option>
+          <option value="__utm__">UTM Zone…</option>
           <option value="EPSG:32150">WV North NAD83 (m — EPSG:32150)</option>
           <option value="EPSG:32151">WV South NAD83 (m — EPSG:32151)</option>
           <option value="EPSG:26853">WV North NAD83 (ftUS — EPSG:26853)</option>
           <option value="EPSG:26854">WV South NAD83 (ftUS — EPSG:26854)</option>
         </select>
+      </div>
+      <div id="csv-import-warning" class="csv-warning-box hidden" role="alert">
+        <div id="csv-warning-text"></div>
+        <div class="csv-warning-actions">
+          <button type="button" id="btn-csv-go-back" class="btn-sm">Go Back</button>
+          <button type="button" id="btn-csv-import-anyway" class="btn-sm primary">Import Anyway</button>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-csv" class="btn-sm">Cancel</button>
@@ -696,7 +705,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.7.3-beta</span>
+            <span class="info-version-badge">Version 1.8.2-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -788,8 +797,7 @@
           <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
           <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
           <option value="ESRI:102008">North America Albers Equal Area</option>
-          <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
-          <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+          <option value="__utm__">UTM Zone…</option>
         </select>
       </div>
       <div class="form-row">
@@ -822,8 +830,7 @@
           <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
           <option value="EPSG:2163">US National Atlas Equal Area (EPSG:2163)</option>
           <option value="ESRI:102008">North America Albers Equal Area</option>
-          <option value="EPSG:32617">WGS 84 / UTM Zone 17N (EPSG:32617)</option>
-          <option value="EPSG:32618">WGS 84 / UTM Zone 18N (EPSG:32618)</option>
+          <option value="__utm__">UTM Zone…</option>
           <option value="EPSG:32150">WV North NAD83 (m — EPSG:32150)</option>
           <option value="EPSG:32151">WV South NAD83 (m — EPSG:32151)</option>
           <option value="EPSG:26853">WV North NAD83 (ftUS — EPSG:26853)</option>
@@ -904,15 +911,7 @@
         </div>
         <div id="crs-validate-output" style="font-size:11.5px;padding:6px 8px;border-radius:4px;margin-bottom:8px;display:none;"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;">
-            <span>Quick NAD83/UTM:</span>
-            <input id="crs-utm-zone" type="number" min="1" max="60" value="17" style="width:52px;padding:2px 4px;font-size:11.5px;" />
-            <select id="crs-utm-hemi" style="padding:2px 4px;font-size:11.5px;">
-              <option value="N">N</option>
-              <option value="S">S</option>
-            </select>
-            <button type="button" id="btn-crs-fill-utm" class="btn-sm" style="padding:2px 6px;font-size:11px;">Fill</button>
-          </div>
+          <div></div>
           <div style="display:flex;gap:6px;">
             <button type="button" id="btn-crs-cancel-edit" class="btn-sm" style="display:none;">Cancel Edit</button>
             <button type="button" id="btn-crs-test" class="btn-sm">Validate</button>
@@ -997,6 +996,56 @@
         <button type="button" id="btn-tc-cancel" class="btn-sm">Cancel</button>
         <button type="button" id="btn-tc-goto" class="btn-sm">Go To</button>
         <button type="button" id="btn-tc-add" class="btn-sm primary">Add Point</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UTM Zone Picker Modal (Change 2) -->
+  <div id="utm-zone-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="panel-section-head" style="padding:0 0 8px 0;">
+        <span class="panel-title">Choose UTM Zone</span>
+        <button type="button" id="btn-close-utm-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label for="utm-zone-num">Zone (1–60)</label>
+          <input id="utm-zone-num" type="number" min="1" max="60" value="12" class="form-control" />
+        </div>
+        <div class="form-row">
+          <label for="utm-zone-hemi">Hemisphere</label>
+          <select id="utm-zone-hemi" class="form-control">
+            <option value="N">North (N)</option>
+            <option value="S">South (S)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="utm-zone-datum">Datum</label>
+        <select id="utm-zone-datum" class="form-control">
+          <option value="NAD83">NAD 83</option>
+          <option value="WGS84">WGS 84</option>
+        </select>
+      </div>
+      <div id="utm-datum-note" style="font-size:11.5px;color:#475569;margin:4px 0 8px;min-height:16px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-utm-cancel" class="btn-sm">Cancel</button>
+        <button type="button" id="btn-utm-apply" class="btn-sm primary">Use Zone</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Conflict Modal (Change 9) -->
+  <div id="save-conflict-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="panel-section-head" style="padding:0 0 8px 0;">
+        <span class="panel-title">File Changed on Disk</span>
+      </div>
+      <p style="font-size:13px;line-height:1.45;margin:0 0 12px;">This project file was updated outside Starlight GIS since you last opened or saved it. What would you like to do?</p>
+      <div class="modal-actions" style="justify-content:flex-end;gap:8px;">
+        <button type="button" id="btn-conflict-cancel" class="btn-sm">Cancel</button>
+        <button type="button" id="btn-conflict-save-as" class="btn-sm">Save As…</button>
+        <button type="button" id="btn-conflict-replace" class="btn-sm danger">Replace the File</button>
       </div>
     </div>
   </div>

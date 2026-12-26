@@ -124,8 +124,6 @@
     { id: "EPSG:5070", name: "CONUS Albers Equal Area (EPSG:5070)", epsg: "EPSG:5070", proj4: "+proj=aea +lat_0=23 +lon_0=-96 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["layout", "display"] },
     { id: "EPSG:2163", name: "US National Atlas Equal Area (EPSG:2163)", epsg: "EPSG:2163", proj4: "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +a=6370997 +b=6370997 +units=m +no_defs", units: "m", groups: ["display", "layout"] },
     { id: "ESRI:102008", name: "North America Albers Equal Area (ESRI:102008)", epsg: "ESRI:102008", proj4: "+proj=aea +lat_1=20 +lat_2=60 +lat_0=40 +lon_0=-96 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "layout"] },
-    { id: "EPSG:32617", name: "WGS 84 / UTM Zone 17N (EPSG:32617)", epsg: "EPSG:32617", proj4: "+proj=utm +zone=17 +datum=WGS84 +units=m +no_defs", units: "m", groups: ["display", "csv"] },
-    { id: "EPSG:32618", name: "WGS 84 / UTM Zone 18N (EPSG:32618)", epsg: "EPSG:32618", proj4: "+proj=utm +zone=18 +datum=WGS84 +units=m +no_defs", units: "m", groups: ["display", "csv"] },
     { id: "EPSG:32150", name: "State Plane: WV North NAD83 (m — EPSG:32150)", epsg: "EPSG:32150", proj4: "+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "csv", "layout"] },
     { id: "EPSG:32151", name: "State Plane: WV South NAD83 (m — EPSG:32151)", epsg: "EPSG:32151", proj4: "+proj=lcc +lat_0=37 +lon_0=-81 +lat_1=38.88333333333333 +lat_2=37.48333333333333 +x_0=600000 +y_0=0 +datum=NAD83 +units=m +no_defs", units: "m", groups: ["display", "csv", "layout"] },
     { id: "EPSG:26853", name: "State Plane: WV North NAD83 (ftUS — EPSG:26853)", epsg: "EPSG:26853", proj4: "+proj=lcc +lat_0=38.5 +lon_0=-79.5 +lat_1=40.25 +lat_2=39 +x_0=600000.0000000001 +y_0=0 +datum=NAD83 +units=us-ft +no_defs", units: "us-ft", groups: ["display", "csv", "layout"] },
@@ -179,6 +177,7 @@
   const LAST_SAVED_KEY = "last_saved";
   let hasLoadedProject = false;
   let currentFileHandle = null;
+  let currentFileLastModified = 0;
   let currentFileName = null;
   let hasUserEdited = false;
   let isDirty = false;
@@ -448,6 +447,10 @@
         selectEl.appendChild(opt);
       });
     }
+    const utmOpt = document.createElement("option");
+    utmOpt.value = "__utm__";
+    utmOpt.textContent = "UTM Zone…";
+    selectEl.appendChild(utmOpt);
     if (includeManage) {
       const opt = document.createElement("option");
       opt.value = "CUSTOM";
@@ -517,6 +520,16 @@
     return typeof window.showSaveFilePicker === "function";
   }
 
+  function syncCoordFormatVisibility() {
+    const btn = document.getElementById("btn-coord-format");
+    if (!btn) return;
+    const isDeg = getCrsUnits(state.displayCrs) === "deg";
+    btn.classList.toggle("hidden", !isDeg);
+    if (isDeg && typeof window.__renderLastStatusCoords === "function") {
+      window.__renderLastStatusCoords();
+    }
+  }
+
   function syncSaveControls() {
     const canDirectSave = hasDirectFileSaveSupport();
     const hasTiedFile = canDirectSave
@@ -526,13 +539,19 @@
     const saveIcon = document.getElementById("btn-save-icon");
     const saveAsItem = document.getElementById("btn-save-as-project");
     const unsavedDot = document.getElementById("save-unsaved-dot");
-    const saveEnabled = hasLoadedProject && hasTiedFile;
+    // Single rule: Save icon & Save menu item are enabled whenever the red unsaved dot shows
+    const showUnsaved = !!(hasLoadedProject && hasUnsavedFileChanges);
+    const saveEnabled = showUnsaved;
 
     if (saveItem) {
       saveItem.disabled = !saveEnabled;
-      saveItem.title = canDirectSave
-        ? (hasTiedFile ? `Save to ${currentFileName || "file"}` : "No file yet — use Save As…")
-        : (hasTiedFile ? `Downloads a new copy (${currentFileName})` : "No file yet — use Save As…");
+      saveItem.title = !hasLoadedProject
+        ? "Save project (.slgis)"
+        : (!saveEnabled
+          ? "All changes saved"
+          : (canDirectSave
+            ? (hasTiedFile ? `Save to ${currentFileName || "file"}` : "Save As… to link a file")
+            : `Downloads a new copy (${currentFileName || "project.slgis"})`));
     }
     if (saveAsItem) {
       saveAsItem.disabled = !hasLoadedProject;
@@ -541,6 +560,8 @@
       saveIcon.disabled = !saveEnabled;
       if (!hasLoadedProject) {
         saveIcon.title = "Save project (.slgis)";
+      } else if (!saveEnabled) {
+        saveIcon.title = "All changes saved";
       } else if (!canDirectSave) {
         saveIcon.title = "Downloads a new copy";
       } else if (hasTiedFile) {
@@ -550,7 +571,7 @@
       }
     }
     if (unsavedDot) {
-      unsavedDot.hidden = !(hasLoadedProject && hasUnsavedFileChanges);
+      unsavedDot.hidden = !showUnsaved;
     }
   }
 
@@ -777,80 +798,227 @@
   }
 
   function applyProjectData(data, fallbackName = null) {
-    if (!data || typeof data !== "object") throw new Error(OLD_GIS_SCHEMA_MSG);
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(OLD_GIS_SCHEMA_MSG);
     const ver = Number(data.version ?? data.schemaVersion);
     if (!Number.isFinite(ver) || ver < 3) throw new Error(OLD_GIS_SCHEMA_MSG);
     if (ver > 3) throw new Error(NEW_GIS_SCHEMA_MSG);
-    if (!Array.isArray(data.layers)) throw new Error("Invalid .slgis file");
+    if (!Array.isArray(data.layers)) throw new Error("This project file is missing its layers list.");
+
+    // 1. Validate and decode EVERYTHING into local variables before touching state or the map
+    const KNOWN_GEOM_TYPES = new Set(["point", "line", "polygon", "raster"]);
     const cleanFallback = fallbackName ? String(fallbackName).replace(/\.(slgis|json)$/i, "") : null;
-    state.projectId = data.projectId || uid("proj");
-    state.sync = (data.sync && typeof data.sync === "object")
-      ? { processedDeltaIds: Array.isArray(data.sync.processedDeltaIds) ? data.sync.processedDeltaIds.slice() : [], conflicts: Array.isArray(data.sync.conflicts) ? clone(data.sync.conflicts) : [] }
+    const nextProjectId = data.projectId ? String(data.projectId) : uid("proj");
+    const nextSync = (data.sync && typeof data.sync === "object" && !Array.isArray(data.sync))
+      ? {
+          processedDeltaIds: Array.isArray(data.sync.processedDeltaIds) ? data.sync.processedDeltaIds.slice() : [],
+          conflicts: Array.isArray(data.sync.conflicts) ? clone(data.sync.conflicts) : []
+        }
       : { processedDeltaIds: [], conflicts: [] };
-    state.projectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
-    state.declination = Number.isFinite(Number(data.declination)) ? Number(data.declination) : 0;
-    registerCustomCrsList(data.crs || []);
-    state.layers = data.layers.map((l) => {
-      if (l.geometryType === "raster" && l.raster) {
+    const nextProjectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
+    const nextDeclination = Number.isFinite(Number(data.declination)) ? Number(data.declination) : 0;
+    const nextCustomCrs = Array.isArray(data.crs) ? clone(data.crs) : [];
+
+    const nextLayers = data.layers.map((l, idx) => {
+      const label = `Layer ${idx + 1}`;
+      if (!l || typeof l !== "object" || Array.isArray(l)) {
+        throw new Error(`This project file has a damaged layer (${label} is not valid).`);
+      }
+      const gtype = l.geometryType;
+      if (!KNOWN_GEOM_TYPES.has(gtype)) {
+        throw new Error(`This project file has a damaged layer (${label} has an unknown type).`);
+      }
+      const normStyle = (l.style && typeof l.style === "object" && !Array.isArray(l.style))
+        ? clone(l.style)
+        : defaultStyle();
+      const normBase = {
+        ...l,
+        id: l.id ? String(l.id) : uid("lyr"),
+        name: (typeof l.name === "string" && l.name.trim()) ? l.name : label,
+        geometryType: gtype,
+        visible: l.visible !== false,
+        locked: !!l.locked,
+        fields: Array.isArray(l.fields) ? l.fields.slice() : [],
+        style: normStyle
+      };
+      if (gtype === "raster") {
+        if (!l.raster || typeof l.raster !== "object" || Array.isArray(l.raster)) {
+          throw new Error(`This project file has a damaged raster layer (${normBase.name}).`);
+        }
         const { valuesBase64, valuesEncoding, values, rgb, ...rasterMeta } = l.raster;
         let decoded;
-        if (typeof valuesBase64 === "string" && valuesBase64.length > 0) {
-          decoded = base64ToFloat32(valuesBase64);
+        if (valuesBase64 !== undefined) {
+          if (typeof valuesBase64 !== "string") {
+            throw new Error(`This project file has damaged raster data (${normBase.name}).`);
+          }
+          try {
+            decoded = valuesBase64.length > 0 ? base64ToFloat32(valuesBase64) : new Float32Array(0);
+          } catch (_) {
+            throw new Error(`This project file has damaged raster data (${normBase.name}).`);
+          }
         } else if (values instanceof Float32Array) {
-          decoded = values;
+          decoded = new Float32Array(values);
         } else {
-          decoded = new Float32Array(0);
+          throw new Error(`This project file is missing raster data (${normBase.name}).`);
         }
         let decodedRgb;
         if (rgb) {
-          if (typeof rgb.rBase64 === "string" && typeof rgb.gBase64 === "string" && typeof rgb.bBase64 === "string") {
-            decodedRgb = {
-              r: base64ToUint8(rgb.rBase64),
-              g: base64ToUint8(rgb.gBase64),
-              b: base64ToUint8(rgb.bBase64),
-              rName: rgb.rName,
-              gName: rgb.gName,
-              bName: rgb.bName,
-              stretch: rgb.stretch
-            };
+          if (rgb.rBase64 !== undefined || rgb.gBase64 !== undefined || rgb.bBase64 !== undefined) {
+            if (typeof rgb.rBase64 !== "string" || typeof rgb.gBase64 !== "string" || typeof rgb.bBase64 !== "string") {
+              throw new Error(`This project file has damaged RGB raster bands (${normBase.name}).`);
+            }
+            try {
+              decodedRgb = {
+                r: base64ToUint8(rgb.rBase64),
+                g: base64ToUint8(rgb.gBase64),
+                b: base64ToUint8(rgb.bBase64),
+                rName: rgb.rName,
+                gName: rgb.gName,
+                bName: rgb.bName,
+                stretch: rgb.stretch
+              };
+            } catch (_) {
+              throw new Error(`This project file has damaged RGB raster bands (${normBase.name}).`);
+            }
           } else if (rgb.r instanceof Uint8Array || rgb.r instanceof Float32Array) {
             decodedRgb = rgb;
           }
         }
         const outRaster = { ...rasterMeta, values: decoded };
         if (decodedRgb) outRaster.rgb = decodedRgb;
-        return { ...l, raster: outRaster };
+        normBase.raster = outRaster;
+        if (!normBase.geojson || typeof normBase.geojson !== "object" || !Array.isArray(normBase.geojson.features)) {
+          normBase.geojson = { type: "FeatureCollection", features: [] };
+        }
+        return normBase;
       }
-      return l;
+      if (!l.geojson || typeof l.geojson !== "object" || !Array.isArray(l.geojson.features)) {
+        throw new Error(`This project file has a damaged layer (${normBase.name} is missing its features list).`);
+      }
+      normBase.geojson = { ...l.geojson, type: l.geojson.type || "FeatureCollection", features: l.geojson.features.slice() };
+      normBase.selectedFeatureIds = [];
+      normBase.selectedFeatureId = null;
+      return normBase;
     });
-    applyGisSyncRevisions(state.layers, false);
-    state.activeLayerId = data.layers[0]?.id || null;
-    state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
-    syncAllCrsDropdowns();
+
+    let nextBasemap = state.basemap;
     if (data.basemap) {
       const bmDef = BASEMAPS[data.basemap];
       const keyOk = bmDef?.requiresKey === "esri"
         ? !!getEsriApiKey()
         : (bmDef?.requiresKey === "carto" ? !!getCartoApiKey() : true);
-      if ((isUnlocked() || PREVIEW_BASEMAPS.has(data.basemap)) && keyOk) {
-        setBasemap(data.basemap);
-      } else {
-        setBasemap("osm");
+      nextBasemap = ((isUnlocked() || PREVIEW_BASEMAPS.has(data.basemap)) && keyOk) ? data.basemap : "osm";
+    }
+    const nextCenter = (Array.isArray(data.center) && data.center.length === 2 && Number.isFinite(Number(data.center[0])) && Number.isFinite(Number(data.center[1])))
+      ? [Number(data.center[0]), Number(data.center[1])]
+      : null;
+    const nextZoom = (data.zoom !== undefined && Number.isFinite(Number(data.zoom))) ? Number(data.zoom) : null;
+
+    // 2. Snapshot current state so we can roll back completely if anything throws during apply
+    const prevSnapshot = {
+      projectId: state.projectId,
+      sync: state.sync,
+      projectName: state.projectName,
+      declination: state.declination,
+      layers: state.layers,
+      activeLayerId: state.activeLayerId,
+      selectedFeatureId: state.selectedFeatureId,
+      selectedFeatureIds: state.selectedFeatureIds,
+      selectedSubType: state.selectedSubType,
+      selectedSubIndex: state.selectedSubIndex,
+      basemap: state.basemap,
+      displayCrs: state.displayCrs,
+      customCrs: clone(state.customCrs || []),
+      undoStack: state.undoStack,
+      redoStack: state.redoStack,
+      lastSyncSigMap,
+      hasLoadedProject,
+      multiSelectIds: multiSelectIds.slice(),
+      multiSelectIdx,
+      center: map ? map.getCenter().toArray() : null,
+      zoom: map ? map.getZoom() : null
+    };
+
+    try {
+      state.projectId = nextProjectId;
+      state.sync = nextSync;
+      state.projectName = nextProjectName;
+      state.declination = nextDeclination;
+      registerCustomCrsList(nextCustomCrs);
+      state.layers = nextLayers;
+      applyGisSyncRevisions(state.layers, false);
+      state.activeLayerId = nextLayers[0]?.id || null;
+      state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
+      syncCoordFormatVisibility();
+      syncAllCrsDropdowns();
+      if (data.basemap) {
+        setBasemap(nextBasemap);
       }
+      requestPersistentStorageSafe();
+      setProjectLoaded(true);
+      if (map && nextCenter && nextZoom !== null) {
+        map.jumpTo({ center: nextCenter, zoom: nextZoom });
+      }
+      if (typeof window._starlightClearLcpMarkers === "function") window._starlightClearLcpMarkers();
+      refreshAll();
+      renderProjectInfoBar();
+    } catch (err) {
+      // Restore everything exactly as it was before this open attempt
+      state.projectId = prevSnapshot.projectId;
+      state.sync = prevSnapshot.sync;
+      state.projectName = prevSnapshot.projectName;
+      state.declination = prevSnapshot.declination;
+      state.layers = prevSnapshot.layers;
+      state.activeLayerId = prevSnapshot.activeLayerId;
+      state.selectedFeatureId = prevSnapshot.selectedFeatureId;
+      state.selectedFeatureIds = prevSnapshot.selectedFeatureIds;
+      state.selectedSubType = prevSnapshot.selectedSubType;
+      state.selectedSubIndex = prevSnapshot.selectedSubIndex;
+      state.displayCrs = prevSnapshot.displayCrs;
+      state.undoStack = prevSnapshot.undoStack;
+      state.redoStack = prevSnapshot.redoStack;
+      lastSyncSigMap = prevSnapshot.lastSyncSigMap;
+      multiSelectIds = prevSnapshot.multiSelectIds;
+      multiSelectIdx = prevSnapshot.multiSelectIdx;
+      try { registerCustomCrsList(prevSnapshot.customCrs); } catch (_) {}
+      try { syncCoordFormatVisibility(); } catch (_) {}
+      try { syncAllCrsDropdowns(); } catch (_) {}
+      try { setBasemap(prevSnapshot.basemap); } catch (_) {}
+      try { setProjectLoaded(prevSnapshot.hasLoadedProject); } catch (_) {}
+      try {
+        if (map && prevSnapshot.center && prevSnapshot.zoom !== null) {
+          map.jumpTo({ center: prevSnapshot.center, zoom: prevSnapshot.zoom });
+        }
+      } catch (_) {}
+      try { refreshAll(); } catch (_) {}
+      try { renderProjectInfoBar(); } catch (_) {}
+      throw new Error(err?.message || "Something in this project file could not be read.");
     }
-    requestPersistentStorageSafe();
-    setProjectLoaded(true);
-    if (map && data.center && data.zoom) {
-      map.jumpTo({ center: data.center, zoom: data.zoom });
-    }
-    if (typeof window._starlightClearLcpMarkers === "function") window._starlightClearLcpMarkers();
-    refreshAll();
-    renderProjectInfoBar();
+
+    // 3. L1-F9: Clear undo/redo, selection, and layout undo stacks only after load succeeds
+    state.undoStack = [];
+    state.redoStack = [];
+    state.selectedFeatureId = null;
+    state.selectedFeatureIds = [];
+    state.selectedSubType = "feature";
+    state.selectedSubIndex = -1;
+    multiSelectIds = [];
+    multiSelectIdx = 0;
+    clearVertexMarkers();
+    showInspector(null);
+    updateMultiNav();
+    syncSelectButtonLabel();
+    updateUndoButtons();
+    if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
   }
 
-  function setCurrentFileHandle(handle, name) {
+  function setCurrentFileHandle(handle, name, lastModified = null) {
     currentFileHandle = handle || null;
     if (name) currentFileName = name;
+    if (typeof lastModified === "number" && Number.isFinite(lastModified)) {
+      currentFileLastModified = lastModified;
+    } else if (!handle) {
+      currentFileLastModified = 0;
+    }
   }
 
   function persistLastSavedSnapshot(fileName, payloadOverride = null) {
@@ -860,6 +1028,8 @@
       id: LAST_SAVED_KEY,
       savedAt: Date.now(),
       fileName: fileName || currentFileName || null,
+      fileHandle: currentFileHandle || null,
+      fileLastModified: currentFileLastModified || 0,
       projectName: payload.projectName || state.projectName || "Untitled Project",
       layerCount: stats.layerCount,
       featureCount: stats.featureCount,
@@ -914,6 +1084,8 @@
         id: AUTOSAVE_KEY,
         savedAt: Date.now(),
         fileName: currentFileName,
+        fileHandle: currentFileHandle || null,
+        fileLastModified: currentFileLastModified || 0,
         projectName: state.projectName || "Untitled Project",
         layerCount: stats.layerCount,
         featureCount: stats.featureCount,
@@ -958,6 +1130,8 @@
       id: AUTOSAVE_KEY,
       savedAt: Date.now(),
       fileName: currentFileName,
+      fileHandle: currentFileHandle || null,
+      fileLastModified: currentFileLastModified || 0,
       projectName: state.projectName || "Untitled Project",
       layerCount: stats.layerCount,
       featureCount: stats.featureCount,
@@ -3202,6 +3376,14 @@
     card.classList.remove("hidden");
     const entries = Object.entries(feat.properties || {}).filter(([k]) => k !== "_id");
     let html = `<div style="margin-bottom:6px;"><strong>${escHtml(feat.geometry.type)}</strong> · <span style="color:var(--primary);">${escHtml(formatGeodesicMeasure(feat))}</span></div>`;
+    if (feat.geometry?.type === "Point" && getCrsUnits(state.displayCrs) !== "deg" && Array.isArray(feat.geometry.coordinates)) {
+      const [lon, lat] = feat.geometry.coordinates;
+      const proj = reprojectCoord([lon, lat], "EPSG:4326", state.displayCrs);
+      if (proj && Number.isFinite(proj[0]) && Number.isFinite(proj[1])) {
+        const uLbl = formatUnitLabel(getCrsUnits(state.displayCrs));
+        html += `<div style="margin:-2px 0 6px;font-size:11.5px;color:#334155;">X: <strong>${proj[0].toLocaleString(undefined, { maximumFractionDigits: 2 })} ${escHtml(uLbl)}</strong>, Y: <strong>${proj[1].toLocaleString(undefined, { maximumFractionDigits: 2 })} ${escHtml(uLbl)}</strong> · ${escHtml(getCrsDisplayName(state.displayCrs))}</div>`;
+      }
+    }
     if (!entries.length) {
       html += '<div style="color:var(--text-muted);">No attributes yet. Open the Table to add fields or values.</div>';
     } else {
@@ -3294,15 +3476,37 @@
         const factorKm = u === "m" ? 0.001 : u === "mi" ? 1.609344 : u === "ft" ? 0.0003048 : 1;
         const dest = turf.destination(feat, distVal * factorKm, ((az % 360) + 360) % 360, { units: "kilometers" });
         pushUndo();
-        let targetLyr = getActiveLayer();
-        if (!targetLyr || targetLyr.geometryType !== "point" || targetLyr.locked) {
-          targetLyr = createLayer("Bearing Points", "point", { type: "FeatureCollection", features: [] });
+        const startLayer = state.layers.find((l) => (l.geojson?.features || []).some((f) => f === feat || f.properties?._id === feat.properties?._id)) || null;
+        let targetLyr = null;
+        if (startLayer && startLayer.isBearingPoints && !startLayer.locked && startLayer.geometryType === "point") {
+          targetLyr = startLayer;
+        } else {
+          const usedNames = new Set(state.layers.map((l) => l.name));
+          let lyrName = "Bearing Points";
+          let n = 2;
+          while (usedNames.has(lyrName)) {
+            lyrName = `Bearing Points ${n++}`;
+          }
+          targetLyr = createLayer(lyrName, "point", { type: "FeatureCollection", features: [] });
+          targetLyr.isBearingPoints = true;
         }
-        dest.properties = { _id: uid("feat"), name: `From ${feat.properties?.name || "Point"}`, azimuth: Number((((az % 360) + 360) % 360).toFixed(2)), distance: distVal, units: u };
+        const prevLeg = Number.isInteger(Number(feat.properties?.leg)) && Number(feat.properties.leg) >= 1 ? Number(feat.properties.leg) : 0;
+        const legNum = prevLeg + 1;
+        const normAz = Number((((az % 360) + 360) % 360).toFixed(2));
+        dest.properties = {
+          _id: uid("feat"),
+          name: `Leg ${legNum}`,
+          from: feat.properties?.name || "",
+          leg: legNum,
+          azimuth: normAz,
+          distance: distVal,
+          units: u
+        };
         targetLyr.geojson.features.push(dest);
-        if (!targetLyr.fields.includes("azimuth")) targetLyr.fields.push("azimuth");
-        if (!targetLyr.fields.includes("distance")) targetLyr.fields.push("distance");
-        if (!targetLyr.fields.includes("units")) targetLyr.fields.push("units");
+        targetLyr.fields = targetLyr.fields || [];
+        ["name", "from", "leg", "azimuth", "distance", "units"].forEach((fld) => {
+          if (!targetLyr.fields.includes(fld)) targetLyr.fields.push(fld);
+        });
         selectFeature(dest.properties._id, true);
         refreshAll();
         setStatus(`Added point at ${(((az % 360) + 360) % 360).toFixed(1)}°, ${distVal} ${u}.`);
@@ -3338,19 +3542,11 @@
     renderAttributeTable();
     syncSelectButtonLabel();
     if (found && panTo && typeof turf !== "undefined") {
-      const bounds = map.getBounds();
       const bbox = turf.bbox(found);
-      const onMap =
-        bbox[2] >= bounds.getWest() &&
-        bbox[0] <= bounds.getEast() &&
-        bbox[3] >= bounds.getSouth() &&
-        bbox[1] <= bounds.getNorth();
-      if (!onMap) {
-        const center = found.geometry.type === "Point"
-          ? found.geometry.coordinates
-          : [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
-        map.panTo(center);
-      }
+      const center = found.geometry.type === "Point"
+        ? found.geometry.coordinates
+        : [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
+      map.panTo(center);
     }
     if (state.tool === "edit") renderVertexMarkers();
   }
@@ -3471,6 +3667,149 @@
     }
   }
 
+  // Change 1: Snapping while drawing (Preview)
+  let snapEnabled = true;
+  let lastSnapTarget = null;
+  let _lastDrawClickTime = 0;
+  let _lastDrawClickPx = null;
+
+  function hideSnapIndicator() {
+    const el = document.getElementById("snap-indicator");
+    if (el) el.classList.add("hidden");
+    lastSnapTarget = null;
+  }
+
+  function updateSnapIndicator(snap) {
+    const el = document.getElementById("snap-indicator");
+    if (!el || !map || !snap || !snap.coord) {
+      hideSnapIndicator();
+      return;
+    }
+    const px = map.project(snap.coord);
+    el.style.left = `${px.x}px`;
+    el.style.top = `${px.y}px`;
+    el.classList.remove("hidden", "vertex", "edge");
+    el.classList.add(snap.kind === "vertex" ? "vertex" : "edge");
+    lastSnapTarget = snap;
+  }
+
+  function collectCoordsFromGeom(geom, out) {
+    if (!geom) return;
+    const t = geom.type;
+    if (t === "Point") out.push(geom.coordinates);
+    else if (t === "MultiPoint" || t === "LineString") (geom.coordinates || []).forEach((c) => out.push(c));
+    else if (t === "MultiLineString" || t === "Polygon") (geom.coordinates || []).forEach((ring) => (ring || []).forEach((c) => out.push(c)));
+    else if (t === "MultiPolygon") (geom.coordinates || []).forEach((poly) => (poly || []).forEach((ring) => (ring || []).forEach((c) => out.push(c))));
+  }
+
+  function collectLineStringsFromGeom(geom, out) {
+    if (!geom) return;
+    const t = geom.type;
+    if (t === "LineString" && geom.coordinates?.length >= 2) out.push(geom.coordinates);
+    else if (t === "MultiLineString") (geom.coordinates || []).forEach((c) => { if (c?.length >= 2) out.push(c); });
+    else if (t === "Polygon") (geom.coordinates || []).forEach((r) => { if (r?.length >= 2) out.push(r); });
+    else if (t === "MultiPolygon") (geom.coordinates || []).forEach((poly) => (poly || []).forEach((r) => { if (r?.length >= 2) out.push(r); }));
+  }
+
+  function findSnapTarget(lngLat, excludeFeatId = null, excludeCoord = null) {
+    if (!snapEnabled || !map || !lngLat) return null;
+    const TOL = 12;
+    const ptr = map.project(lngLat);
+    const bbox = [[ptr.x - TOL, ptr.y - TOL], [ptr.x + TOL, ptr.y + TOL]];
+    const visibleVecIds = new Set(
+      state.layers.filter((l) => l.visible && l.geometryType !== "raster").map((l) => l.id)
+    );
+    if (!visibleVecIds.size) return null;
+
+    // Query rendered features only inside the 12px box, then read EXACT stored coords from layer.geojson
+    const layerStyleIds = [];
+    visibleVecIds.forEach((lid) => {
+      [`lyr_${lid}_fill`, `lyr_${lid}_line`, `lyr_${lid}_pt`, `lyr_${lid}_sym`].forEach((sid) => {
+        if (map.getLayer(sid)) layerStyleIds.push(sid);
+      });
+    });
+    if (!layerStyleIds.length) return null;
+
+    let rendered = [];
+    try {
+      rendered = map.queryRenderedFeatures(bbox, { layers: layerStyleIds });
+    } catch (_) {
+      return null;
+    }
+    if (!rendered.length) return null;
+
+    const seenFids = new Set();
+    const candidates = [];
+    for (let i = 0; i < rendered.length; i++) {
+      const rf = rendered[i];
+      const fid = rf?.properties?._id;
+      if (!fid || seenFids.has(fid)) continue;
+      seenFids.add(fid);
+      for (const l of state.layers) {
+        if (!visibleVecIds.has(l.id)) continue;
+        const stored = (l.geojson?.features || []).find((f) => f?.properties?._id === fid);
+        if (stored && stored.geometry) {
+          candidates.push(stored);
+          break;
+        }
+      }
+    }
+    if (!candidates.length) return null;
+
+    // Pass 1: points & corners (vertices) ALWAYS win over lines
+    let bestV = null;
+    let bestVD = TOL + 0.001;
+    const verts = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const f = candidates[i];
+      verts.length = 0;
+      collectCoordsFromGeom(f.geometry, verts);
+      const isExcludedFeat = excludeFeatId && f.properties?._id === excludeFeatId;
+      for (let j = 0; j < verts.length; j++) {
+        const c = verts[j];
+        if (!c || c.length < 2) continue;
+        if (isExcludedFeat && excludeCoord && Math.abs(c[0] - excludeCoord[0]) < 1e-10 && Math.abs(c[1] - excludeCoord[1]) < 1e-10) {
+          continue;
+        }
+        const sp = map.project(c);
+        const d = Math.hypot(sp.x - ptr.x, sp.y - ptr.y);
+        if (d <= TOL && d < bestVD) {
+          bestVD = d;
+          bestV = { coord: [c[0], c[1]], kind: "vertex", distPx: d };
+        }
+      }
+    }
+    if (bestV) return bestV;
+
+    // Pass 2: nearest point on a line or polygon edge
+    if (typeof turf === "undefined") return null;
+    let bestE = null;
+    let bestED = TOL + 0.001;
+    const lines = [];
+    const targetPt = turf.point(lngLat);
+    for (let i = 0; i < candidates.length; i++) {
+      const f = candidates[i];
+      if (excludeFeatId && f.properties?._id === excludeFeatId) continue;
+      lines.length = 0;
+      collectLineStringsFromGeom(f.geometry, lines);
+      for (let j = 0; j < lines.length; j++) {
+        try {
+          const lineFeat = turf.lineString(lines[j]);
+          const np = turf.nearestPointOnLine(lineFeat, targetPt, { units: "kilometers" });
+          const nc = np?.geometry?.coordinates;
+          if (!nc) continue;
+          const sp = map.project(nc);
+          const d = Math.hypot(sp.x - ptr.x, sp.y - ptr.y);
+          if (d <= TOL && d < bestED) {
+            bestED = d;
+            bestE = { coord: [nc[0], nc[1]], kind: "edge", distPx: d };
+          }
+        } catch (_) {}
+      }
+    }
+    return bestE;
+  }
+
   function setTool(toolName) {
     if (typeof window.__StarlightExitOrbit === "function") window.__StarlightExitOrbit();
     const l = getActiveLayer();
@@ -3490,6 +3829,14 @@
     if (createBtn) {
       createBtn.classList.toggle("active", toolName === "point" || toolName === "line" || toolName === "polygon");
     }
+    const snapBtn = document.getElementById("btn-snap");
+    const showSnap = toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "edit";
+    if (snapBtn) {
+      snapBtn.classList.toggle("hidden", !showSnap);
+      snapBtn.classList.toggle("active", snapEnabled);
+      snapBtn.setAttribute("aria-pressed", String(snapEnabled));
+    }
+    if (!showSnap) hideSnapIndicator();
 
     if (map) {
       if (toolName === "select") map.dragPan.disable();
@@ -3808,17 +4155,26 @@
 
       marker.on("drag", () => {
         const ll = marker.getLngLat();
-        if (g.type === "Point") g.coordinates = [ll.lng, ll.lat];
-        else if (g.type === "LineString") g.coordinates[idx] = [ll.lng, ll.lat];
+        const curPt = g.type === "Point" ? g.coordinates : (g.type === "LineString" ? g.coordinates[idx] : g.coordinates[0][idx]);
+        const snap = findSnapTarget([ll.lng, ll.lat], feat.properties?._id, curPt);
+        const pos = snap ? snap.coord : [ll.lng, ll.lat];
+        if (snap) updateSnapIndicator(snap);
+        else hideSnapIndicator();
+        if (g.type === "Point") g.coordinates = pos;
+        else if (g.type === "LineString") g.coordinates[idx] = pos;
         else if (g.type === "Polygon") {
-          g.coordinates[0][idx] = [ll.lng, ll.lat];
-          if (idx === 0) g.coordinates[0][g.coordinates[0].length - 1] = [ll.lng, ll.lat];
+          g.coordinates[0][idx] = pos;
+          if (idx === 0) g.coordinates[0][g.coordinates[0].length - 1] = [...pos];
         }
         refreshEdgeMidpoints();
         liveUpdateFeatureSource(layer);
       });
 
       marker.on("dragend", () => {
+        if (lastSnapTarget?.coord) {
+          marker.setLngLat(lastSnapTarget.coord);
+        }
+        hideSnapIndicator();
         showInspector(feat);
         renderAttributeTable();
       });
@@ -4148,13 +4504,20 @@
       const { lng, lat } = e.lngLat;
       _lastMouseLngLat = [lng, lat];
       renderStatusCoords(lng, lat);
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon";
+      const snap = canSnapTool ? findSnapTarget([lng, lat]) : null;
+      if (snap) updateSnapIndicator(snap);
+      else if (canSnapTool) hideSnapIndicator();
       if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length) {
-        updateDrawPreview([lng, lat]);
+        updateDrawPreview(snap ? snap.coord : [lng, lat]);
       }
     });
 
     map.on("click", (e) => {
-      const coord = [e.lngLat.lng, e.lngLat.lat];
+      const rawCoord = [e.lngLat.lng, e.lngLat.lat];
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon";
+      const snap = canSnapTool ? findSnapTarget(rawCoord) : null;
+      const coord = snap ? snap.coord : rawCoord;
       if (state.tool === "point") {
         const l = getActiveLayer();
         if (!isLayerEditable(l) || l.geometryType !== "point") return;
@@ -4170,6 +4533,19 @@
         return;
       }
       if (state.tool === "line" || state.tool === "polygon" || state.tool === "transect") {
+        const now = Date.now();
+        const curPx = map.project(rawCoord);
+        if (
+          drawCoords.length > 0 &&
+          _lastDrawClickPx &&
+          (now - _lastDrawClickTime) < 350 &&
+          Math.hypot(curPx.x - _lastDrawClickPx.x, curPx.y - _lastDrawClickPx.y) <= 4
+        ) {
+          // Change 8: Ignore rapid second click from double-click finish
+          return;
+        }
+        _lastDrawClickTime = now;
+        _lastDrawClickPx = curPx;
         drawCoords.push(coord);
         updateDrawPreview();
         updateUndoButtons();
@@ -4254,6 +4630,16 @@
       setTool(l.geometryType);
     });
     document.getElementById("btn-finish-draw").addEventListener("click", finishDrawing);
+    document.getElementById("btn-snap")?.addEventListener("click", () => {
+      snapEnabled = !snapEnabled;
+      const b = document.getElementById("btn-snap");
+      if (b) {
+        b.classList.toggle("active", snapEnabled);
+        b.setAttribute("aria-pressed", String(snapEnabled));
+      }
+      if (!snapEnabled) hideSnapIndicator();
+      setStatus(snapEnabled ? "Snapping on" : "Snapping off");
+    });
     document.getElementById("btn-cancel-draw").addEventListener("click", () => setTool("pan"));
     document.getElementById("btn-add-vertex").addEventListener("click", () => {
       const { layer, feat } = findSelectedFeatureAndLayer();
@@ -4580,9 +4966,15 @@
       if (e.target.value === "CUSTOM") {
         e.target.value = state.displayCrs;
         openManageCrsModal();
+      } else if (e.target.value === "__utm__") {
+        e.target.value = state.displayCrs;
+        openUtmZoneModal(e.target);
       } else {
         state.displayCrs = e.target.value;
+        syncCoordFormatVisibility();
         renderProjectInfoBar();
+        const cur = findSelectedFeatureAndLayer();
+        if (cur?.feat) showInspector(cur.feat);
         scheduleAutosave(true);
       }
     });
@@ -4693,16 +5085,97 @@
     document.getElementById("btn-close-crs-manage")?.addEventListener("click", () => crsManageModal?.classList.remove("open"));
     document.getElementById("btn-done-crs-manage")?.addEventListener("click", () => crsManageModal?.classList.remove("open"));
     document.getElementById("btn-crs-cancel-edit")?.addEventListener("click", () => resetCrsForm());
-    document.getElementById("btn-crs-fill-utm")?.addEventListener("click", () => {
-      const zone = Math.max(1, Math.min(60, Number(document.getElementById("crs-utm-zone")?.value) || 17));
-      const hemi = document.getElementById("crs-utm-hemi")?.value === "S" ? "S" : "N";
-      const south = hemi === "S" ? " +south" : "";
-      const epsg = hemi === "N" && zone <= 23 ? `EPSG:${26900 + zone}` : `EPSG:${(hemi === "N" ? 32600 : 32700) + zone}`;
-      document.getElementById("crs-input-name").value = `NAD83 / UTM Zone ${zone}${hemi}`;
-      document.getElementById("crs-input-epsg").value = epsg;
-      document.getElementById("crs-input-units").value = "m";
-      document.getElementById("crs-input-proj4").value = `+proj=utm +zone=${zone}${south} +datum=NAD83 +units=m +no_defs`;
-      showCrsValidation("", null);
+    // Change 2: UTM Zone Picker Modal
+    const utmModal = document.getElementById("utm-zone-modal");
+    let utmTargetSelect = null;
+    let utmApplyCallback = null;
+    function syncUtmDatumAvailability() {
+      const z = Math.max(1, Math.min(60, Math.round(Number(document.getElementById("utm-zone-num")?.value) || 1)));
+      const h = document.getElementById("utm-zone-hemi")?.value === "S" ? "S" : "N";
+      const dSel = document.getElementById("utm-zone-datum");
+      const note = document.getElementById("utm-datum-note");
+      if (!dSel) return;
+      const nadOpt = dSel.querySelector('option[value="NAD83"]');
+      const hasNad = h === "N" && z >= 1 && z <= 23;
+      if (nadOpt) nadOpt.disabled = !hasNad;
+      if (!hasNad) {
+        dSel.value = "WGS84";
+        if (note) note.textContent = "NAD 83 is only defined for UTM zones 1N to 23N, so WGS 84 is used here.";
+      } else {
+        if (note) note.textContent = "NAD 83 is recommended for most U.S. government data in zones 1N–23N.";
+      }
+    }
+    function openUtmZoneModal(targetSelect, onApply = null) {
+      utmTargetSelect = targetSelect || document.getElementById("crs-select");
+      utmApplyCallback = typeof onApply === "function" ? onApply : null;
+      const center = map ? map.getCenter() : { lng: -110.8, lat: 44.5 };
+      const z = Math.max(1, Math.min(60, Math.floor((center.lng + 180) / 6) + 1));
+      const h = center.lat >= 0 ? "N" : "S";
+      const zInp = document.getElementById("utm-zone-num");
+      const hSel = document.getElementById("utm-zone-hemi");
+      const dSel = document.getElementById("utm-zone-datum");
+      if (zInp) zInp.value = String(z);
+      if (hSel) hSel.value = h;
+      if (dSel) dSel.value = (h === "N" && z <= 23) ? "NAD83" : "WGS84";
+      syncUtmDatumAvailability();
+      utmModal?.classList.add("open");
+    }
+    window.__slOpenUtmZoneModal = openUtmZoneModal;
+    document.getElementById("utm-zone-num")?.addEventListener("input", syncUtmDatumAvailability);
+    document.getElementById("utm-zone-hemi")?.addEventListener("change", syncUtmDatumAvailability);
+    document.getElementById("btn-close-utm-modal")?.addEventListener("click", () => { utmApplyCallback = null; utmModal?.classList.remove("open"); });
+    document.getElementById("btn-utm-cancel")?.addEventListener("click", () => { utmApplyCallback = null; utmModal?.classList.remove("open"); });
+    document.getElementById("btn-utm-apply")?.addEventListener("click", () => {
+      const z = Math.max(1, Math.min(60, Math.round(Number(document.getElementById("utm-zone-num")?.value) || 1)));
+      const h = document.getElementById("utm-zone-hemi")?.value === "S" ? "S" : "N";
+      const hasNad = h === "N" && z >= 1 && z <= 23;
+      const datum = (hasNad && document.getElementById("utm-zone-datum")?.value === "NAD83") ? "NAD83" : "WGS84";
+      const epsg = datum === "NAD83"
+        ? `EPSG:${26900 + z}`
+        : `EPSG:${(h === "N" ? 32600 : 32700) + z}`;
+      const south = h === "S" ? " +south" : "";
+      const proj4Str = `+proj=utm +zone=${z}${south} +datum=${datum} +units=m +no_defs`;
+      const name = `${datum === "NAD83" ? "NAD 83" : "WGS 84"} / UTM Zone ${z}${h} (${epsg})`;
+      state.customCrs = state.customCrs || [];
+      if (!state.customCrs.some((c) => c.id === epsg || c.epsg === epsg)) {
+        state.customCrs.push({ id: epsg, name, epsg, proj4: proj4Str, units: "m", groups: ["display", "csv", "layout"] });
+        if (typeof proj4 !== "undefined") {
+          try { proj4.defs(epsg, proj4Str); } catch (_) {}
+        }
+      }
+      const cb = utmApplyCallback;
+      utmApplyCallback = null;
+      if (cb) {
+        syncAllCrsDropdowns();
+        cb({ id: epsg, name, epsg, proj4: proj4Str, units: "m" });
+      } else if (utmTargetSelect?.id === "crs-select") {
+        state.displayCrs = epsg;
+        syncAllCrsDropdowns();
+        syncCoordFormatVisibility();
+        renderProjectInfoBar();
+        const cur = findSelectedFeatureAndLayer();
+        if (cur?.feat) showInspector(cur.feat);
+        scheduleAutosave(true);
+      } else {
+        syncAllCrsDropdowns();
+        if (utmTargetSelect) utmTargetSelect.value = epsg;
+      }
+      utmModal?.classList.remove("open");
+      setStatus(`Selected ${name}`);
+    });
+    ["csv-crs", "np-crs", "ps-crs"].forEach((selId) => {
+      const el = document.getElementById(selId);
+      if (!el) return;
+      let prevVal = el.value;
+      el.addEventListener("focus", () => { prevVal = el.value; });
+      el.addEventListener("change", () => {
+        if (el.value === "__utm__") {
+          el.value = prevVal && prevVal !== "__utm__" ? prevVal : "EPSG:4326";
+          openUtmZoneModal(el);
+        } else {
+          prevVal = el.value;
+        }
+      });
     });
     document.getElementById("btn-crs-test")?.addEventListener("click", () => {
       const p4 = document.getElementById("crs-input-proj4")?.value.trim();
@@ -4922,13 +5395,15 @@
           const file = await handle.getFile();
           setStatus(`Opening ${file.name}…`, { persist: true });
           const data = JSON.parse(await file.text());
-          pushUndo();
+          const nextLm = file.lastModified || 0;
+          applyProjectData(data, handle.name);
           currentFileHandle = handle;
+          currentFileLastModified = nextLm;
           currentFileName = handle.name;
           hasUserEdited = false;
           isDirty = false;
           hasUnsavedFileChanges = false;
-          applyProjectData(data, handle.name);
+          renderProjectInfoBar();
           await idbClearDraft();
           persistLastSavedSnapshot(handle.name);
           document.getElementById("welcome-modal")?.classList.remove("open");
@@ -4951,13 +5426,14 @@
       try {
         setStatus(`Opening ${file.name}…`, { persist: true });
         const data = JSON.parse(await file.text());
-        pushUndo();
+        applyProjectData(data, file.name);
         currentFileHandle = null;
+        currentFileLastModified = 0;
         currentFileName = file.name;
         hasUserEdited = false;
         isDirty = false;
         hasUnsavedFileChanges = false;
-        applyProjectData(data, file.name);
+        renderProjectInfoBar();
         await idbClearDraft();
         persistLastSavedSnapshot(file.name);
         document.getElementById("welcome-modal")?.classList.remove("open");
@@ -5010,7 +5486,9 @@
           const writable = await handle.createWritable();
           await writable.write(jsonText);
           await writable.close();
-          setCurrentFileHandle(handle, handle.name);
+          let lm = Date.now();
+          try { lm = (await handle.getFile()).lastModified || lm; } catch (_) {}
+          setCurrentFileHandle(handle, handle.name, lm);
           markProjectSaved(handle.name);
           setStatus(`Saved ${handle.name}`);
           return true;
@@ -5026,27 +5504,58 @@
       return downloadProjectCopy(fname, jsonText);
     }
 
-    async function saveCurrentProject({ allowSaveAsFallback = false } = {}) {
+    function askSaveConflictChoice() {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("save-conflict-modal");
+        if (!modal) return resolve("cancel");
+        const done = (choice) => {
+          modal.classList.remove("open");
+          resolve(choice);
+        };
+        document.getElementById("btn-conflict-replace").onclick = () => done("replace");
+        document.getElementById("btn-conflict-save-as").onclick = () => done("save-as");
+        document.getElementById("btn-conflict-cancel").onclick = () => done("cancel");
+        modal.classList.add("open");
+      });
+    }
+
+    async function saveCurrentProject({ allowSaveAsFallback = true } = {}) {
       finishActiveEdit();
       if (!hasLoadedProject) return false;
-      const payload = buildProjectPayload();
-      const jsonText = JSON.stringify(payload, null, 2);
       if (typeof window.showSaveFilePicker === "function") {
         if (currentFileHandle && typeof currentFileHandle.createWritable === "function") {
           try {
+            // Ask permission FIRST right after click (before any slow payload build)
             if (currentFileHandle.queryPermission) {
               const q = await currentFileHandle.queryPermission({ mode: "readwrite" });
               if (q !== "granted" && currentFileHandle.requestPermission) {
                 const req = await currentFileHandle.requestPermission({ mode: "readwrite" });
                 if (req !== "granted") {
-                  setStatus("Save canceled — file permission denied.");
+                  setStatus("Nothing was saved — file permission was denied.");
                   return false;
                 }
               }
             }
+            // Check whether file changed on disk since last open/save
+            if (typeof currentFileHandle.getFile === "function") {
+              const diskFile = await currentFileHandle.getFile();
+              if (currentFileLastModified > 0 && diskFile.lastModified && diskFile.lastModified !== currentFileLastModified) {
+                const choice = await askSaveConflictChoice();
+                if (choice === "cancel") {
+                  setStatus("Save canceled — keeping unsaved changes.");
+                  return false;
+                }
+                if (choice === "save-as") {
+                  return saveProjectAs();
+                }
+              }
+            }
+            const payload = buildProjectPayload();
+            const jsonText = JSON.stringify(payload, null, 2);
             const writable = await currentFileHandle.createWritable();
             await writable.write(jsonText);
             await writable.close();
+            try { currentFileLastModified = (await currentFileHandle.getFile()).lastModified || Date.now(); } catch (_) { currentFileLastModified = Date.now(); }
             markProjectSaved(currentFileName || currentFileHandle.name);
             setStatus(`Saved ${currentFileName || currentFileHandle.name}`);
             return true;
@@ -5057,6 +5566,8 @@
         }
         return allowSaveAsFallback ? saveProjectAs() : false;
       }
+      const payload = buildProjectPayload();
+      const jsonText = JSON.stringify(payload, null, 2);
       if (currentFileName) {
         return downloadProjectCopy(currentFileName, jsonText);
       }
@@ -5097,8 +5608,8 @@
       }
     });
 
-    document.getElementById("btn-save-project")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: false }));
-    document.getElementById("btn-save-icon")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: false }));
+    document.getElementById("btn-save-project")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: true }));
+    document.getElementById("btn-save-icon")?.addEventListener("click", () => saveCurrentProject({ allowSaveAsFallback: true }));
     document.getElementById("btn-save-as-project")?.addEventListener("click", saveProjectAs);
 
     // New Project & Unsaved Prompt
@@ -5133,6 +5644,7 @@
       state.selectedSubIndex = -1;
       state.undoStack = [];
       state.redoStack = [];
+      if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
       multiSelectIds = [];
       multiSelectIdx = 0;
       drawCoords = [];
@@ -5149,6 +5661,7 @@
       setBasemap(targetBasemap);
       createLayer("My Places", "point");
       currentFileHandle = null;
+      currentFileLastModified = 0;
       currentFileName = null;
       hasUserEdited = false;
       isDirty = false;
@@ -5328,6 +5841,9 @@
           const guessLat = parsed.headers.find((h) => /^(lat|latitude|y)$/i.test(h));
           if (guessLon) lonSel.value = guessLon;
           if (guessLat) latSel.value = guessLat;
+          document.getElementById("csv-import-warning")?.classList.add("hidden");
+          const impAnyOpen = document.getElementById("btn-csv-import-anyway");
+          if (impAnyOpen) impAnyOpen.disabled = false;
           document.getElementById("csv-modal").classList.add("open");
           setStatus("Ready", { persist: true });
           importInput.value = "";
@@ -5359,38 +5875,209 @@
       importInput.value = "";
     });
 
+    const csvWarnBox = document.getElementById("csv-import-warning");
+    const csvWarnText = document.getElementById("csv-warning-text");
+    const csvImportAnywayBtn = document.getElementById("btn-csv-import-anyway");
+    const hideCsvWarn = () => {
+      if (csvWarnBox) csvWarnBox.classList.add("hidden");
+      if (csvImportAnywayBtn) csvImportAnywayBtn.disabled = false;
+    };
     document.getElementById("btn-cancel-csv").addEventListener("click", () => {
+      hideCsvWarn();
       document.getElementById("csv-modal").classList.remove("open");
       pendingCsv = null;
     });
-    document.getElementById("btn-confirm-csv").addEventListener("click", () => {
+    document.getElementById("btn-csv-go-back")?.addEventListener("click", hideCsvWarn);
+    ["csv-lon-col", "csv-lat-col", "csv-crs"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", hideCsvWarn);
+    });
+
+    function executeCsvImport(skipValidation = false) {
       if (!pendingCsv) return;
       const lonCol = document.getElementById("csv-lon-col").value;
       const latCol = document.getElementById("csv-lat-col").value;
       const srcCrs = document.getElementById("csv-crs").value;
-      const features = [];
+      const isDeg = getCrsUnits(srcCrs) === "deg";
+
+      let badNumCount = 0;
+      let badRangeCount = 0;
+      let firstBadEx = null;
+      let allLookLikeDeg = true;
+      const validFeatures = [];
+
       pendingCsv.records.forEach((rec) => {
-        const x = Number(rec[lonCol]);
-        const y = Number(rec[latCol]);
-        if (Number.isFinite(x) && Number.isFinite(y)) {
-          features.push({
-            type: "Feature",
-            properties: { ...rec },
-            geometry: { type: "Point", coordinates: [x, y] }
-          });
+        const rx = String(rec[lonCol] ?? "").trim();
+        const ry = String(rec[latCol] ?? "").trim();
+        if (rx === "" || ry === "") { badNumCount++; return; }
+        const x = Number(rx);
+        const y = Number(ry);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) { badNumCount++; return; }
+        if (Math.abs(x) > 180 || Math.abs(y) > 90) allLookLikeDeg = false;
+
+        if (isDeg) {
+          if (Math.abs(x) > 180 || Math.abs(y) > 90) {
+            badRangeCount++;
+            if (!firstBadEx) firstBadEx = `X = ${rx}, Y = ${ry}`;
+            return;
+          }
+          validFeatures.push({ type: "Feature", properties: { ...rec }, geometry: { type: "Point", coordinates: [x, y] } });
+        } else {
+          const out = reprojectCoord([x, y], srcCrs, "EPSG:4326");
+          if (!out || !Number.isFinite(out[0]) || !Number.isFinite(out[1]) || Math.abs(out[0]) > 180 || Math.abs(out[1]) > 90) {
+            badRangeCount++;
+            if (!firstBadEx) firstBadEx = `X = ${rx}, Y = ${ry}`;
+            return;
+          }
+          validFeatures.push({ type: "Feature", properties: { ...rec }, geometry: { type: "Point", coordinates: [out[0], out[1]] } });
         }
       });
-      const fc = reprojectGeoJSON({ type: "FeatureCollection", features }, srcCrs);
+
+      const numericTotal = validFeatures.length + badRangeCount;
+      const looksLikeDegProblem = !isDeg && numericTotal > 0 && allLookLikeDeg;
+
+      if (!skipValidation && (badRangeCount > 0 || looksLikeDegProblem)) {
+        const parts = [];
+        if (badRangeCount > 0) {
+          if (isDeg) {
+            parts.push(`${badRangeCount === numericTotal ? "All " + badRangeCount : badRangeCount} of ${numericTotal} rows are outside the range for latitude and longitude. The first is ${firstBadEx}. These look like meters or feet, so choose a projected coordinate system such as a UTM zone.`);
+          } else {
+            parts.push(`${badRangeCount === numericTotal ? "All " + badRangeCount : badRangeCount} of ${numericTotal} rows do not land on a real place on Earth in ${getCrsDisplayName(srcCrs)}. The first is ${firstBadEx}. Check that your X/Y columns and coordinate system match.`);
+          }
+        } else if (looksLikeDegProblem) {
+          parts.push(`All ${numericTotal} rows have X within ±180 and Y within ±90, which look like latitude and longitude degrees rather than ${getCrsDisplayName(srcCrs)}. Choose WGS 84 (EPSG:4326) if these are degrees.`);
+        }
+        if (badNumCount > 0) {
+          parts.push(`${badNumCount} row${badNumCount === 1 ? "" : "s"} had blank or non-numeric coordinates.`);
+        }
+        if (validFeatures.length === 0) {
+          parts.push("No valid rows are left to import.");
+        }
+        if (csvImportAnywayBtn) csvImportAnywayBtn.disabled = validFeatures.length === 0;
+        if (csvWarnText) csvWarnText.textContent = parts.join(" ");
+        csvWarnBox?.classList.remove("hidden");
+        return;
+      }
+
+      if (validFeatures.length === 0) {
+        if (csvImportAnywayBtn) csvImportAnywayBtn.disabled = true;
+        if (csvWarnText) csvWarnText.textContent = "No valid rows are left to import. Check your column choices and coordinate system.";
+        csvWarnBox?.classList.remove("hidden");
+        return;
+      }
+
+      hideCsvWarn();
       pushUndo();
-      const l = createLayer(pendingCsv.name, "point", fc);
+      const l = createLayer(pendingCsv.name, "point", { type: "FeatureCollection", features: validFeatures });
       document.getElementById("csv-modal").classList.remove("open");
       pendingCsv = null;
       refreshAll();
       zoomToLayer(l);
-      setStatus(`Imported ${l.name}`);
-    });
+      const skippedTotal = badNumCount + badRangeCount;
+      const skipNote = skippedTotal > 0 ? ` (${skippedTotal} skipped)` : "";
+      setStatus(`Imported ${validFeatures.length} point${validFeatures.length === 1 ? "" : "s"} into ${l.name}${skipNote}.`);
+    }
+    document.getElementById("btn-confirm-csv").addEventListener("click", () => executeCsvImport(false));
+    document.getElementById("btn-csv-import-anyway")?.addEventListener("click", () => executeCsvImport(true));
 
     const rasterInfoModal = document.getElementById("raster-info-modal");
+    // Change 6: Resizable left panel & attribute table (persisted in localStorage, not in project file)
+    (function wireResizers() {
+      const sb = document.querySelector(".sidebar");
+      const sbHandle = document.getElementById("sidebar-resizer");
+      const drawer = document.getElementById("attr-drawer");
+      const tbHandle = document.getElementById("table-resizer");
+      const SB_KEY = "starlight_gis_sidebar_w";
+      const TB_KEY = "starlight_gis_table_h";
+      const clampSb = (w) => Math.max(240, Math.min(600, window.innerWidth - 320, Math.round(w)));
+      const clampTb = (h) => Math.max(120, Math.min(Math.round(window.innerHeight * 0.7), Math.round(h)));
+
+      if (sb && sbHandle) {
+        const savedSb = Number(localStorage.getItem(SB_KEY));
+        if (Number.isFinite(savedSb) && savedSb >= 240) {
+          const w = clampSb(savedSb);
+          sb.style.width = w + "px";
+          sbHandle.setAttribute("aria-valuenow", String(w));
+        }
+        const applySb = (w) => {
+          const cw = clampSb(w);
+          sb.style.width = cw + "px";
+          sbHandle.setAttribute("aria-valuenow", String(cw));
+          localStorage.setItem(SB_KEY, String(cw));
+          map?.resize();
+        };
+        sbHandle.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          sbHandle.setPointerCapture?.(e.pointerId);
+          sbHandle.classList.add("dragging");
+          const onMove = (ev) => applySb(ev.clientX);
+          const onUp = () => {
+            sbHandle.classList.remove("dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+        sbHandle.addEventListener("dblclick", () => {
+          sb.style.width = "";
+          localStorage.removeItem(SB_KEY);
+          map?.resize();
+        });
+        sbHandle.addEventListener("keydown", (e) => {
+          const step = e.shiftKey ? 48 : 16;
+          if (e.key === "ArrowRight") { e.preventDefault(); applySb(sb.getBoundingClientRect().width + step); }
+          else if (e.key === "ArrowLeft") { e.preventDefault(); applySb(sb.getBoundingClientRect().width - step); }
+        });
+      }
+
+      if (drawer && tbHandle) {
+        const savedTb = Number(localStorage.getItem(TB_KEY));
+        if (Number.isFinite(savedTb) && savedTb >= 120) {
+          const h = clampTb(savedTb);
+          drawer.style.height = h + "px";
+          tbHandle.setAttribute("aria-valuenow", String(h));
+        }
+        const applyTb = (h) => {
+          const ch = clampTb(h);
+          drawer.style.height = ch + "px";
+          tbHandle.setAttribute("aria-valuenow", String(ch));
+          localStorage.setItem(TB_KEY, String(ch));
+          map?.resize();
+        };
+        tbHandle.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          tbHandle.setPointerCapture?.(e.pointerId);
+          tbHandle.classList.add("dragging");
+          const startY = e.clientY;
+          const startH = drawer.getBoundingClientRect().height;
+          const onMove = (ev) => applyTb(startH + (startY - ev.clientY));
+          const onUp = () => {
+            tbHandle.classList.remove("dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+        tbHandle.addEventListener("dblclick", () => {
+          drawer.style.height = "";
+          localStorage.removeItem(TB_KEY);
+          map?.resize();
+        });
+        tbHandle.addEventListener("keydown", (e) => {
+          const step = e.shiftKey ? 48 : 16;
+          if (e.key === "ArrowUp") { e.preventDefault(); applyTb(drawer.getBoundingClientRect().height + step); }
+          else if (e.key === "ArrowDown") { e.preventDefault(); applyTb(drawer.getBoundingClientRect().height - step); }
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        if (sb && sb.style.width) sb.style.width = clampSb(parseFloat(sb.style.width)) + "px";
+        if (drawer && drawer.style.height) drawer.style.height = clampTb(parseFloat(drawer.style.height)) + "px";
+      });
+    })();
+    syncCoordFormatVisibility();
+
     document.getElementById("btn-close-raster-info")?.addEventListener("click", () => {
       rasterInfoModal?.classList.remove("open");
     });
@@ -5575,14 +6262,16 @@
       if (btnResume) {
         btnResume.onclick = () => {
           try {
-            currentFileHandle = null;
+            applyProjectData(draft.payload, draft.fileName || draft.projectName);
+            currentFileHandle = draft.fileHandle || null;
+            currentFileLastModified = draft.fileLastModified || 0;
             currentFileName = draft.fileName || null;
             hasUserEdited = true;
             isDirty = false;
             hasUnsavedFileChanges = true;
             unsavedSinceAt = draft.savedAt || Date.now();
             lastFileSavedAt = lastSaved?.savedAt || 0;
-            applyProjectData(draft.payload, draft.fileName || draft.projectName);
+            renderProjectInfoBar();
             modal.classList.remove("open");
             setStatus("Resumed unsaved work from browser cache");
             checkSaveReminder();
@@ -5595,14 +6284,16 @@
       if (btnResumeSaved) {
         btnResumeSaved.onclick = async () => {
           try {
-            currentFileHandle = null;
+            applyProjectData(lastSaved.payload, lastSaved.fileName || lastSaved.projectName);
+            currentFileHandle = lastSaved.fileHandle || null;
+            currentFileLastModified = lastSaved.fileLastModified || 0;
             currentFileName = lastSaved.fileName || null;
             hasUserEdited = false;
             isDirty = false;
             hasUnsavedFileChanges = false;
             unsavedSinceAt = 0;
             lastFileSavedAt = lastSaved.savedAt || Date.now();
-            applyProjectData(lastSaved.payload, lastSaved.fileName || lastSaved.projectName);
+            renderProjectInfoBar();
             await idbClearDraft();
             modal.classList.remove("open");
             setStatus(`Resumed ${lastSaved.fileName || lastSaved.projectName || "saved project"}`);
@@ -5627,12 +6318,14 @@
               const writable = await handle.createWritable();
               await writable.write(jsonText);
               await writable.close();
-              currentFileHandle = handle;
-              currentFileName = handle.name;
+              let lm = Date.now();
+              try { lm = (await handle.getFile()).lastModified || lm; } catch (_) {}
+              applyProjectData(draft.payload, handle.name);
+              setCurrentFileHandle(handle, handle.name, lm);
               hasUserEdited = false;
               isDirty = false;
               hasUnsavedFileChanges = false;
-              applyProjectData(draft.payload, handle.name);
+              renderProjectInfoBar();
               await idbClearDraft();
               persistLastSavedSnapshot(handle.name, draft.payload);
               modal.classList.remove("open");
@@ -5750,6 +6443,7 @@
     registerCustomCrsList,
     clearCustomCrsDefs,
     openManageCrsModal: () => document.querySelector(".btn-open-crs-manager")?.click(),
+    openUtmZoneModal: (targetSelect, onApply) => { if (typeof window.__slOpenUtmZoneModal === "function") window.__slOpenUtmZoneModal(targetSelect, onApply); },
     float32ToBase64,
     base64ToFloat32,
     snapshotStateForUndo,

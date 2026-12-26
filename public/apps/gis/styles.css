@@ -324,8 +324,6 @@ html, body {
 /* Left Sidebar */
 .sidebar {
   width: 300px;
-  min-width: 260px;
-  max-width: 360px;
   background: var(--bg-panel);
   border-right: 1px solid var(--border);
   display: flex;
@@ -1373,4 +1371,84 @@ body.no-project .requires-project {
   font-weight: 600;
   white-space: nowrap;
   padding: 1px 5px;
+}
+
+/* Lesson 1 Tools (v1.8.0-beta) */
+.snap-toggle-btn.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #60a5fa;
+}
+.snap-indicator {
+  position: absolute;
+  pointer-events: none;
+  z-index: 25;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  border: 2px solid #2563eb;
+  background: rgba(37, 99, 235, 0.18);
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.9);
+}
+.snap-indicator.vertex {
+  border-radius: 1px;
+}
+.snap-indicator.edge {
+  border-radius: 50%;
+  border-color: #059669;
+  background: rgba(5, 150, 105, 0.18);
+}
+.panel-resizer-v {
+  width: 6px;
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 15;
+  touch-action: none;
+}
+.panel-resizer-v:hover,
+.panel-resizer-v:focus-visible,
+.panel-resizer-v.dragging {
+  background: rgba(37, 99, 235, 0.28);
+  outline: none;
+}
+.panel-resizer-h {
+  height: 6px;
+  width: 100%;
+  flex: 0 0 6px;
+  cursor: row-resize;
+  background: transparent;
+  position: relative;
+  z-index: 15;
+  touch-action: none;
+}
+.panel-resizer-h:hover,
+.panel-resizer-h:focus-visible,
+.panel-resizer-h.dragging {
+  background: rgba(37, 99, 235, 0.28);
+  outline: none;
+}
+.attr-drawer.collapsed .panel-resizer-h {
+  display: none;
+}
+.csv-warning-box {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.csv-warning-box.hidden {
+  display: none;
+}
+.csv-warning-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
