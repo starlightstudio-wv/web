@@ -991,10 +991,11 @@
       } catch (_) {}
       try { refreshAll(); } catch (_) {}
       try { renderProjectInfoBar(); } catch (_) {}
-      throw new Error(err?.message || "Something in this project file could not be read.");
+      console.error("Failed to open project:", err);
+      throw new Error("This file is damaged or couldn't be read.");
     }
 
-    // 3. L1-F9: Clear undo/redo, selection, and layout undo stacks only after load succeeds
+    // 3. L1-F9 & L1-S1: Clear undo/redo, selection, and layout undo stacks BEFORE updating Undo button
     state.undoStack = [];
     state.redoStack = [];
     state.selectedFeatureId = null;
@@ -1003,12 +1004,12 @@
     state.selectedSubIndex = -1;
     multiSelectIds = [];
     multiSelectIdx = 0;
+    if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
     clearVertexMarkers();
     showInspector(null);
     updateMultiNav();
     syncSelectButtonLabel();
     updateUndoButtons();
-    if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
   }
 
   function setCurrentFileHandle(handle, name, lastModified = null) {
@@ -2074,6 +2075,7 @@
 
     for (let i = state.layers.length - 1; i >= 0; i--) {
       const l = state.layers[i];
+      if (!l.visible) clearHiddenLayerSelection(l);
       const srcId = `src_${l.id}`;
       const vis = l.visible ? "visible" : "none";
       const gtype = l.geometryType || detectGeometryType(l.geojson);
@@ -2332,11 +2334,40 @@
     syncHighlightOverlay();
   }
 
+  function clearHiddenLayerSelection(l) {
+    if (!l || l.visible) return false;
+    const layerFeatIds = new Set((l.geojson?.features || []).map((f) => f.properties?._id).filter(Boolean));
+    const hadLayerSel = (Array.isArray(l.selectedFeatureIds) && l.selectedFeatureIds.length > 0) || !!l.selectedFeatureId;
+    const hadGlobalSel = l.id === state.activeLayerId || (state.selectedFeatureId && layerFeatIds.has(state.selectedFeatureId));
+    if (!hadLayerSel && !hadGlobalSel) return false;
+    l.selectedFeatureIds = [];
+    l.selectedFeatureId = null;
+    if (l.id === state.activeLayerId) {
+      state.selectedFeatureIds = [];
+      state.selectedFeatureId = null;
+      state.selectedSubType = "feature";
+      state.selectedSubIndex = -1;
+      multiSelectIds = [];
+      multiSelectIdx = 0;
+      clearVertexMarkers();
+      showInspector(null);
+      updateMultiNav();
+      syncSelectButtonLabel();
+    } else if (state.selectedFeatureId && layerFeatIds.has(state.selectedFeatureId)) {
+      state.selectedFeatureId = null;
+      state.selectedSubType = "feature";
+      state.selectedSubIndex = -1;
+      clearVertexMarkers();
+      showInspector(null);
+    }
+    return true;
+  }
+
   function syncHighlightOverlay() {
     if (!map || !map.getStyle()) return;
     const fc = { type: "FeatureCollection", features: [] };
     for (const l of state.layers) {
-      if (l.geometryType === "raster") continue;
+      if (!l.visible || l.geometryType === "raster") continue;
       const lIds = new Set(l.selectedFeatureIds || []);
       if (l.selectedFeatureId) lIds.add(l.selectedFeatureId);
       if (l.id === state.activeLayerId) {
@@ -2710,6 +2741,10 @@
       card.querySelector('input[type="checkbox"]').addEventListener("click", (e) => {
         e.stopPropagation();
         l.visible = e.target.checked;
+        if (!l.visible) {
+          clearHiddenLayerSelection(l);
+          renderAttributeTable();
+        }
         syncMapLayers();
         updateToolAvailability();
         if (typeof unlockedHooks.renderAnalysisParams === "function") unlockedHooks.renderAnalysisParams();
@@ -4467,7 +4502,7 @@
 
     document.addEventListener("pointerdown", (e) => {
       if (state.tool !== "point" && state.tool !== "line" && state.tool !== "polygon") return;
-      if (e.target && e.target.closest && e.target.closest("#map .maplibregl-canvas, .maplibregl-control-container, #draw-helper, #inspector-card, #btn-undo")) return;
+      if (e.target && e.target.closest && e.target.closest("#map .maplibregl-canvas, .maplibregl-control-container, #draw-helper, #inspector-card, #btn-undo, #btn-snap")) return;
       finishActiveEdit();
     }, true);
 
@@ -5137,19 +5172,42 @@
       const proj4Str = `+proj=utm +zone=${z}${south} +datum=${datum} +units=m +no_defs`;
       const name = `${datum === "NAD83" ? "NAD 83" : "WGS 84"} / UTM Zone ${z}${h} (${epsg})`;
       state.customCrs = state.customCrs || [];
-      if (!state.customCrs.some((c) => c.id === epsg || c.epsg === epsg)) {
-        state.customCrs.push({ id: epsg, name, epsg, proj4: proj4Str, units: "m", groups: ["display", "csv", "layout"] });
+      const isSameUtmDef = (entry) => {
+        if (!entry || !entry.proj4) return false;
+        const p = String(entry.proj4).toLowerCase();
+        if (!/\+proj=utm\b/.test(p)) return false;
+        const zm = p.match(/\+zone=(\d+)\b/);
+        if (!zm || Number(zm[1]) !== z) return false;
+        if (/\+south\b/.test(p) !== (h === "S")) return false;
+        const dm = p.match(/\+datum=([a-z0-9_-]+)/);
+        const entryDatum = dm ? dm[1] : "";
+        return entryDatum === datum.toLowerCase();
+      };
+      const existing = state.customCrs.find((c) => (c.epsg === epsg || c.id === epsg) && isSameUtmDef(c));
+      let chosenEntry = existing || null;
+      if (!chosenEntry) {
+        let newId = epsg;
+        let suffix = 2;
+        while (state.customCrs.some((c) => c.id === newId) || BUILTIN_CRS.some((c) => c.id === newId)) {
+          newId = `${epsg}-${suffix++}`;
+        }
+        chosenEntry = { id: newId, name, epsg, proj4: proj4Str, units: "m", groups: ["display", "csv", "layout"] };
+        state.customCrs.push(chosenEntry);
         if (typeof proj4 !== "undefined") {
-          try { proj4.defs(epsg, proj4Str); } catch (_) {}
+          try {
+            proj4.defs(chosenEntry.id, chosenEntry.proj4);
+            registeredCustomCrsIds.add(chosenEntry.id);
+          } catch (_) {}
         }
       }
+      const chosenId = findCrsEntry(chosenEntry.id) ? chosenEntry.id : "EPSG:4326";
       const cb = utmApplyCallback;
       utmApplyCallback = null;
       if (cb) {
         syncAllCrsDropdowns();
-        cb({ id: epsg, name, epsg, proj4: proj4Str, units: "m" });
+        cb(chosenEntry);
       } else if (utmTargetSelect?.id === "crs-select") {
-        state.displayCrs = epsg;
+        state.displayCrs = chosenId;
         syncAllCrsDropdowns();
         syncCoordFormatVisibility();
         renderProjectInfoBar();
@@ -5158,10 +5216,12 @@
         scheduleAutosave(true);
       } else {
         syncAllCrsDropdowns();
-        if (utmTargetSelect) utmTargetSelect.value = epsg;
+        if (utmTargetSelect && Array.from(utmTargetSelect.options).some((o) => o.value === chosenId)) {
+          utmTargetSelect.value = chosenId;
+        }
       }
       utmModal?.classList.remove("open");
-      setStatus(`Selected ${name}`);
+      setStatus(`Selected ${chosenEntry.name}`);
     });
     ["csv-crs", "np-crs", "ps-crs"].forEach((selId) => {
       const el = document.getElementById(selId);
@@ -5653,8 +5713,9 @@
       showInspector(null);
       document.getElementById("attr-drawer")?.classList.add("collapsed");
       setTool("pan");
-      registerCustomCrsList([]);
       const targetCrs = displayCrs || "EPSG:4326";
+      const keepCustom = (state.customCrs || []).find((c) => c.id === targetCrs);
+      registerCustomCrsList(keepCustom ? [keepCustom] : []);
       state.displayCrs = findCrsEntry(targetCrs) ? targetCrs : "EPSG:4326";
       syncAllCrsDropdowns();
       const targetBasemap = basemap && (isUnlocked() || PREVIEW_BASEMAPS.has(basemap)) ? basemap : "osm";
