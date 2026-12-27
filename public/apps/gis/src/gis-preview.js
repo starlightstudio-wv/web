@@ -1570,6 +1570,38 @@
     }
   }
 
+  // Draw one point symbol on any canvas, the same size as on the map (radius in pixels)
+  function drawPointSymbol(ctx, shape, x, y, radius, fill, stroke, strokeW) {
+    ctx.save();
+    if (!shape || shape === "circle") {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.lineWidth = strokeW;
+    } else {
+      const k = radius / 20;
+      ctx.translate(x - 48 * k, y - 48 * k);
+      ctx.scale(k, k);
+      buildSymbolPath(ctx, shape);
+      ctx.lineWidth = Math.max(1.5, strokeW * 2.4);
+      ctx.lineJoin = "round";
+    }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    if (fill) { ctx.fillStyle = fill; ctx.fill("evenodd"); }
+    ctx.restore();
+  }
+
+  function legendSymbolHtml(item, maxR) {
+    const w = Math.ceil(maxR * 2.8) + 4;
+    const h = Math.ceil(item.radius * 2.8) + 4;
+    const c = document.createElement("canvas");
+    c.width = w * 2;
+    c.height = h * 2;
+    const ctx = c.getContext("2d");
+    ctx.scale(2, 2);
+    drawPointSymbol(ctx, item.shape, w / 2, h / 2, item.radius, item.color, item.stroke || "#1e293b", 1);
+    return `<img src="${c.toDataURL()}" width="${w}" height="${h}" alt="" style="flex-shrink:0;" />`;
+  }
+
   function getVectorSymbolImage(shape, fillHex, strokeHex, strokeW, fillOp, strokeOp) {
     const key = `sl-vec-${shape}-${fillHex}-${strokeHex}-${strokeW}-${fillOp}-${strokeOp}`.replace(/[^a-z0-9_-]/gi, "_");
     if (!map) return key;
@@ -1806,9 +1838,11 @@
     } else {
       raw = computeJenksBreaks(sorted, k);
     }
+    const allowMax = method !== "equal" && method !== "stddev";
     const clean = [];
     for (const b of raw) {
-      if (b > min && b < max && (!clean.length || b > clean[clean.length - 1] + 1e-9)) {
+      const belowTop = allowMax ? b <= max : b < max;
+      if (b > min && belowTop && (!clean.length || b > clean[clean.length - 1] + 1e-9)) {
         clean.push(b);
       }
     }
@@ -1910,6 +1944,67 @@
     return getRasterUniqueValuesInfo(raster, maxCount).values;
   }
 
+  function formatLegendNumbers(values) {
+    const finite = values.filter((v) => Number.isFinite(v));
+    if (!finite.length) return values.map(() => "—");
+    const allWhole = finite.every((v) => Math.abs(v - Math.round(v)) < 1e-9);
+    let decimals = allWhole ? 0 : 1;
+    if (decimals > 0) {
+      const distinct = Array.from(new Set(finite));
+      while (decimals < 3) {
+        const seen = new Set();
+        let collision = false;
+        for (const v of distinct) {
+          const s = v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+          if (seen.has(s)) { collision = true; break; }
+          seen.add(s);
+        }
+        if (!collision) break;
+        decimals++;
+      }
+    }
+    return values.map((v) => Number.isFinite(v)
+      ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+      : "—");
+  }
+
+  function formatClassRangeLabel(loStr, hiStr, loVal, hiVal) {
+    if (Math.abs(hiVal - loVal) < 1e-9 || loStr === hiStr) return loStr;
+    return `${loStr} – ${hiStr}`;
+  }
+
+  function pickProportionalLegendValues(maxVal) {
+    if (!Number.isFinite(maxVal) || maxVal <= 0) return [];
+    const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
+    const mults = [5, 2, 1];
+    const cands = [];
+    for (let exp = 0; exp >= -4; exp--) {
+      const base = mag * Math.pow(10, exp);
+      for (const m of mults) {
+        const v = Number((m * base).toPrecision(6));
+        if (v > 0 && v <= maxVal) cands.push(v);
+      }
+    }
+    if (!cands.length) return [maxVal];
+    const top = cands[0];
+    const picked = [top];
+    const midTarget = top / 5;
+    const lowTarget = top / 50;
+    const pickClosest = (target) => {
+      let best = null;
+      let bestRatio = Infinity;
+      for (const c of cands) {
+        if (picked.includes(c) || c >= picked[picked.length - 1]) continue;
+        const ratio = Math.abs(Math.log(c / target));
+        if (ratio < bestRatio) { bestRatio = ratio; best = c; }
+      }
+      if (best !== null) picked.push(best);
+    };
+    pickClosest(midTarget);
+    pickClosest(lowTarget);
+    return picked;
+  }
+
   function computePaint(layer) {
     const s = layer.style;
     if (layer.geometryType === "raster" && layer.raster) {
@@ -1962,10 +2057,10 @@
               return sampleRampColor(ramp, mapValueWithMidpoint((lo + hi) / 2, min, max, s.midpoint));
             })
           : sampleRampColors(ramp, classCount);
+        const rBounds = [min, ...breaks, max];
+        const rLabels = formatLegendNumbers(rBounds);
         for (let i = 0; i < classCount; i++) {
-          const lo = i === 0 ? min : breaks[i - 1];
-          const hi = i === classCount - 1 ? max : breaks[i];
-          legendItems.push({ label: `${lo.toFixed(1)} – ${hi.toFixed(1)}`, color: colors[i] });
+          legendItems.push({ label: formatClassRangeLabel(rLabels[i], rLabels[i + 1], rBounds[i], rBounds[i + 1]), color: colors[i] });
         }
       }
       return { colorExpr: s.fill, strokeExpr: s.stroke, radiusExpr: 7, legendItems, continuousMeta };
@@ -2066,23 +2161,50 @@
               colorExpr = colors[0];
             }
             vectorPaintMeta = { mode: "graduated", gradMode: "classes", field: s.field, min, max, breaks, colors, ramp, midpoint: hasCustomMid ? Number(s.midpoint) : null };
+            const vLabels = formatLegendNumbers(bounds);
+            // When the top class is the maximum alone, the class below it ends at the next-largest value.
+            const below = breaks[breaks.length - 1] === max ? Math.max(...nums.filter((n) => n < max)) : null;
             for (let i = 0; i < colors.length; i++) {
-              legendItems.push({ label: `${bounds[i].toFixed(1)} – ${bounds[i + 1].toFixed(1)}`, color: colors[i] });
+              const nextToTop = below !== null && i === colors.length - 2;
+              const hi = nextToTop ? below : bounds[i + 1];
+              const hiLbl = nextToTop ? formatLegendNumbers([...bounds, below]).pop() : vLabels[i + 1];
+              legendItems.push({ label: formatClassRangeLabel(vLabels[i], hiLbl, bounds[i], hi), color: colors[i] });
             }
           }
         }
       }
     } else if (s.mode === "proportional" && s.field) {
-      const nums = features.map((f) => Number(f.properties?.[s.field])).filter((n) => !Number.isNaN(n));
+      const nums = features
+        .map((f) => {
+          const rv = f.properties?.[s.field];
+          return (rv === null || rv === undefined || rv === "") ? NaN : Number(rv);
+        })
+        .filter((n) => Number.isFinite(n) && n > 0);
       if (nums.length) {
         const min = Math.min(...nums);
         const max = Math.max(...nums);
-        if (max > min) {
-          radiusExpr = ["interpolate", ["linear"], ["to-number", ["get", s.field], min], min, 4, max, 20];
-          vectorPaintMeta = { mode: "proportional", field: s.field, min, max };
-          legendItems.push({ label: `Min (${min}) → 4px`, color: s.fill });
-          legendItems.push({ label: `Max (${max}) → 20px`, color: s.fill });
-        }
+        const maxR = Math.max(3, 3 * Number(s.size ?? 7));
+        const valExpr = ["to-number", ["get", s.field], -1];
+        radiusExpr = [
+          "case",
+          ["all", ["has", s.field], [">", valExpr, 0]],
+          ["max", 1.5, ["*", maxR, ["sqrt", ["/", valExpr, max]]]],
+          0
+        ];
+        vectorPaintMeta = { mode: "proportional", field: s.field, min, max, maxR };
+        const roundVals = pickProportionalLegendValues(max);
+        roundVals.forEach((v) => {
+          const r = Math.max(1.5, maxR * Math.sqrt(v / max));
+          legendItems.push({
+            type: "proportional",
+            value: v,
+            radius: r,
+            label: v.toLocaleString("en-US"),
+            color: s.fill,
+            stroke: s.stroke,
+            shape: s.pointShape || "circle"
+          });
+        });
       }
     }
 
@@ -2213,7 +2335,10 @@
           map.setPaintProperty(ptId, "circle-opacity", fillOp);
           map.setPaintProperty(ptId, "circle-stroke-color", l.style.mode === "category" ? strokeExpr : l.style.stroke);
           map.setPaintProperty(ptId, "circle-stroke-opacity", strokeOp);
-          map.setPaintProperty(ptId, "circle-stroke-width", strokeW);
+          const propStrokeW = (l.style.mode === "proportional" && l.style.field && Array.isArray(radiusExpr))
+            ? ["case", [">", radiusExpr, 0], strokeW, 0]
+            : strokeW;
+          map.setPaintProperty(ptId, "circle-stroke-width", propStrokeW);
           map.setLayerZoomRange(ptId, minZ, maxZ);
           map.setLayoutProperty(symId, "visibility", "none");
         } else {
@@ -3088,20 +3213,24 @@
     if (midpointRow) midpointRow.classList.toggle("hidden", !showMidpoint);
     const midpointEl = document.getElementById("grad-midpoint");
     if (midpointEl && midpointEl !== document.activeElement) midpointEl.value = s.midpoint !== undefined && s.midpoint !== null ? s.midpoint : "";
+    let usingValidCustomBreaks = false;
     const customBreaksNote = document.getElementById("raster-custom-breaks-note");
-    if (customBreaksNote) {
-      if (showCustomBreaks && typeof s.customBreaks === "string" && s.customBreaks.trim()) {
-        let min = 0, max = 0, hasData = false;
-        if (isRaster && l.raster) {
-          const nums = sampleRasterValuesForStats(l.raster, 4000);
-          min = Number.isFinite(l.raster.min) ? l.raster.min : (nums.length ? Math.min(...nums) : 0);
-          max = Number.isFinite(l.raster.max) ? l.raster.max : (nums.length ? Math.max(...nums) : min);
-          hasData = true;
-        } else if (isGradVector && s.field) {
-          const nums = (l.geojson.features || []).map((f) => Number(f.properties?.[s.field])).filter((n) => !Number.isNaN(n));
-          if (nums.length) { min = Math.min(...nums); max = Math.max(...nums); hasData = true; }
-        }
-        const info = hasData ? inspectCustomBreaks(s.customBreaks, min, max) : { badTokens: [], outOfRange: [] };
+    if (showCustomBreaks && typeof s.customBreaks === "string" && s.customBreaks.trim()) {
+      let min = 0, max = 0, hasData = false;
+      if (isRaster && l.raster) {
+        const nums = sampleRasterValuesForStats(l.raster, 4000);
+        min = Number.isFinite(l.raster.min) ? l.raster.min : (nums.length ? Math.min(...nums) : 0);
+        max = Number.isFinite(l.raster.max) ? l.raster.max : (nums.length ? Math.max(...nums) : min);
+        hasData = true;
+      } else if (isGradVector && s.field) {
+        const nums = (l.geojson.features || []).map((f) => Number(f.properties?.[s.field])).filter((n) => !Number.isNaN(n));
+        if (nums.length) { min = Math.min(...nums); max = Math.max(...nums); hasData = true; }
+      }
+      const info = hasData ? inspectCustomBreaks(s.customBreaks, min, max) : { valid: parseCustomBreaks(s.customBreaks), badTokens: [], outOfRange: [] };
+      usingValidCustomBreaks = (info.valid || []).length > 0;
+      if (customBreaksNote) {
+        const msgs = [];
+        if (usingValidCustomBreaks) msgs.push("Clear Custom Breaks to use a method.");
         const parts = [];
         if (info.badTokens.length) parts.push(`${info.badTokens.join(", ")} (not a number)`);
         if (info.outOfRange.length) {
@@ -3110,18 +3239,23 @@
           const oorLbl = info.outOfRange.length === 2 ? `${info.outOfRange[0]} and ${info.outOfRange[1]}` : info.outOfRange.join(", ");
           parts.push(`${oorLbl} (not between ${minLbl} and ${maxLbl})`);
         }
-        if (parts.length) {
-          customBreaksNote.textContent = `Not used: ${parts.join(", ")}.`;
+        if (parts.length) msgs.push(`Not used: ${parts.join(", ")}.`);
+        if (msgs.length) {
+          customBreaksNote.textContent = msgs.join(" ");
           customBreaksNote.classList.remove("hidden");
         } else {
           customBreaksNote.textContent = "";
           customBreaksNote.classList.add("hidden");
         }
-      } else {
-        customBreaksNote.textContent = "";
-        customBreaksNote.classList.add("hidden");
       }
+    } else if (customBreaksNote) {
+      customBreaksNote.textContent = "";
+      customBreaksNote.classList.add("hidden");
     }
+    const gradClassesEl = document.getElementById("grad-classes");
+    const gradMethodEl = document.getElementById("grad-method");
+    if (gradClassesEl) gradClassesEl.disabled = usingValidCustomBreaks;
+    if (gradMethodEl) gradMethodEl.disabled = usingValidCustomBreaks;
     document.getElementById("grad-continuous-opts").classList.toggle("hidden", isRaster || (s.gradMode || "classes") !== "continuous");
     document.getElementById("label-field").closest(".form-row").classList.toggle("hidden", isRaster);
     if (isRaster) document.getElementById("label-style-opts").classList.add("hidden");
@@ -3143,12 +3277,13 @@
       const midVal = (continuousMeta.midpoint !== null && continuousMeta.midpoint !== undefined && Number.isFinite(continuousMeta.midpoint))
         ? continuousMeta.midpoint
         : continuousMeta.min + (continuousMeta.max - continuousMeta.min) * applyCurve(0.5, continuousMeta.curve);
+      const [cMinLbl, cMidLbl, cMaxLbl] = formatLegendNumbers([continuousMeta.min, midVal, continuousMeta.max]);
       legEl.innerHTML = `
         <div class="grad-legend-bar" style="background:${gradCss};"></div>
         <div class="grad-legend-labels">
-          <span>${continuousMeta.min.toFixed(1)}</span>
-          <span>${midVal.toFixed(1)}</span>
-          <span>${continuousMeta.max.toFixed(1)}</span>
+          <span>${cMinLbl}</span>
+          <span>${cMidLbl}</span>
+          <span>${cMaxLbl}</span>
         </div>`;
     } else if (legendItems.length) {
       legEl.classList.remove("hidden");
@@ -3234,6 +3369,11 @@
             });
           }
         });
+      } else if (s.mode === "proportional" && legendItems.some((it) => it.type === "proportional")) {
+        const maxR = Math.max(...legendItems.map((it) => it.radius));
+        legEl.innerHTML = legendItems
+          .map((item) => `<div class="legend-item" style="align-items:center;gap:8px;">${legendSymbolHtml(item, maxR)}<span>${escHtml(item.label)}</span></div>`)
+          .join("");
       } else {
         legEl.innerHTML = legendItems
           .map((item) => `<div class="legend-item"><span class="layer-swatch" style="background:${escHtml(item.color)};"></span><span>${escHtml(item.label)}</span></div>`)
@@ -5764,15 +5904,24 @@
         l.style.strokeWidth = Number(document.getElementById("style-stroke-width").value);
         l.style.fillOpacity = Number(document.getElementById("style-fill-opacity").value);
         l.style.strokeOpacity = Number(document.getElementById("style-stroke-opacity").value);
-        l.style.field = document.getElementById("style-field").value;
+        const nextField = document.getElementById("style-field").value;
+        const fieldChanged = id === "style-field" && nextField !== l.style.field;
+        l.style.field = nextField;
         l.style.gradMode = document.getElementById("grad-mode").value;
         l.style.gradClasses = Number(document.getElementById("grad-classes").value);
         l.style.gradMethod = document.getElementById("grad-method").value;
         l.style.gradCurve = document.getElementById("grad-curve").value;
         const cbEl = document.getElementById("raster-custom-breaks");
-        if (cbEl) l.style.customBreaks = cbEl.value;
         const mpEl = document.getElementById("grad-midpoint");
-        if (mpEl) l.style.midpoint = mpEl.value.trim() === "" ? "" : Number(mpEl.value);
+        if (fieldChanged) {
+          l.style.customBreaks = "";
+          l.style.midpoint = "";
+          if (cbEl) cbEl.value = "";
+          if (mpEl) mpEl.value = "";
+        } else {
+          if (cbEl) l.style.customBreaks = cbEl.value;
+          if (mpEl) l.style.midpoint = mpEl.value.trim() === "" ? "" : Number(mpEl.value);
+        }
         l.style.labelField = document.getElementById("label-field").value;
         l.style.labelFont = document.getElementById("label-font").value;
         l.style.labelSize = Number(document.getElementById("label-size").value);
@@ -6864,6 +7013,9 @@
     getCrsUnits,
     formatUnitLabel,
     getCrsDisplayName,
+    formatLegendNumbers,
+    drawPointSymbol,
+    legendSymbolHtml,
     validateProj4Def,
     syncAllCrsDropdowns,
     registerCustomCrsList,
