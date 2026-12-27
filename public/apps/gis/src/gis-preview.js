@@ -2372,6 +2372,51 @@
     }
 
     syncHighlightOverlay();
+
+    // L4-F1: keep map layers in list order (top layer in front), with overlays above every layer.
+    const desiredOrder = [];
+    for (let i = state.layers.length - 1; i >= 0; i--) {
+      const l = state.layers[i];
+      const gtype = l.geometryType || detectGeometryType(l.geojson);
+      if (gtype === "raster") {
+        desiredOrder.push(`lyr_${l.id}_rast`);
+      } else if (gtype === "polygon") {
+        desiredOrder.push(`lyr_${l.id}_fill`, `lyr_${l.id}_line`, `lyr_${l.id}_lbl`);
+      } else if (gtype === "line") {
+        desiredOrder.push(`lyr_${l.id}_line`, `lyr_${l.id}_lbl`);
+      } else if (gtype === "point") {
+        desiredOrder.push(`lyr_${l.id}_pt`, `lyr_${l.id}_sym`, `lyr_${l.id}_lbl`);
+      }
+    }
+    desiredOrder.push(
+      "selected-highlight-line",
+      "selected-highlight-pt",
+      "draw-preview-fill",
+      "draw-preview-line",
+      "draw-preview-pt",
+      "measure-preview-line",
+      "measure-preview-pt",
+      "v3-profile-hover-pt"
+    );
+    const existingDesired = desiredOrder.filter((id) => map.getLayer(id));
+    if (existingDesired.length > 1) {
+      const desiredSet = new Set(existingDesired);
+      const actualOrder = (map.getStyle().layers || [])
+        .map((ml) => ml.id)
+        .filter((id) => desiredSet.has(id));
+      let mismatchIdx = -1;
+      for (let i = 0; i < existingDesired.length; i++) {
+        if (actualOrder[i] !== existingDesired[i]) {
+          mismatchIdx = i;
+          break;
+        }
+      }
+      if (mismatchIdx !== -1) {
+        for (let i = mismatchIdx; i < existingDesired.length; i++) {
+          map.moveLayer(existingDesired[i]);
+        }
+      }
+    }
   }
 
   function clearHiddenLayerSelection(l) {
@@ -2867,11 +2912,14 @@
 
   function getLayerFields(layer) {
     if (!layer) return [];
-    const keys = new Set((layer.fields || []).map((fld) => fld.name));
+    const keys = new Set();
     (layer.geojson.features || []).forEach((f) => {
       Object.keys(f.properties || {}).forEach((k) => {
         if (k !== "_id") keys.add(k);
       });
+    });
+    (layer.fields || []).forEach((fld) => {
+      if (fld && fld.name && fld.name !== "_id") keys.add(fld.name);
     });
     return Array.from(keys);
   }
@@ -3263,10 +3311,31 @@
       inp.addEventListener("change", () => {
         const feat = l.geojson.features.find((f) => f.properties._id === inp.dataset.fid);
         if (!feat) return;
-        pushUndo();
+        const fname = inp.dataset.field;
+        const fieldDef = (l.fields || []).find((fld) => fld && fld.name === fname);
         const raw = inp.value;
-        const num = Number(raw);
-        feat.properties[inp.dataset.field] = raw !== "" && !Number.isNaN(num) && String(num) === raw.trim() ? num : raw;
+        let nextVal;
+        if (fieldDef && fieldDef.type === "number") {
+          const trimmed = raw.trim();
+          if (trimmed === "") {
+            nextVal = "";
+          } else {
+            const num = Number(trimmed);
+            if (!Number.isFinite(num)) {
+              inp.value = String(feat.properties[fname] ?? "");
+              setStatus(`${fname} holds numbers only.`);
+              return;
+            }
+            nextVal = num;
+          }
+        } else if (fieldDef && fieldDef.type === "string") {
+          nextVal = raw;
+        } else {
+          const num = Number(raw);
+          nextVal = raw !== "" && !Number.isNaN(num) && String(num) === raw.trim() ? num : raw;
+        }
+        pushUndo();
+        feat.properties[fname] = nextVal;
         syncMapLayers();
         renderStylePanel();
         if (state.selectedFeatureId === inp.dataset.fid) showInspector(feat);
@@ -4056,6 +4125,8 @@
     const units = getCrsUnits(crsId);
     const isDeg = units === "deg";
     document.getElementById("measure-note")?.classList.toggle("hidden", !isDeg);
+    const finishBtn = document.getElementById("btn-measure-finish");
+    if (finishBtn) finishBtn.disabled = measureFinished || measureCoords.length < 2;
     const pts = (!measureFinished && hoverCoord && measureCoords.length > 0)
       ? [...measureCoords, hoverCoord]
       : [...measureCoords];
@@ -4746,7 +4817,7 @@
 
     document.addEventListener("pointerdown", (e) => {
       if (state.tool !== "point" && state.tool !== "line" && state.tool !== "polygon") return;
-      if (e.target && e.target.closest && e.target.closest("#map .maplibregl-canvas, .maplibregl-control-container, #draw-helper, #inspector-card, #btn-undo, #btn-snap")) return;
+      if (e.target && e.target.closest && e.target.closest("#map .maplibregl-canvas, .maplibregl-control-container, #draw-helper, #inspector-card, [data-tool], #tool-create, #btn-undo, #btn-redo, #btn-snap")) return;
       finishActiveEdit();
     }, true);
 
@@ -4933,16 +5004,23 @@
           clearAllSelections();
           return;
         }
+        if (btn.dataset.tool === "measure" && state.tool === "measure") {
+          setTool("pan");
+          return;
+        }
+        if (state.tool !== "transect") finishDrawing(); // Keeps a shape that wasn't finished.
         setTool(btn.dataset.tool);
       });
     });
     document.getElementById("tool-create").addEventListener("click", () => {
       const l = getActiveLayer();
       if (!isLayerEditable(l)) return;
+      if (state.tool !== "transect") finishDrawing();
       setTool(l.geometryType);
     });
     document.getElementById("btn-finish-draw").addEventListener("click", finishDrawing);
     document.getElementById("btn-measure-finish")?.addEventListener("click", finishMeasure);
+    document.getElementById("btn-measure-close")?.addEventListener("click", () => setTool("pan"));
     document.getElementById("btn-snap")?.addEventListener("click", () => {
       snapEnabled = !snapEnabled;
       const b = document.getElementById("btn-snap");
