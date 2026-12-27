@@ -166,6 +166,25 @@
   };
 
   let drawCoords = [];
+  let tableOnlySelected = false;
+  const tableSortState = new Map();
+  let _attrTableDelegated = false;
+
+  function hasOwnProp(obj, key) {
+    return obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key);
+  }
+  function getOwnProp(obj, key) {
+    return hasOwnProp(obj, key) ? obj[key] : undefined;
+  }
+  function getFieldEntryName(fld) {
+    return typeof fld === "string" ? fld : (fld && typeof fld === "object" ? fld.name : "");
+  }
+  function resetTableUiState() {
+    tableOnlySelected = false;
+    tableSortState.clear();
+    const chk = document.getElementById("table-only-selected");
+    if (chk) chk.checked = false;
+  }
   let measureCoords = [];
   let measureFinished = false;
   let _lastMeasureClickTime = 0;
@@ -1045,6 +1064,7 @@
       try { unlockedHooks.ensureDefaultLayoutIfActive(); } catch (_) {}
     }
     if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
+    resetTableUiState();
     clearVertexMarkers();
     showInspector(null);
     updateMultiNav();
@@ -1251,9 +1271,32 @@
     }
   }
 
+  function pruneHiddenSelection(layer) {
+    if (!layer || layer.geometryType === "raster") return;
+    const visibleIds = new Set(getVisibleFeatures(layer).map((f) => f.properties?._id).filter(Boolean));
+    const prevIds = Array.isArray(layer.selectedFeatureIds) ? layer.selectedFeatureIds : [];
+    const keptIds = prevIds.filter((id) => visibleIds.has(id));
+    const nextPrimary = layer.selectedFeatureId && visibleIds.has(layer.selectedFeatureId)
+      ? layer.selectedFeatureId
+      : (keptIds[0] || null);
+    setLayerSelection(layer, keptIds, nextPrimary);
+    if (layer.id === state.activeLayerId) {
+      multiSelectIds = [...keptIds];
+      multiSelectIdx = nextPrimary ? Math.max(0, keptIds.indexOf(nextPrimary)) : 0;
+      syncHighlightOverlay();
+      const primaryFeat = nextPrimary
+        ? (layer.geojson?.features || []).find((f) => f.properties?._id === nextPrimary) || null
+        : null;
+      showInspector(primaryFeat);
+      updateMultiNav();
+      renderAttributeTable();
+      syncSelectButtonLabel();
+    }
+  }
+
   function hideSelectionAnalysisNote() {
     const resEl = document.getElementById("analysis-result");
-    if (resEl && /^Selected\s+\d+\s+/i.test(resEl.textContent.trim())) {
+    if (resEl && /^(?:Selected\s+\d+\s|(?:[A-Z][a-z ]+ — )?\d+ selected feature)/i.test(resEl.textContent.trim())) {
       resEl.classList.add("hidden");
     }
     document.getElementById("btn-selection-to-layer")?.classList.add("hidden");
@@ -1381,9 +1424,16 @@
   function syncAfterUndoRedo() {
     state.selectedSubType = "feature";
     state.selectedSubIndex = -1;
+    syncActiveLayerSelectionToState();
+    // Keep the Inspector's list if it still holds the selection (the arrows select one feature at a time)
+    const sel = state.selectedFeatureIds || [];
+    if (sel.length !== 1 || !multiSelectIds.includes(sel[0])) multiSelectIds = [...sel];
+    multiSelectIdx = state.selectedFeatureId ? Math.max(0, multiSelectIds.indexOf(state.selectedFeatureId)) : 0;
     refreshAll();
     const { feat } = findSelectedFeatureAndLayer();
     showInspector(feat);
+    updateMultiNav();
+    syncSelectButtonLabel();
     if (state.tool === "edit") {
       renderVertexMarkers();
       updateEditHelperBar();
@@ -2161,14 +2211,26 @@
               colorExpr = colors[0];
             }
             vectorPaintMeta = { mode: "graduated", gradMode: "classes", field: s.field, min, max, breaks, colors, ramp, midpoint: hasCustomMid ? Number(s.midpoint) : null };
-            const vLabels = formatLegendNumbers(bounds);
-            // When the top class is the maximum alone, the class below it ends at the next-largest value.
-            const below = breaks[breaks.length - 1] === max ? Math.max(...nums.filter((n) => n < max)) : null;
-            for (let i = 0; i < colors.length; i++) {
-              const nextToTop = below !== null && i === colors.length - 2;
-              const hi = nextToTop ? below : bounds[i + 1];
-              const hiLbl = nextToTop ? formatLegendNumbers([...bounds, below]).pop() : vLabels[i + 1];
-              legendItems.push({ label: formatClassRangeLabel(vLabels[i], hiLbl, bounds[i], hi), color: colors[i] });
+            const allWholeClasses = nums.every((n) => Math.abs(n - Math.round(n)) < 1e-9)
+              && breaks.every((b) => Math.abs(b - Math.round(b)) < 1e-9);
+            if (allWholeClasses) {
+              for (let i = 0; i < colors.length; i++) {
+                const lo = Math.round(bounds[i]);
+                const isLast = i === colors.length - 1;
+                const hi = isLast ? Math.round(bounds[i + 1]) : Math.max(lo, Math.round(bounds[i + 1]) - 1);
+                const [loLbl, hiLbl] = formatLegendNumbers([lo, hi]);
+                legendItems.push({ label: formatClassRangeLabel(loLbl, hiLbl, lo, hi), color: colors[i] });
+              }
+            } else {
+              const vLabels = formatLegendNumbers(bounds);
+              // When the top class is the maximum alone, the class below it ends at the next-largest value.
+              const below = breaks[breaks.length - 1] === max ? Math.max(...nums.filter((n) => n < max)) : null;
+              for (let i = 0; i < colors.length; i++) {
+                const nextToTop = below !== null && i === colors.length - 2;
+                const hi = nextToTop ? below : bounds[i + 1];
+                const hiLbl = nextToTop ? formatLegendNumbers([...bounds, below]).pop() : vLabels[i + 1];
+                legendItems.push({ label: formatClassRangeLabel(vLabels[i], hiLbl, bounds[i], hi), color: colors[i] });
+              }
             }
           }
         }
@@ -2982,6 +3044,8 @@
           if (act === "info") openRasterInfoModal(l);
           if (act === "table") {
             state.activeLayerId = l.id;
+            const st = tableSortState.get(l.id);
+            if (st) st.order = computeSortedFeatureOrder(l, st.key, st.dir);
             document.getElementById("attr-drawer").classList.remove("collapsed");
             refreshAll();
           }
@@ -3044,7 +3108,8 @@
       });
     });
     (layer.fields || []).forEach((fld) => {
-      if (fld && fld.name && fld.name !== "_id") keys.add(fld.name);
+      const nm = getFieldEntryName(fld);
+      if (nm && nm !== "_id") keys.add(nm);
     });
     return Array.from(keys);
   }
@@ -3385,7 +3450,323 @@
     }
   }
 
+  function getNumericGeodesicMeasure(feat) {
+    if (typeof turf === "undefined" || !feat?.geometry) return null;
+    const t = feat.geometry.type;
+    if (t === "Polygon" || t === "MultiPolygon") {
+      const m2 = turf.area(feat);
+      return Number.isFinite(m2) ? m2 : null;
+    }
+    if (t === "LineString" || t === "MultiLineString") {
+      const km = turf.length(feat, { units: "kilometers" });
+      return Number.isFinite(km) ? km : null;
+    }
+    return null;
+  }
+
+  function isCellValueEmpty(v) {
+    return v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+  }
+
+  function computeSortedFeatureOrder(layer, key, dir) {
+    const features = layer?.geojson?.features || [];
+    const entries = features.map((feat, idx) => {
+      const fid = feat.properties?._id;
+      let val;
+      if (key === "__idx__") {
+        val = idx + 1;
+      } else if (key === "__type__") {
+        val = feat.geometry?.type || "";
+      } else if (key === "__measure__") {
+        val = getNumericGeodesicMeasure(feat);
+      } else {
+        val = getOwnProp(feat.properties, key);
+      }
+      return { fid, idx, val, empty: isCellValueEmpty(val) };
+    });
+
+    let allNumeric = key === "__idx__" || key === "__measure__";
+    if (!allNumeric && key !== "__type__") {
+      allNumeric = true;
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].empty) continue;
+        const v = entries[i].val;
+        const n = typeof v === "number" ? v : Number(String(v).trim());
+        if (!Number.isFinite(n)) {
+          allNumeric = false;
+          break;
+        }
+      }
+    }
+
+    if (allNumeric) {
+      for (let i = 0; i < entries.length; i++) {
+        if (!entries[i].empty) {
+          entries[i].cmp = typeof entries[i].val === "number" ? entries[i].val : Number(String(entries[i].val).trim());
+        }
+      }
+      entries.sort((a, b) => {
+        if (a.empty && b.empty) return a.idx - b.idx;
+        if (a.empty) return 1;
+        if (b.empty) return -1;
+        const d = (a.cmp - b.cmp) * dir;
+        return d !== 0 ? d : a.idx - b.idx;
+      });
+    } else {
+      for (let i = 0; i < entries.length; i++) {
+        if (!entries[i].empty) {
+          entries[i].cmp = String(entries[i].val);
+        }
+      }
+      entries.sort((a, b) => {
+        if (a.empty && b.empty) return a.idx - b.idx;
+        if (a.empty) return 1;
+        if (b.empty) return -1;
+        const d = a.cmp.localeCompare(b.cmp, undefined, { numeric: true, sensitivity: "base" }) * dir;
+        return d !== 0 ? d : a.idx - b.idx;
+      });
+    }
+    return entries.map((e) => e.fid);
+  }
+
+  function openDeleteFieldModal(layer, fname) {
+    const modal = document.getElementById("delete-field-modal");
+    const msgEl = document.getElementById("delete-field-msg");
+    const warnEl = document.getElementById("delete-field-warn");
+    const cancelBtn = document.getElementById("btn-cancel-delete-field");
+    const confirmBtn = document.getElementById("btn-confirm-delete-field");
+    if (!modal || !msgEl || !cancelBtn || !confirmBtn || !layer || layer.locked) return;
+
+    const total = (layer.geojson?.features || []).length;
+    msgEl.textContent = `Delete the column ${fname} from all ${total} feature${total === 1 ? "" : "s"}?`;
+
+    const styleUses = layer.style && layer.style.mode !== "single" && layer.style.field === fname;
+    const labelUses = layer.style && layer.style.labelField === fname;
+    const filterUses = Boolean(
+      layer.filter && Array.isArray(layer.filter.conditions) && layer.filter.conditions.some((c) => c && c.field === fname)
+    );
+    const uses = [];
+    const actions = [];
+    if (styleUses) { uses.push("style"); actions.push("reset the style to Single Color"); }
+    if (labelUses) { uses.push("labels"); actions.push("turn off labels"); }
+    if (filterUses) { uses.push("filter"); actions.push("remove the filter"); }
+
+    if (warnEl) {
+      if (uses.length) {
+        warnEl.textContent = `This column is used by: ${uses.join(", ")}. Deleting it will ${actions.join(", ")}.`;
+        warnEl.classList.remove("hidden");
+      } else {
+        warnEl.textContent = "";
+        warnEl.classList.add("hidden");
+      }
+    }
+
+    const cleanup = () => {
+      modal.classList.remove("open");
+      cancelBtn.removeEventListener("click", onCancel);
+      confirmBtn.removeEventListener("click", onConfirm);
+      document.removeEventListener("keydown", onKey);
+    };
+    const onCancel = () => cleanup();
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); cleanup(); }
+    };
+    const onConfirm = () => {
+      cleanup();
+      pushUndo();
+      (layer.geojson?.features || []).forEach((f) => {
+        if (f.properties && hasOwnProp(f.properties, fname)) {
+          delete f.properties[fname];
+        }
+      });
+      if (Array.isArray(layer.fields)) {
+        layer.fields = layer.fields.filter((fld) => getFieldEntryName(fld) !== fname);
+      }
+      if (styleUses) {
+        layer.style.mode = "single";
+        layer.style.field = "";
+      }
+      if (labelUses) {
+        layer.style.labelField = "";
+      }
+      if (filterUses) {
+        layer.filter = null;
+      }
+      const st = tableSortState.get(layer.id);
+      if (st && st.key === fname) tableSortState.delete(layer.id);
+      refreshAll();
+      if (layer.id === state.activeLayerId && state.selectedFeatureId) {
+        showInspector((layer.geojson?.features || []).find((f) => f.properties?._id === state.selectedFeatureId) || null);
+      }
+    };
+
+    cancelBtn.addEventListener("click", onCancel);
+    confirmBtn.addEventListener("click", onConfirm);
+    document.addEventListener("keydown", onKey);
+    modal.classList.add("open");
+    setTimeout(() => cancelBtn.focus(), 20);
+  }
+
+  function confirmFieldOverwrite(layerName, fieldNames) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById("overwrite-field-modal");
+      const msgEl = document.getElementById("overwrite-field-msg");
+      const cancelBtn = document.getElementById("btn-cancel-overwrite");
+      const confirmBtn = document.getElementById("btn-confirm-overwrite");
+      if (!modal || !msgEl || !cancelBtn || !confirmBtn || !Array.isArray(fieldNames) || !fieldNames.length) {
+        resolve(true);
+        return;
+      }
+      if (fieldNames.length === 1) {
+        msgEl.textContent = `${layerName} already has a field named ${fieldNames[0]}. Replace its values?`;
+      } else {
+        msgEl.textContent = `${layerName} already has fields named ${fieldNames.join(", ")}. Replace their values?`;
+      }
+
+      const finish = (ok) => {
+        modal.classList.remove("open");
+        cancelBtn.removeEventListener("click", onCancel);
+        confirmBtn.removeEventListener("click", onConfirm);
+        document.removeEventListener("keydown", onKey);
+        resolve(ok);
+      };
+      const onCancel = () => finish(false);
+      const onConfirm = () => finish(true);
+      const onKey = (e) => {
+        if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      };
+
+      cancelBtn.addEventListener("click", onCancel);
+      confirmBtn.addEventListener("click", onConfirm);
+      document.addEventListener("keydown", onKey);
+      modal.classList.add("open");
+      setTimeout(() => cancelBtn.focus(), 20);
+    });
+  }
+
+  function wireAttrTableDelegation() {
+    if (_attrTableDelegated) return;
+    const table = document.getElementById("attr-table");
+    if (!table) return;
+    _attrTableDelegated = true;
+
+    const onlySelChk = document.getElementById("table-only-selected");
+    if (onlySelChk) {
+      onlySelChk.checked = tableOnlySelected;
+      onlySelChk.addEventListener("change", () => {
+        tableOnlySelected = !!onlySelChk.checked;
+        renderAttributeTable();
+      });
+    }
+
+    table.addEventListener("click", (e) => {
+      const l = getActiveLayer();
+      if (!l) return;
+
+      const delBtn = e.target.closest(".table-del-field");
+      if (delBtn) {
+        e.stopPropagation();
+        if (delBtn.disabled || l.locked) return;
+        const fname = delBtn.dataset.field;
+        if (fname !== undefined) openDeleteFieldModal(l, fname);
+        return;
+      }
+
+      const sortBtn = e.target.closest(".table-sort");
+      if (sortBtn) {
+        e.stopPropagation();
+        const key = sortBtn.dataset.field;
+        if (key === undefined) return;
+        const cur = tableSortState.get(l.id);
+        if (cur && cur.key === key) {
+          if (cur.dir === 1) {
+            cur.dir = -1;
+            cur.order = computeSortedFeatureOrder(l, key, -1);
+          } else {
+            tableSortState.delete(l.id);
+          }
+        } else {
+          tableSortState.set(l.id, { key, dir: 1, order: computeSortedFeatureOrder(l, key, 1) });
+        }
+        renderAttributeTable();
+        return;
+      }
+
+      if (e.target.closest("input.cell-input")) {
+        return;
+      }
+
+      const row = e.target.closest("tr[data-fid]");
+      if (row) {
+        const fid = row.dataset.fid;
+        if (tableOnlySelected) {
+          const feat = (l.geojson?.features || []).find((f) => f.properties?._id === fid);
+          if (feat) {
+            // Make this the current feature, so that the trash button and the arrows act on the one the Inspector shows
+            setLayerSelection(l, [...(l.selectedFeatureIds || []), fid], fid);
+            multiSelectIdx = Math.max(0, multiSelectIds.indexOf(fid));
+            showInspector(feat);
+            updateMultiNav();
+            renderAttributeTable();
+            if (typeof turf !== "undefined" && feat.geometry) {
+              const bbox = turf.bbox(feat);
+              const center = feat.geometry.type === "Point"
+                ? feat.geometry.coordinates
+                : [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
+              map.panTo(center);
+            }
+          }
+        } else {
+          selectFeature(fid, true);
+        }
+      }
+    });
+
+    table.addEventListener("change", (e) => {
+      const inp = e.target.closest("input.cell-input");
+      if (!inp) return;
+      const l = getActiveLayer();
+      if (!l) return;
+      const feat = (l.geojson?.features || []).find((f) => f.properties?._id === inp.dataset.fid);
+      if (!feat) return;
+      const fname = inp.dataset.field;
+      const fieldDef = (l.fields || []).find((fld) => fld && typeof fld === "object" && fld.name === fname);
+      const raw = inp.value;
+      let nextVal;
+      if (fieldDef && fieldDef.type === "number") {
+        const trimmed = raw.trim();
+        if (trimmed === "") {
+          nextVal = "";
+        } else {
+          const num = Number(trimmed);
+          if (!Number.isFinite(num)) {
+            inp.value = String(getOwnProp(feat.properties, fname) ?? "");
+            setStatus(`${fname} holds numbers only.`);
+            return;
+          }
+          nextVal = num;
+        }
+      } else if (fieldDef && fieldDef.type === "string") {
+        nextVal = raw;
+      } else {
+        const num = Number(raw);
+        nextVal = raw !== "" && !Number.isNaN(num) && String(num) === raw.trim() ? num : raw;
+      }
+      pushUndo();
+      if (!feat.properties) feat.properties = {};
+      if (fname === "__proto__" || fname === "constructor" || fname === "prototype") {
+        Object.defineProperty(feat.properties, fname, { value: nextVal, writable: true, enumerable: true, configurable: true });
+      } else {
+        feat.properties[fname] = nextVal;
+      }
+      syncMapLayers();
+      renderStylePanel();
+      if (state.selectedFeatureId === inp.dataset.fid) showInspector(feat);
+    });
+  }
+
   function renderAttributeTable() {
+    wireAttrTableDelegation();
     const l = getActiveLayer();
     const table = document.getElementById("attr-table");
     const title = document.getElementById("attr-layer-title");
@@ -3418,69 +3799,111 @@
     }
 
     title.textContent = `Attributes: ${l.name}`;
-    const features = l.geojson.features || [];
-    count.textContent = `${features.length} feature${features.length === 1 ? "" : "s"}`;
+    const allFeatures = l.geojson.features || [];
+    const totalCount = allFeatures.length;
+
+    const selSet = new Set();
+    if (Array.isArray(l.selectedFeatureIds) && l.selectedFeatureIds.length) {
+      l.selectedFeatureIds.forEach((id) => selSet.add(id));
+    }
+    if (l.selectedFeatureId) selSet.add(l.selectedFeatureId);
+    if (l.id === state.activeLayerId) {
+      if (Array.isArray(state.selectedFeatureIds)) {
+        state.selectedFeatureIds.forEach((id) => selSet.add(id));
+      }
+      if (state.selectedFeatureId) selSet.add(state.selectedFeatureId);
+    }
+
+    const origIdxMap = new Map();
+    const featById = new Map();
+    for (let i = 0; i < allFeatures.length; i++) {
+      const f = allFeatures[i];
+      const fid = f.properties?._id;
+      origIdxMap.set(fid, i + 1);
+      featById.set(fid, f);
+    }
+
+    const sortState = tableSortState.get(l.id) || null;
+    let orderedFeatures;
+    if (sortState && Array.isArray(sortState.order)) {
+      orderedFeatures = [];
+      const seen = new Set();
+      for (let i = 0; i < sortState.order.length; i++) {
+        const fid = sortState.order[i];
+        const f = featById.get(fid);
+        if (f) {
+          orderedFeatures.push(f);
+          seen.add(fid);
+        }
+      }
+      for (let i = 0; i < allFeatures.length; i++) {
+        const fid = allFeatures[i].properties?._id;
+        if (!seen.has(fid)) orderedFeatures.push(allFeatures[i]);
+      }
+    } else {
+      orderedFeatures = allFeatures;
+    }
+
+    const displayFeatures = tableOnlySelected
+      ? orderedFeatures.filter((f) => selSet.has(f.properties?._id))
+      : orderedFeatures;
+
+    if (tableOnlySelected) {
+      count.textContent = `${displayFeatures.length} of ${totalCount} feature${totalCount === 1 ? "" : "s"}`;
+    } else {
+      count.textContent = `${totalCount} feature${totalCount === 1 ? "" : "s"}`;
+    }
 
     const fields = getLayerFields(l);
-    let html = "<thead><tr><th>#</th><th>Type</th><th>Geodesic Measure</th>";
-    fields.forEach((f) => (html += `<th>${escHtml(f)}</th>`));
-    html += "</tr></thead><tbody>";
+    const isPointLayer = l.geometryType === "point";
+    const ariaSortFor = (key) => {
+      if (!sortState || sortState.key !== key) return "none";
+      return sortState.dir === 1 ? "ascending" : "descending";
+    };
+    const sortArrowFor = (key) => {
+      if (!sortState || sortState.key !== key) return "";
+      return sortState.dir === 1 ? ' <span class="table-sort-ind" aria-hidden="true">▲</span>' : ' <span class="table-sort-ind" aria-hidden="true">▼</span>';
+    };
 
-    features.forEach((feat, i) => {
-      const fid = feat.properties._id;
-      const sel = (fid === state.selectedFeatureId || (state.selectedFeatureIds || []).includes(fid)) ? ' class="selected-row"' : "";
-      const measure = formatGeodesicMeasure(feat);
-      html += `<tr data-fid="${escHtml(fid)}"${sel}><td>${i + 1}</td><td>${escHtml(feat.geometry?.type || "")}</td><td>${escHtml(measure)}</td>`;
-      fields.forEach((f) => {
-        const val = feat.properties[f] ?? "";
-        html += `<td><input class="cell-input" data-fid="${escHtml(fid)}" data-field="${escHtml(f)}" value="${escHtml(val)}" /></td>`;
-      });
-      html += "</tr>";
-    });
-    html += "</tbody>";
-    table.innerHTML = html;
+    const parts = [];
+    parts.push("<thead><tr>");
+    parts.push(`<th aria-sort="${ariaSortFor("__idx__")}"><button type="button" class="table-sort" data-field="__idx__">#${sortArrowFor("__idx__")}</button></th>`);
+    parts.push(`<th aria-sort="${ariaSortFor("__type__")}"><button type="button" class="table-sort" data-field="__type__">Type${sortArrowFor("__type__")}</button></th>`);
+    if (isPointLayer) {
+      parts.push("<th>Geodesic Measure</th>");
+    } else {
+      parts.push(`<th aria-sort="${ariaSortFor("__measure__")}"><button type="button" class="table-sort" data-field="__measure__">Geodesic Measure${sortArrowFor("__measure__")}</button></th>`);
+    }
+    const delDis = l.locked ? " disabled" : "";
+    for (let i = 0; i < fields.length; i++) {
+      const f = fields[i];
+      const ef = escHtml(f);
+      parts.push(`<th aria-sort="${ariaSortFor(f)}"><span class="th-inner"><button type="button" class="table-sort" data-field="${ef}">${ef}${sortArrowFor(f)}</button><button type="button" class="table-del-field" data-field="${ef}" aria-label="Delete column ${ef}" title="Delete column ${ef}"${delDis}>✕</button></span></th>`);
+    }
+    parts.push("</tr></thead><tbody>");
 
-    table.querySelectorAll("tr[data-fid]").forEach((row) => {
-      row.addEventListener("click", () => {
-        selectFeature(row.dataset.fid, true);
-      });
-    });
-
-    table.querySelectorAll("input.cell-input").forEach((inp) => {
-      inp.addEventListener("click", (e) => e.stopPropagation());
-      inp.addEventListener("change", () => {
-        const feat = l.geojson.features.find((f) => f.properties._id === inp.dataset.fid);
-        if (!feat) return;
-        const fname = inp.dataset.field;
-        const fieldDef = (l.fields || []).find((fld) => fld && fld.name === fname);
-        const raw = inp.value;
-        let nextVal;
-        if (fieldDef && fieldDef.type === "number") {
-          const trimmed = raw.trim();
-          if (trimmed === "") {
-            nextVal = "";
-          } else {
-            const num = Number(trimmed);
-            if (!Number.isFinite(num)) {
-              inp.value = String(feat.properties[fname] ?? "");
-              setStatus(`${fname} holds numbers only.`);
-              return;
-            }
-            nextVal = num;
-          }
-        } else if (fieldDef && fieldDef.type === "string") {
-          nextVal = raw;
-        } else {
-          const num = Number(raw);
-          nextVal = raw !== "" && !Number.isNaN(num) && String(num) === raw.trim() ? num : raw;
+    if (tableOnlySelected && displayFeatures.length === 0) {
+      const colSpan = 3 + fields.length;
+      parts.push(`<tr><td colspan="${colSpan}" class="table-empty-msg">No features are selected.</td></tr>`);
+    } else {
+      for (let i = 0; i < displayFeatures.length; i++) {
+        const feat = displayFeatures[i];
+        const fid = feat.properties?._id;
+        const efid = escHtml(fid);
+        const origNum = origIdxMap.get(fid) || (i + 1);
+        const sel = selSet.has(fid) ? ' class="selected-row"' : "";
+        const measure = formatGeodesicMeasure(feat);
+        parts.push(`<tr data-fid="${efid}"${sel}><td>${origNum}</td><td>${escHtml(feat.geometry?.type || "")}</td><td>${escHtml(measure)}</td>`);
+        for (let j = 0; j < fields.length; j++) {
+          const f = fields[j];
+          const val = getOwnProp(feat.properties, f) ?? "";
+          parts.push(`<td><input class="cell-input" data-fid="${efid}" data-field="${escHtml(f)}" value="${escHtml(val)}" /></td>`);
         }
-        pushUndo();
-        feat.properties[fname] = nextVal;
-        syncMapLayers();
-        renderStylePanel();
-        if (state.selectedFeatureId === inp.dataset.fid) showInspector(feat);
-      });
-    });
+        parts.push("</tr>");
+      }
+    }
+    parts.push("</tbody>");
+    table.innerHTML = parts.join("");
 
     if (wrap) {
       wrap.scrollTop = prevScrollTop;
@@ -5812,28 +6235,55 @@
     }
 
     const fieldModal = document.getElementById("field-modal");
+    const fieldErrEl = document.getElementById("field-modal-error");
+    const clearFieldErr = () => {
+      if (fieldErrEl) {
+        fieldErrEl.textContent = "";
+        fieldErrEl.classList.add("hidden");
+      }
+    };
+    document.getElementById("new-field-name")?.addEventListener("input", clearFieldErr);
     document.getElementById("btn-add-field").addEventListener("click", () => {
       document.getElementById("new-field-name").value = "";
       document.getElementById("new-field-default").value = "";
+      clearFieldErr();
       fieldModal.classList.add("open");
       setTimeout(() => document.getElementById("new-field-name").focus(), 50);
     });
-    document.getElementById("btn-cancel-field").addEventListener("click", () => fieldModal.classList.remove("open"));
+    document.getElementById("btn-cancel-field").addEventListener("click", () => {
+      clearFieldErr();
+      fieldModal.classList.remove("open");
+    });
     document.getElementById("btn-confirm-field").addEventListener("click", () => {
       const l = getActiveLayer();
       const fname = document.getElementById("new-field-name").value.trim();
       const ftype = document.getElementById("new-field-type").value;
       const defRaw = document.getElementById("new-field-default").value;
       if (!l || !fname) return;
+      const existingFields = getLayerFields(l);
+      if (existingFields.includes(fname)) {
+        if (fieldErrEl) {
+          fieldErrEl.textContent = `This layer already has a field named ${fname}.`;
+          fieldErrEl.classList.remove("hidden");
+        }
+        return;
+      }
+      clearFieldErr();
       pushUndo();
       const defVal = ftype === "number" ? (defRaw === "" ? 0 : Number(defRaw)) : defRaw;
       l.fields = l.fields || [];
-      if (!l.fields.some((fld) => fld.name === fname)) {
+      if (!l.fields.some((fld) => getFieldEntryName(fld) === fname)) {
         l.fields.push({ name: fname, type: ftype, defaultValue: defVal });
       }
       l.geojson.features.forEach((f) => {
         if (!f.properties) f.properties = {};
-        if (!(fname in f.properties)) f.properties[fname] = defVal;
+        if (!hasOwnProp(f.properties, fname)) {
+          if (fname === "__proto__" || fname === "constructor" || fname === "prototype") {
+            Object.defineProperty(f.properties, fname, { value: defVal, writable: true, enumerable: true, configurable: true });
+          } else {
+            f.properties[fname] = defVal;
+          }
+        }
       });
       fieldModal.classList.remove("open");
       refreshAll();
@@ -6225,6 +6675,7 @@
       clearVertexMarkers();
       updateDrawPreview();
       showInspector(null);
+      resetTableUiState();
       document.getElementById("attr-drawer")?.classList.add("collapsed");
       setTool("pan");
       const targetCrs = displayCrs || "EPSG:4326";
@@ -7001,6 +7452,7 @@
     parseCsv,
     findSelectedFeatureAndLayer,
     setLayerSelection,
+    pruneHiddenSelection,
     updateMultiNav,
     syncSelectButtonLabel,
     getMultiSelectIds: () => multiSelectIds,
@@ -7014,6 +7466,7 @@
     formatUnitLabel,
     getCrsDisplayName,
     formatLegendNumbers,
+    confirmFieldOverwrite,
     drawPointSymbol,
     legendSymbolHtml,
     validateProj4Def,

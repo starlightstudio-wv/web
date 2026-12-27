@@ -556,6 +556,7 @@
           <div class="attr-header">
             <strong id="attr-layer-title" style="font-size:13px;">Attribute Table</strong>
             <span id="attr-count" style="font-size:12px;color:var(--text-muted);"></span>
+            <label class="table-only-selected-label"><input type="checkbox" id="table-only-selected" /> Only selected</label>
             <div class="spacer"></div>
             <button id="btn-table-delete" class="btn-sm danger" title="Delete selected feature" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
             <button id="btn-add-field" class="btn-sm">+ Add Field</button>
@@ -661,6 +662,7 @@
         <label for="new-field-default">Default Value</label>
         <input id="new-field-default" type="text" class="form-control" placeholder="Optional" />
       </div>
+      <div id="field-modal-error" class="field-modal-error hidden" role="alert"></div>
       <div class="modal-actions">
         <button id="btn-cancel-field" class="btn-sm">Cancel</button>
         <button id="btn-confirm-field" class="btn-sm primary">Add Field</button>
@@ -723,6 +725,31 @@
     </div>
   </div>
 
+  <!-- Delete Field Confirmation Modal (T3) -->
+  <div id="delete-field-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-field-title">
+    <div class="modal-card">
+      <h3 id="delete-field-title">Delete Column</h3>
+      <p id="delete-field-msg"></p>
+      <p id="delete-field-warn" class="modal-warn hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-cancel-delete-field" type="button" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-delete-field" type="button" class="btn-sm danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overwrite Field Confirmation Modal (T4) -->
+  <div id="overwrite-field-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="overwrite-field-title">
+    <div class="modal-card">
+      <h3 id="overwrite-field-title">Replace Field Values?</h3>
+      <p id="overwrite-field-msg"></p>
+      <div class="modal-actions">
+        <button id="btn-cancel-overwrite" type="button" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-overwrite" type="button" class="btn-sm primary">Replace</button>
+      </div>
+    </div>
+  </div>
+
   <!-- App Info & License Modal -->
   <div id="info-modal" class="modal-backdrop">
     <div class="modal-card">
@@ -730,7 +757,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.8.7-beta</span>
+            <span class="info-version-badge">Version 1.8.9-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
