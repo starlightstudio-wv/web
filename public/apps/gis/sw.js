@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-gis-v42";
+const CACHE_NAME = "starlight-gis-v44";
 const APP_ASSETS = [
   "./",
   "./index.html",

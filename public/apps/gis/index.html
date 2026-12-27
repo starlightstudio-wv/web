@@ -86,6 +86,7 @@
         <button id="tool-create" class="tb-btn requires-project" title="Create new feature in active layer">+ Create</button>
         <button id="btn-snap" class="tb-btn snap-toggle-btn active hidden" type="button" aria-pressed="true" title="Toggle snapping to points, corners, and edges">Snap</button>
         <button id="tool-edit" class="tb-btn requires-project" data-tool="edit" title="Edit vertices, edges, or delete">✎ Edit</button>
+        <button id="tool-measure" class="tb-btn requires-project" data-tool="measure" title="Measure ground and map distance"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 8.7 8.7 21.3a1 1 0 0 1-1.4 0l-4.6-4.6a1 1 0 0 1 0-1.4L15.3 2.7a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></svg> Measure</button>
       </div>
 
       <div class="tool-group">
@@ -509,6 +510,29 @@
             <button id="btn-cancel-draw" class="btn-sm">Done</button>
           </div>
 
+          <!-- Measure Panel -->
+          <div id="measure-panel" class="measure-panel hidden" role="region" aria-label="Measure distance">
+            <div class="measure-panel-head">
+              <span class="panel-title">Measure</span>
+              <span id="measure-crs" class="measure-crs-label"></span>
+            </div>
+            <div class="measure-hint">Click to place points. Double-click or Finish to end. Esc clears.</div>
+            <table class="measure-table">
+              <thead>
+                <tr><th></th><th>Last leg</th><th>Total</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Ground distance</th><td id="measure-ground-leg">—</td><td id="measure-ground-total">—</td></tr>
+                <tr><th>Map distance</th><td id="measure-map-leg">—</td><td id="measure-map-total">—</td></tr>
+                <tr><th>Map ÷ ground</th><td id="measure-ratio-leg">—</td><td id="measure-ratio-total">—</td></tr>
+              </tbody>
+            </table>
+            <div id="measure-note" class="measure-hint hidden" style="margin:6px 0 0;">For map distance, choose a Display CRS in meters or feet.</div>
+            <div class="measure-actions">
+              <button type="button" id="btn-measure-finish" class="btn-sm primary">Finish</button>
+            </div>
+          </div>
+
           <!-- Feature Inspector Card -->
           <div id="inspector-card" class="inspector-card hidden">
             <div class="panel-section-head">
@@ -705,7 +729,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.8.3-beta</span>
+            <span class="info-version-badge">Version 1.8.5-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -947,7 +971,7 @@
   <script>
     window.STARLIGHT_LICENSE_CONFIG = {
       place: "gis",
-      keyIds: ["v1"], // Asked for with the first check, which saves a second one.
+      keyIds: ["v1", "gis-2"], // Asked for with the first check, which saves a second one.
       apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
         ? "http://localhost:8787"
         : "https://api.starlightstudio.cc",

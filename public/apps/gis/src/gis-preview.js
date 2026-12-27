@@ -160,11 +160,16 @@
     basemap: "osm",
     displayCrs: "EPSG:4326",
     customCrs: [],
+    layout: null,
     undoStack: [],
     redoStack: []
   };
 
   let drawCoords = [];
+  let measureCoords = [];
+  let measureFinished = false;
+  let _lastMeasureClickTime = 0;
+  let _lastMeasureClickPx = null;
   let vertexMarkers = [];
   let pendingCsv = null;
   let multiSelectIds = [];
@@ -312,8 +317,18 @@
     return "m";
   }
 
+  function normalizeProj4Def(proj4Str) {
+    let def = String(proj4Str || "").trim();
+    if (!def) return def;
+    if (/\+proj=(aeqd|laea|eqdc)\b/i.test(def)) {
+      if (!/\+x_0=/i.test(def)) def += " +x_0=0";
+      if (!/\+y_0=/i.test(def)) def += " +y_0=0";
+    }
+    return def;
+  }
+
   function validateProj4Def(proj4Str, sampleLonLat = null) {
-    const def = String(proj4Str || "").trim();
+    const def = normalizeProj4Def(proj4Str);
     if (!def) return { ok: false, error: "PROJ4 definition cannot be empty." };
     if (typeof proj4 === "undefined") return { ok: false, error: "proj4 library is not loaded." };
     let conv;
@@ -369,7 +384,7 @@
       id: String(c.id),
       name: String(c.name || c.id).trim(),
       epsg: c.epsg ? String(c.epsg).trim() : "",
-      proj4: String(c.proj4).trim(),
+      proj4: normalizeProj4Def(c.proj4),
       units: c.units || detectProj4Units(c.proj4)
     }));
     if (typeof proj4 !== "undefined") {
@@ -522,9 +537,12 @@
 
   function syncCoordFormatVisibility() {
     const btn = document.getElementById("btn-coord-format");
-    if (!btn) return;
     const isDeg = getCrsUnits(state.displayCrs) === "deg";
-    btn.classList.toggle("hidden", !isDeg);
+    if (btn) {
+      btn.classList.toggle("hidden", !isDeg);
+    }
+    if (typeof updateMeasurePanel === "function" && state.tool === "measure") updateMeasurePanel();
+    if (!btn) return;
     if (isDeg && typeof window.__renderLastStatusCoords === "function") {
       window.__renderLastStatusCoords();
     }
@@ -685,6 +703,9 @@
       crs: clone(state.customCrs || []),
       center: map ? map.getCenter().toArray() : [-98.5, 39.8],
       zoom: map ? map.getZoom() : 4,
+      layout: (typeof unlockedHooks.serializeLayout === "function")
+        ? unlockedHooks.serializeLayout()
+        : (state.layout ? clone(state.layout) : null),
       layers: state.layers.map((l) => {
         if (l.geometryType === "raster" && l.raster) {
           const { values, rgb, ...rasterMeta } = l.raster;
@@ -817,6 +838,9 @@
     const nextProjectName = (data.projectName && String(data.projectName).trim()) || cleanFallback || "Untitled Project";
     const nextDeclination = Number.isFinite(Number(data.declination)) ? Number(data.declination) : 0;
     const nextCustomCrs = Array.isArray(data.crs) ? clone(data.crs) : [];
+    const nextLayout = (data.layout && typeof data.layout === "object" && !Array.isArray(data.layout))
+      ? clone(data.layout)
+      : null;
 
     const nextLayers = data.layers.map((l, idx) => {
       const label = `Layer ${idx + 1}`;
@@ -928,6 +952,8 @@
       basemap: state.basemap,
       displayCrs: state.displayCrs,
       customCrs: clone(state.customCrs || []),
+      layout: state.layout ? clone(state.layout) : null,
+      unlockedLayout: (typeof unlockedHooks.serializeLayout === "function") ? unlockedHooks.serializeLayout() : null,
       undoStack: state.undoStack,
       redoStack: state.redoStack,
       lastSyncSigMap,
@@ -947,6 +973,7 @@
       state.layers = nextLayers;
       applyGisSyncRevisions(state.layers, false);
       state.activeLayerId = nextLayers[0]?.id || null;
+      state.layout = nextLayout;
       state.displayCrs = (data.displayCrs && findCrsEntry(data.displayCrs)) ? data.displayCrs : "EPSG:4326";
       syncCoordFormatVisibility();
       syncAllCrsDropdowns();
@@ -973,8 +1000,15 @@
       state.selectedFeatureIds = prevSnapshot.selectedFeatureIds;
       state.selectedSubType = prevSnapshot.selectedSubType;
       state.selectedSubIndex = prevSnapshot.selectedSubIndex;
+      state.layout = prevSnapshot.layout;
       state.displayCrs = prevSnapshot.displayCrs;
       state.undoStack = prevSnapshot.undoStack;
+      try {
+        if (typeof unlockedHooks.resetLayout === "function") unlockedHooks.resetLayout();
+        if (prevSnapshot.unlockedLayout && typeof unlockedHooks.loadLayout === "function") {
+          unlockedHooks.loadLayout(prevSnapshot.unlockedLayout);
+        }
+      } catch (_) {}
       state.redoStack = prevSnapshot.redoStack;
       lastSyncSigMap = prevSnapshot.lastSyncSigMap;
       multiSelectIds = prevSnapshot.multiSelectIds;
@@ -1004,6 +1038,12 @@
     state.selectedSubIndex = -1;
     multiSelectIds = [];
     multiSelectIdx = 0;
+    if (typeof unlockedHooks.resetLayout === "function") unlockedHooks.resetLayout();
+    if (nextLayout && typeof unlockedHooks.loadLayout === "function") {
+      try { unlockedHooks.loadLayout(nextLayout); } catch (lErr) { console.error("Failed to load layout:", lErr); }
+    } else if (!nextLayout && typeof unlockedHooks.ensureDefaultLayoutIfActive === "function") {
+      try { unlockedHooks.ensureDefaultLayoutIfActive(); } catch (_) {}
+    }
     if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
     clearVertexMarkers();
     showInspector(null);
@@ -3848,14 +3888,27 @@
   function setTool(toolName) {
     if (typeof window.__StarlightExitOrbit === "function") window.__StarlightExitOrbit();
     const l = getActiveLayer();
-    if (toolName !== "select" && toolName !== "pan" && toolName !== "transect" && !isLayerEditable(l)) {
+    if (toolName !== "select" && toolName !== "pan" && toolName !== "transect" && toolName !== "measure" && !isLayerEditable(l)) {
       toolName = "pan";
     }
+    const prevTool = state.tool;
     state.tool = toolName;
     moveFeatureMode = false;
     drawCoords = [];
     updateDrawPreview();
     clearVertexMarkers();
+    if (toolName !== "measure" && (prevTool === "measure" || measureCoords.length > 0)) {
+      measureCoords = [];
+      measureFinished = false;
+      updateMeasurePreview();
+    }
+    const measurePanel = document.getElementById("measure-panel");
+    if (measurePanel) {
+      measurePanel.classList.toggle("hidden", toolName !== "measure");
+    }
+    if (toolName === "measure") {
+      updateMeasurePanel();
+    }
 
     document.querySelectorAll("[data-tool]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tool === toolName);
@@ -3865,7 +3918,7 @@
       createBtn.classList.toggle("active", toolName === "point" || toolName === "line" || toolName === "polygon");
     }
     const snapBtn = document.getElementById("btn-snap");
-    const showSnap = toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "edit";
+    const showSnap = toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "edit" || toolName === "measure";
     if (snapBtn) {
       snapBtn.classList.toggle("hidden", !showSnap);
       snapBtn.classList.toggle("active", snapEnabled);
@@ -3877,7 +3930,7 @@
       if (toolName === "select") map.dragPan.disable();
       else map.dragPan.enable();
 
-      if (toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "transect") {
+      if (toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "transect" || toolName === "measure") {
         map.getCanvas().style.cursor = "crosshair";
       } else if (toolName === "pan") {
         map.getCanvas().style.cursor = "grab";
@@ -3927,6 +3980,197 @@
     } else {
       map.getSource("draw-preview-src").setData(fc);
     }
+  }
+
+  function measureGreatCircleMeters(a, b) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const p1 = toRad(a[1]);
+    const p2 = toRad(b[1]);
+    const dp = toRad(b[1] - a[1]);
+    const dl = toRad(b[0] - a[0]);
+    const h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  // Two decimals under 10, one under 100, and whole numbers above.
+  function formatMeasured(v) {
+    const d = v < 10 ? 2 : v < 100 ? 1 : 0;
+    return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function formatGroundDistance(meters) {
+    if (!Number.isFinite(meters) || meters <= 0) return "—";
+    if (meters < 1000) {
+      return `${formatMeasured(meters)} m (${formatMeasured(meters / 0.3048)} ft)`;
+    }
+    return `${formatMeasured(meters / 1000)} km (${formatMeasured(meters / 1609.344)} mi)`;
+  }
+
+  function measureMapDistanceInCrs(a, b, crsId) {
+    const units = getCrsUnits(crsId);
+    if (units === "deg") return null;
+    if (typeof proj4 === "undefined") return null;
+    try {
+      const entry = findCrsEntry(crsId);
+      const def = entry?.proj4 || crsId;
+      const p1 = proj4("EPSG:4326", def, a);
+      const p2 = proj4("EPSG:4326", def, b);
+      if (!p1 || !p2 || !Number.isFinite(p1[0]) || !Number.isFinite(p1[1]) || !Number.isFinite(p2[0]) || !Number.isFinite(p2[1])) {
+        return null;
+      }
+      return Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function mapUnitToMeters(units) {
+    if (units === "ft") return 0.3048;
+    if (units === "us-ft") return 1200 / 3937;
+    return 1;
+  }
+
+  function formatMapDistance(dist, units) {
+    if (!Number.isFinite(dist) || dist <= 0) return "—";
+    const uLbl = formatUnitLabel(units);
+    const valStr = formatMeasured(dist);
+    if (units === "m" && dist >= 1000) return `${valStr} m (${formatMeasured(dist / 1000)} km)`;
+    return `${valStr} ${uLbl}`;
+  }
+
+  function updateMeasurePanel(hoverCoord = null) {
+    const panel = document.getElementById("measure-panel");
+    if (!panel) return;
+    const crsEl = document.getElementById("measure-crs");
+    const gLegEl = document.getElementById("measure-ground-leg");
+    const gTotEl = document.getElementById("measure-ground-total");
+    const mLegEl = document.getElementById("measure-map-leg");
+    const mTotEl = document.getElementById("measure-map-total");
+    const rLegEl = document.getElementById("measure-ratio-leg");
+    const rTotEl = document.getElementById("measure-ratio-total");
+
+    const crsId = state.displayCrs || "EPSG:4326";
+    if (crsEl) crsEl.textContent = getCrsDisplayName(crsId);
+
+    const units = getCrsUnits(crsId);
+    const isDeg = units === "deg";
+    document.getElementById("measure-note")?.classList.toggle("hidden", !isDeg);
+    const pts = (!measureFinished && hoverCoord && measureCoords.length > 0)
+      ? [...measureCoords, hoverCoord]
+      : [...measureCoords];
+
+    if (pts.length < 2) {
+      if (gLegEl) gLegEl.textContent = "—";
+      if (gTotEl) gTotEl.textContent = "—";
+      if (mLegEl) mLegEl.textContent = "—";
+      if (mTotEl) mTotEl.textContent = "—";
+      if (rLegEl) rLegEl.textContent = "—";
+      if (rTotEl) rTotEl.textContent = "—";
+      return;
+    }
+
+    let groundTotal = 0;
+    let groundLeg = 0;
+    let mapTotal = 0;
+    let mapLeg = 0;
+    let mapValid = !isDeg;
+
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const g = measureGreatCircleMeters(a, b);
+      groundLeg = g;
+      groundTotal += g;
+      if (mapValid) {
+        const md = measureMapDistanceInCrs(a, b, crsId);
+        if (md === null) {
+          mapValid = false;
+        } else {
+          mapLeg = md;
+          mapTotal += md;
+        }
+      }
+    }
+
+    if (gLegEl) gLegEl.textContent = formatGroundDistance(groundLeg);
+    if (gTotEl) gTotEl.textContent = formatGroundDistance(groundTotal);
+
+    if (!mapValid) {
+      if (mLegEl) mLegEl.textContent = "—";
+      if (mTotEl) mTotEl.textContent = "—";
+      if (rLegEl) rLegEl.textContent = "—";
+      if (rTotEl) rTotEl.textContent = "—";
+    } else {
+      const toM = mapUnitToMeters(units);
+      if (mLegEl) mLegEl.textContent = formatMapDistance(mapLeg, units);
+      if (mTotEl) mTotEl.textContent = formatMapDistance(mapTotal, units);
+      if (rLegEl) rLegEl.textContent = groundLeg > 0 ? ((mapLeg * toM) / groundLeg).toFixed(2) : "—";
+      if (rTotEl) rTotEl.textContent = groundTotal > 0 ? ((mapTotal * toM) / groundTotal).toFixed(2) : "—";
+    }
+  }
+
+  function updateMeasurePreview(hoverCoord = null) {
+    if (!map || !map.getStyle()) return;
+    const pts = (!measureFinished && hoverCoord && measureCoords.length > 0)
+      ? [...measureCoords, hoverCoord]
+      : [...measureCoords];
+    const features = [];
+    pts.forEach((c) => {
+      features.push({ type: "Feature", geometry: { type: "Point", coordinates: c } });
+    });
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      if (a[0] === b[0] && a[1] === b[1]) continue;
+      let addedGc = false;
+      if (typeof turf !== "undefined" && typeof turf.greatCircle === "function") {
+        try {
+          const gc = turf.greatCircle(turf.point(a), turf.point(b), { npoints: 64 });
+          if (gc && gc.geometry) {
+            features.push(gc);
+            addedGc = true;
+          }
+        } catch (_) {}
+      }
+      if (!addedGc) {
+        features.push({ type: "Feature", geometry: { type: "LineString", coordinates: [a, b] } });
+      }
+    }
+    const fc = { type: "FeatureCollection", features };
+    if (!map.getSource("measure-preview-src")) {
+      map.addSource("measure-preview-src", { type: "geojson", data: fc });
+      map.addLayer({
+        id: "measure-preview-line",
+        type: "line",
+        source: "measure-preview-src",
+        filter: ["any", ["==", ["geometry-type"], "LineString"], ["==", ["geometry-type"], "MultiLineString"]],
+        paint: { "line-color": "#d97706", "line-width": 2.75, "line-dasharray": [2.5, 1.5] }
+      });
+      map.addLayer({
+        id: "measure-preview-pt",
+        type: "circle",
+        source: "measure-preview-src",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#d97706", "circle-stroke-width": 2 }
+      });
+    } else {
+      map.getSource("measure-preview-src").setData(fc);
+    }
+  }
+
+  function finishMeasure() {
+    if (measureCoords.length === 0) return;
+    measureFinished = true;
+    updateMeasurePreview();
+    updateMeasurePanel();
+  }
+
+  function clearMeasure() {
+    measureCoords = [];
+    measureFinished = false;
+    updateMeasurePreview();
+    updateMeasurePanel();
   }
 
   function finishDrawing() {
@@ -4539,20 +4783,48 @@
       const { lng, lat } = e.lngLat;
       _lastMouseLngLat = [lng, lat];
       renderStatusCoords(lng, lat);
-      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon";
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure";
       const snap = canSnapTool ? findSnapTarget([lng, lat]) : null;
       if (snap) updateSnapIndicator(snap);
       else if (canSnapTool) hideSnapIndicator();
       if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length) {
         updateDrawPreview(snap ? snap.coord : [lng, lat]);
       }
+      if (state.tool === "measure" && !measureFinished && measureCoords.length) {
+        const hover = snap ? snap.coord : [lng, lat];
+        updateMeasurePreview(hover);
+        updateMeasurePanel(hover);
+      }
     });
 
     map.on("click", (e) => {
       const rawCoord = [e.lngLat.lng, e.lngLat.lat];
-      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon";
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure";
       const snap = canSnapTool ? findSnapTarget(rawCoord) : null;
       const coord = snap ? snap.coord : rawCoord;
+      if (state.tool === "measure") {
+        const now = Date.now();
+        const curPx = map.project(rawCoord);
+        if (
+          !measureFinished &&
+          measureCoords.length > 0 &&
+          _lastMeasureClickPx &&
+          (now - _lastMeasureClickTime) < 350 &&
+          Math.hypot(curPx.x - _lastMeasureClickPx.x, curPx.y - _lastMeasureClickPx.y) <= 4
+        ) {
+          return;
+        }
+        _lastMeasureClickTime = now;
+        _lastMeasureClickPx = curPx;
+        if (measureFinished) {
+          measureCoords = [];
+          measureFinished = false;
+        }
+        measureCoords.push(coord);
+        updateMeasurePreview();
+        updateMeasurePanel();
+        return;
+      }
       if (state.tool === "point") {
         const l = getActiveLayer();
         if (!isLayerEditable(l) || l.geometryType !== "point") return;
@@ -4644,6 +4916,11 @@
     });
 
     map.on("dblclick", (e) => {
+      if (state.tool === "measure") {
+        e.preventDefault();
+        finishMeasure();
+        return;
+      }
       if (state.tool === "line" || state.tool === "polygon" || state.tool === "transect") {
         e.preventDefault();
         finishDrawing();
@@ -4665,6 +4942,7 @@
       setTool(l.geometryType);
     });
     document.getElementById("btn-finish-draw").addEventListener("click", finishDrawing);
+    document.getElementById("btn-measure-finish")?.addEventListener("click", finishMeasure);
     document.getElementById("btn-snap")?.addEventListener("click", () => {
       snapEnabled = !snapEnabled;
       const b = document.getElementById("btn-snap");
@@ -5254,7 +5532,7 @@
     document.getElementById("btn-crs-save")?.addEventListener("click", () => {
       const name = document.getElementById("crs-input-name")?.value.trim();
       const epsg = document.getElementById("crs-input-epsg")?.value.trim();
-      const p4 = document.getElementById("crs-input-proj4")?.value.trim();
+      const p4 = normalizeProj4Def(document.getElementById("crs-input-proj4")?.value.trim());
       if (!name) { showCrsValidation("Please enter a display name.", false); return; }
       const res = validateProj4Def(p4);
       if (!res.ok) { showCrsValidation(res.error, false); return; }
@@ -5661,6 +5939,10 @@
         fileMenuBtn?.focus();
         return;
       }
+      if (e.key === "Escape" && state.tool === "measure") {
+        clearMeasure();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
         if (!hasLoadedProject) return;
         e.preventDefault();
@@ -5704,6 +5986,11 @@
       state.selectedSubIndex = -1;
       state.undoStack = [];
       state.redoStack = [];
+      state.layout = null;
+      if (typeof unlockedHooks.resetLayout === "function") unlockedHooks.resetLayout();
+      if (typeof unlockedHooks.ensureDefaultLayoutIfActive === "function") {
+        try { unlockedHooks.ensureDefaultLayoutIfActive(); } catch (_) {}
+      }
       if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
       multiSelectIds = [];
       multiSelectIdx = 0;
