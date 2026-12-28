@@ -10,7 +10,8 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      canReload: () => !Boolean(window.__StarlightCore?.hasUnsavedChanges?.()),
+      version: "starlight-gis-v51",
+      canReload: () => !Boolean(window.__StarlightCore?.hasUnsavedChanges?.()) && !Boolean(window.__StarlightCore?.hasOpenProject?.()),
       message: "A new version is ready. Save your work, then reload. (Browser autosave already protects your work.)",
       accent: "#2563eb"
     });

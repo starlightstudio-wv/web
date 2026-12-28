@@ -91,6 +91,9 @@
     oranges: ["#fff7ed", "#fed7aa", "#fb923c", "#ea580c", "#7c2d12"],
     purples: ["#faf5ff", "#e9d5ff", "#c084fc", "#9333ea", "#581c87"],
     viridis: ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"],
+    magma: ["#000004", "#51127c", "#b73779", "#fc8961", "#fcfdbf"],
+    inferno: ["#000004", "#57106e", "#bc3754", "#f98e09", "#fcffa4"],
+    ylorrd: ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"],
     plasma: ["#0d0887", "#7e03a8", "#cc4778", "#f89540", "#f0f921"],
     rdylbu: ["#d73027", "#fc8d59", "#ffffbf", "#91bfdb", "#4575b4"],
     grayscale: ["#f8fafc", "#cbd5e1", "#64748b", "#334155", "#0f172a"],
@@ -103,6 +106,9 @@
     oranges: "Oranges",
     purples: "Purples",
     viridis: "Viridis",
+    magma: "Magma",
+    inferno: "Inferno",
+    ylorrd: "Yellow–Red",
     plasma: "Plasma",
     rdylbu: "Red-Yellow-Blue",
     grayscale: "Grayscale",
@@ -1064,6 +1070,7 @@
       try { unlockedHooks.ensureDefaultLayoutIfActive(); } catch (_) {}
     }
     if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
+    if (typeof unlockedHooks.clearAnalysisSettings === "function") unlockedHooks.clearAnalysisSettings();
     resetTableUiState();
     clearVertexMarkers();
     showInspector(null);
@@ -1399,12 +1406,16 @@
       statusResetTimer = null;
     }
     el.textContent = msg;
+    el.title = msg || "";
     if (!opts.persist && msg && msg !== "Ready") {
       const ms = Number.isFinite(opts.timeout) ? opts.timeout : 4000;
       statusResetTimer = setTimeout(() => {
         statusResetTimer = null;
         const curEl = document.getElementById("status-msg");
-        if (curEl && curEl.textContent === msg) curEl.textContent = "Ready";
+        if (curEl && curEl.textContent === msg) {
+          curEl.textContent = "Ready";
+          curEl.title = "Ready";
+        }
       }, ms);
     }
   }
@@ -2023,8 +2034,35 @@
     return `${loStr} – ${hiStr}`;
   }
 
-  function pickProportionalLegendValues(maxVal) {
+  function pickProportionalLegendValues(maxVal, minVal = null) {
     if (!Number.isFinite(maxVal) || maxVal <= 0) return [];
+    if (minVal === maxVal) return [maxVal];
+    const hasMin = Number.isFinite(minVal) && minVal > 0 && minVal < maxVal;
+    // Narrow ranges (e.g. 2 to 4.8): pick up to 3 round values spread inside [minVal, maxVal]
+    if (hasMin && (maxVal / minVal) < 10) {
+      const span = maxVal - minVal;
+      const stepMag = Math.pow(10, Math.floor(Math.log10(span || 1)));
+      const niceSteps = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10];
+      let cands = [];
+      for (const mult of niceSteps) {
+        const step = Number((stepMag * mult).toPrecision(12));
+        if (!(step > 0)) continue;
+        const start = Math.ceil(minVal / step - 1e-9) * step;
+        const vals = [];
+        const count = Math.min(200, Math.floor((maxVal - start) / step + 1e-9) + 1);
+        for (let k = 0; k < count; k++) {
+          const rv = Number((start + k * step).toPrecision(12));
+          if (rv >= minVal && rv <= maxVal) vals.push(rv);
+        }
+        if (vals.length >= 3 && vals.length <= 5) { cands = vals; break; }
+        if (!cands.length && vals.length >= 2) cands = vals;
+      }
+      if (cands.length >= 3) {
+        return [cands[cands.length - 1], cands[Math.floor((cands.length - 1) / 2)], cands[0]];
+      }
+      if (cands.length > 0) return [...cands].reverse();
+      return [maxVal, minVal];
+    }
     const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
     const mults = [5, 2, 1];
     const cands = [];
@@ -2080,7 +2118,7 @@
         const isAspect = s.ramp === "aspect" || r.terrainType === "aspect";
         const hasCustomMid = !isAspect && s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
         continuousMeta = isAspect
-          ? { min: 0, max: 360, ramp, curve: "linear", midpoint: null }
+          ? { min: 0, max: 360, ramp, curve: "linear", midpoint: null, isAspect: true }
           : { min: r.min, max: r.max, ramp, curve: "linear", midpoint: hasCustomMid ? Number(s.midpoint) : null };
       } else if (mode === "unique") {
         if (!s.uniqueColors || typeof s.uniqueColors !== "object") s.uniqueColors = {};
@@ -2254,7 +2292,7 @@
           0
         ];
         vectorPaintMeta = { mode: "proportional", field: s.field, min, max, maxR };
-        const roundVals = pickProportionalLegendValues(max);
+        const roundVals = pickProportionalLegendValues(max, min);
         roundVals.forEach((v) => {
           const r = Math.max(1.5, maxR * Math.sqrt(v / max));
           legendItems.push({
@@ -2871,6 +2909,39 @@
           <tr><th>Mean (Average)</th><td>${valid ? mean.toFixed(3) : "—"}</td></tr>
           <tr><th>Std. Deviation</th><td>${valid ? stdDev.toFixed(3) : "—"}</td></tr>
         </table>`;
+      const hasClasses = l.style?.gradMode === "unique" || (l.style?.uniqueLabels && Object.keys(l.style.uniqueLabels).length > 0);
+      if (hasClasses && valid > 0 && r.width > 0 && r.height > 0) {
+        const dLonDeg = Math.abs(e - w) / r.width;
+        const dLatDeg = Math.abs(n - s) / r.height;
+        const cellHKm = dLatDeg * 111.195;
+        const classMap = new Map();
+        for (let row = 0; row < r.height; row++) {
+          const latDeg = n - ((row + 0.5) / r.height) * (n - s);
+          const rowAreaKm2 = Math.abs(dLonDeg * 111.195 * Math.cos(latDeg * Math.PI / 180) * cellHKm);
+          const rowOff = row * r.width;
+          for (let col = 0; col < r.width; col++) {
+            const v = r.values[rowOff + col];
+            if (v === undefined || Number.isNaN(v) || (r.nodata !== null && r.nodata !== undefined && v === r.nodata)) continue;
+            const key = String(Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : Number(v.toFixed(4)));
+            let rec = classMap.get(key);
+            if (!rec) { rec = { key, num: v, count: 0, areaKm2: 0 }; classMap.set(key, rec); }
+            rec.count++;
+            rec.areaKm2 += rowAreaKm2;
+          }
+        }
+        const sortedClasses = Array.from(classMap.values()).sort((a, b) => a.num - b.num);
+        if (sortedClasses.length > 0 && sortedClasses.length <= 64) {
+          const uLabels = l.style?.uniqueLabels || {};
+          const rowsHtml = sortedClasses.map((rec) => {
+            const lbl = uLabels[rec.key] !== undefined && uLabels[rec.key] !== "" ? uLabels[rec.key] : rec.key;
+            const pct = (rec.count / valid) * 100;
+            return `<tr><th>${escHtml(lbl)}</th><td>${rec.areaKm2.toFixed(1)} km² (${pct.toFixed(1)}%)</td></tr>`;
+          }).join("");
+          bodyEl.innerHTML += `
+            <div style="font-weight:600;font-size:12px;margin:10px 0 4px;">Classes</div>
+            <table class="raster-stats-table">${rowsHtml}</table>`;
+        }
+      }
     }
     document.getElementById("raster-info-modal")?.classList.add("open");
   }
@@ -3137,10 +3208,16 @@
     document.getElementById("style-mode").value = s.mode;
     document.getElementById("style-fill").value = s.fill;
     document.getElementById("style-stroke").value = s.stroke;
-    document.getElementById("style-size").value = s.size ?? 7;
-    document.getElementById("style-stroke-width").value = s.strokeWidth ?? 2;
-    document.getElementById("style-fill-opacity").value = s.fillOpacity ?? s.opacity ?? 0.75;
-    document.getElementById("style-stroke-opacity").value = s.strokeOpacity ?? 0.95;
+    const _syncSliderNum = (sid, val) => {
+      const sEl = document.getElementById(sid);
+      const nEl = document.getElementById(sid + "-num");
+      if (sEl) sEl.value = val;
+      if (nEl && document.activeElement !== nEl) nEl.value = val; // Leave the box alone while someone types in it.
+    };
+    _syncSliderNum("style-size", s.size ?? 7);
+    _syncSliderNum("style-stroke-width", s.strokeWidth ?? 2);
+    _syncSliderNum("style-fill-opacity", s.fillOpacity ?? s.opacity ?? 0.75);
+    _syncSliderNum("style-stroke-opacity", s.strokeOpacity ?? 0.95);
 
     const activeRamp = s.ramp || "blues";
     const rampColors = COLOR_RAMPS[activeRamp] || COLOR_RAMPS.blues;
@@ -3226,6 +3303,8 @@
     document.getElementById("label-color").value = s.labelColor || "#0f172a";
     document.getElementById("label-halo-color").value = s.labelHaloColor || "#ffffff";
     document.getElementById("label-halo-width").value = s.labelHaloWidth ?? 1.5;
+    const _lhwNum = document.getElementById("label-halo-width-num");
+    if (_lhwNum && document.activeElement !== _lhwNum) _lhwNum.value = s.labelHaloWidth ?? 1.5;
     const anchorSel = document.getElementById("label-anchor");
     const anchorChoices = isPoint
       ? [
@@ -3254,6 +3333,8 @@
     }
     anchorSel.value = s.labelAnchor;
     document.getElementById("label-offset").value = s.labelOffset ?? 1.0;
+    const _loNum = document.getElementById("label-offset-num");
+    if (_loNum && document.activeElement !== _loNum) _loNum.value = s.labelOffset ?? 1.0;
     document.getElementById("label-no-overlap").checked = s.labelNoOverlap !== false;
 
     document.getElementById("style-single-opts").classList.toggle("hidden", isRaster || s.mode === "category" || s.mode === "graduated");
@@ -3339,17 +3420,25 @@
     if (continuousMeta) {
       legEl.classList.remove("hidden");
       const gradCss = `linear-gradient(to right, ${continuousMeta.ramp.join(", ")})`;
-      const midVal = (continuousMeta.midpoint !== null && continuousMeta.midpoint !== undefined && Number.isFinite(continuousMeta.midpoint))
-        ? continuousMeta.midpoint
-        : continuousMeta.min + (continuousMeta.max - continuousMeta.min) * applyCurve(0.5, continuousMeta.curve);
-      const [cMinLbl, cMidLbl, cMaxLbl] = formatLegendNumbers([continuousMeta.min, midVal, continuousMeta.max]);
-      legEl.innerHTML = `
-        <div class="grad-legend-bar" style="background:${gradCss};"></div>
-        <div class="grad-legend-labels">
-          <span>${cMinLbl}</span>
-          <span>${cMidLbl}</span>
-          <span>${cMaxLbl}</span>
-        </div>`;
+      if (continuousMeta.isAspect) {
+        legEl.innerHTML = `
+          <div class="grad-legend-bar" style="background:${gradCss};"></div>
+          <div class="grad-legend-labels">
+            <span>N</span><span>E</span><span>S</span><span>W</span><span>N</span>
+          </div>`;
+      } else {
+        const midVal = (continuousMeta.midpoint !== null && continuousMeta.midpoint !== undefined && Number.isFinite(continuousMeta.midpoint))
+          ? continuousMeta.midpoint
+          : continuousMeta.min + (continuousMeta.max - continuousMeta.min) * applyCurve(0.5, continuousMeta.curve);
+        const [cMinLbl, cMidLbl, cMaxLbl] = formatLegendNumbers([continuousMeta.min, midVal, continuousMeta.max]);
+        legEl.innerHTML = `
+          <div class="grad-legend-bar" style="background:${gradCss};"></div>
+          <div class="grad-legend-labels">
+            <span>${cMinLbl}</span>
+            <span>${cMidLbl}</span>
+            <span>${cMaxLbl}</span>
+          </div>`;
+      }
     } else if (legendItems.length) {
       legEl.classList.remove("hidden");
       if (isRaster && (s.gradMode || "classes") === "unique") {
@@ -4346,7 +4435,7 @@
       resetDeleteConfirm();
     } else if (state.tool === "transect") {
       helper.classList.remove("hidden");
-      helperText.textContent = "Click transect points on map, then Finish or dbl-click";
+      helperText.textContent = "Click transect points on map, then Finish Shape or dbl-click";
       finishBtn.classList.remove("hidden");
       addVtxBtn.classList.add("hidden");
       moveBtn.classList.add("hidden");
@@ -4563,7 +4652,7 @@
       createBtn.classList.toggle("active", toolName === "point" || toolName === "line" || toolName === "polygon");
     }
     const snapBtn = document.getElementById("btn-snap");
-    const showSnap = toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "edit" || toolName === "measure";
+    const showSnap = toolName === "point" || toolName === "line" || toolName === "polygon" || toolName === "edit" || toolName === "measure" || toolName === "transect";
     if (snapBtn) {
       snapBtn.classList.toggle("hidden", !showSnap);
       snapBtn.classList.toggle("active", snapEnabled);
@@ -5412,15 +5501,21 @@
       const out = reprojectCoord([lng, lat], "EPSG:4326", state.displayCrs);
       const units = getCrsUnits(state.displayCrs);
       const isDeg = units === "deg";
-      const fmt = (n) => (isDeg ? n.toFixed(5) : n.toFixed(2));
+      const isWholeUnit = units === "m" || units === "ft" || units === "us-ft";
+      const fmt = (n) => (isDeg ? n.toFixed(5) : (isWholeUnit ? String(Math.round(n)) : n.toFixed(2)));
       const uLbl = formatUnitLabel(units);
       const scEl = document.getElementById("status-coords");
       if (!scEl) return;
-      scEl.textContent = isDeg
-        ? (state.coordFormat === "dms"
-          ? `${formatDMS(out[1], true)}, ${formatDMS(out[0], false)}`
-          : `Lon: ${fmt(out[0])}, Lat: ${fmt(out[1])}`)
-        : `X: ${fmt(out[0])} ${uLbl}, Y: ${fmt(out[1])} ${uLbl}`;
+      if (isDeg) {
+        if (state.coordFormat === "dms") {
+          scEl.innerHTML = `<span class="coord-val coord-dms-lat">${escHtml(formatDMS(out[1], true))}</span>, <span class="coord-val coord-dms-lon">${escHtml(formatDMS(out[0], false))}</span>`;
+        } else {
+          scEl.innerHTML = `Lon: <span class="coord-val coord-deg-lon">${escHtml(fmt(out[0]))}</span>, Lat: <span class="coord-val coord-deg-lat">${escHtml(fmt(out[1]))}</span>`;
+        }
+      } else {
+        const uEsc = escHtml(uLbl);
+        scEl.innerHTML = `X: <span class="coord-val coord-proj">${escHtml(fmt(out[0]))}</span> ${uEsc}, Y: <span class="coord-val coord-proj">${escHtml(fmt(out[1]))}</span> ${uEsc}`;
+      }
     };
     window.__renderLastStatusCoords = () => {
       if (_lastMouseLngLat) renderStatusCoords(_lastMouseLngLat[0], _lastMouseLngLat[1]);
@@ -5430,7 +5525,7 @@
       const { lng, lat } = e.lngLat;
       _lastMouseLngLat = [lng, lat];
       renderStatusCoords(lng, lat);
-      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure";
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure" || state.tool === "transect";
       const snap = canSnapTool ? findSnapTarget([lng, lat]) : null;
       if (snap) updateSnapIndicator(snap);
       else if (canSnapTool) hideSnapIndicator();
@@ -5446,7 +5541,7 @@
 
     map.on("click", (e) => {
       const rawCoord = [e.lngLat.lng, e.lngLat.lat];
-      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure";
+      const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure" || state.tool === "transect";
       const snap = canSnapTool ? findSnapTarget(rawCoord) : null;
       const coord = snap ? snap.coord : rawCoord;
       if (state.tool === "measure") {
@@ -5505,46 +5600,80 @@
         updateUndoButtons();
         return;
       }
-      if (state.tool === "pan") return;
-
-      const active = getActiveLayer();
-      if (active && active.visible && active.geometryType === "raster" && active.raster && state.tool === "select") {
-        const r = active.raster;
+      const showRasterInspector = (rLyr, requireValue = false) => {
+        const r = rLyr?.raster;
+        if (!r || !rLyr.visible) return false;
         const [w, s, eMax, n] = r.bbox || [0, 0, 0, 0];
         const lon = coord[0];
         const lat = coord[1];
         const card = document.getElementById("inspector-card");
         const body = document.getElementById("inspector-body");
-        if (lon >= w && lon <= eMax && lat >= s && lat <= n && r.width > 0 && r.height > 0) {
-          const col = Math.min(r.width - 1, Math.max(0, Math.floor(((lon - w) / (eMax - w)) * r.width)));
-          const row = Math.min(r.height - 1, Math.max(0, Math.floor(((n - lat) / (n - s)) * r.height)));
-          const rawVal = r.values[row * r.width + col];
-          const isEmpty = rawVal === undefined || Number.isNaN(rawVal) || (r.nodata !== null && r.nodata !== undefined && rawVal === r.nodata);
-          const valText = isEmpty ? "NoData (empty)" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4));
-          const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
-          const customLbl = labelKey && active.style?.uniqueLabels?.[labelKey] ? ` (${active.style.uniqueLabels[labelKey]})` : "";
-          let crsCoordRow = "";
-          if (state.displayCrs && state.displayCrs !== "EPSG:4326" && typeof proj4 !== "undefined") {
-            try {
-              const entry = findCrsEntry(state.displayCrs);
-              const pt = proj4("EPSG:4326", entry?.proj4 || state.displayCrs, [lon, lat]);
-              crsCoordRow = `<tr><th>${escHtml(state.displayCrs)}</th><td>${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}</td></tr>`;
-            } catch (_) {}
-          }
-          if (card && body) {
-            card.classList.remove("hidden");
-            body.innerHTML = `
-              <div style="font-weight:600;margin-bottom:6px;">${escHtml(active.name)} <span style="opacity:0.65;font-weight:400;">(Raster cell)</span></div>
-              <table class="raster-stats-table" style="width:100%;font-size:12px;">
-                <tr><th>Value</th><td><strong>${escHtml(valText)}</strong>${escHtml(customLbl)}</td></tr>
-                <tr><th>Row, Col</th><td>${row}, ${col}</td></tr>
-                <tr><th>Lon, Lat</th><td>${lon.toFixed(6)}, ${lat.toFixed(6)}</td></tr>
-                ${crsCoordRow}
-              </table>`;
-          }
-        } else if (card) {
-          card.classList.add("hidden");
+        if (lon < w || lon > eMax || lat < s || lat > n || r.width <= 0 || r.height <= 0) {
+          if (!requireValue && card) card.classList.add("hidden");
+          return false;
         }
+        const col = Math.min(r.width - 1, Math.max(0, Math.floor(((lon - w) / (eMax - w)) * r.width)));
+        const row = Math.min(r.height - 1, Math.max(0, Math.floor(((n - lat) / (n - s)) * r.height)));
+        const rawVal = r.values[row * r.width + col];
+        const isEmpty = rawVal === undefined || Number.isNaN(rawVal) || (r.nodata !== null && r.nodata !== undefined && rawVal === r.nodata);
+        if (requireValue && isEmpty) return false;
+        const isFlatAspect = r.terrainType === "aspect" && !isEmpty && Math.abs(rawVal - (-1)) < 1e-6;
+        const unitStr = (!isFlatAspect && r.units) ? ` ${r.units}` : "";
+        const valText = isEmpty ? "NoData (empty)" : (isFlatAspect ? "Flat" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4)));
+        const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
+        const customLbl = labelKey && rLyr.style?.uniqueLabels?.[labelKey] ? ` (${rLyr.style.uniqueLabels[labelKey]})` : "";
+        let crsCoordRow = "";
+        if (state.displayCrs && state.displayCrs !== "EPSG:4326" && typeof proj4 !== "undefined") {
+          try {
+            const entry = findCrsEntry(state.displayCrs);
+            const pt = proj4("EPSG:4326", entry?.proj4 || state.displayCrs, [lon, lat]);
+            crsCoordRow = `<tr><th>${escHtml(state.displayCrs)}</th><td>${pt[0].toFixed(2)}, ${pt[1].toFixed(2)}</td></tr>`;
+          } catch (_) {}
+        }
+        if (card && body) {
+          card.classList.remove("hidden");
+          document.getElementById("multi-select-nav")?.classList.add("hidden");
+          body.innerHTML = `
+            <div data-raster-cell style="font-weight:600;margin-bottom:6px;">${escHtml(rLyr.name)} <span style="opacity:0.65;font-weight:400;">(Raster cell)</span></div>
+            <table class="raster-stats-table" style="width:100%;font-size:12px;">
+              <tr><th>Value</th><td><strong>${escHtml(valText)}${!isEmpty ? escHtml(unitStr) : ""}</strong>${escHtml(customLbl)}</td></tr>
+              <tr><th>Row, Col</th><td>${row}, ${col}</td></tr>
+              <tr><th>Lon, Lat</th><td>${lon.toFixed(6)}, ${lat.toFixed(6)}</td></tr>
+              ${crsCoordRow}
+            </table>`;
+        }
+        return true;
+      };
+
+      const inspectTopVisibleRaster = () => {
+        for (let i = 0; i < state.layers.length; i++) {
+          const cand = state.layers[i];
+          if (cand && cand.visible && cand.geometryType === "raster" && cand.raster) {
+            const st = cand.style || {};
+            const z = map.getZoom();
+            if (st.allScales === false && (z < Number(st.minZoom ?? 0) || z > Number(st.maxZoom ?? 24))) continue; // Not drawn at this scale
+            if (showRasterInspector(cand, true)) return true;
+          }
+        }
+        // Nothing to read here, so don't leave the last cell's value on the screen.
+        if (document.querySelector("#inspector-body [data-raster-cell]")) document.getElementById("inspector-card")?.classList.add("hidden");
+        return false;
+      };
+
+      const active = getActiveLayer();
+      if (state.tool === "pan") {
+        const panLayerIds = (active && active.visible && active.geometryType !== "raster")
+          ? [`lyr_${active.id}_pt`, `lyr_${active.id}_sym`, `lyr_${active.id}_line`, `lyr_${active.id}_fill`].filter((id) => map.getLayer(id))
+          : [];
+        const panHits = panLayerIds.length ? map.queryRenderedFeatures(e.point, { layers: panLayerIds }) : [];
+        if (!panHits.length) {
+          inspectTopVisibleRaster();
+        }
+        return;
+      }
+
+      if (active && active.visible && active.geometryType === "raster" && active.raster && state.tool === "select") {
+        showRasterInspector(active, false);
         return;
       }
       const layerIds = (active && active.visible && active.geometryType !== "raster")
@@ -5559,6 +5688,7 @@
         updateMultiNav();
       } else {
         clearActiveLayerSelection();
+        inspectTopVisibleRaster();
       }
     });
 
@@ -6355,7 +6485,25 @@
       const el = document.getElementById(id);
       if (!el) return;
       const evt = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+      const _numEl = el.type === "range" ? document.getElementById(id + "-num") : null;
+      if (_numEl) {
+        _numEl.addEventListener("input", () => {
+          const raw = _numEl.value.trim();
+          if (raw === "") return;
+          const v = Number(raw);
+          if (!Number.isFinite(v)) return;
+          const lo = Number(el.min);
+          const hi = Number(el.max);
+          const clamped = Math.max(Number.isFinite(lo) ? lo : v, Math.min(Number.isFinite(hi) ? hi : v, v));
+          el.value = String(clamped);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        _numEl.addEventListener("change", () => {
+          _numEl.value = el.value; // The slider holds the value in use, inside its limits and on a step.
+        });
+      }
       el.addEventListener(evt, () => {
+        if (_numEl && document.activeElement !== _numEl) _numEl.value = el.value;
         const l = getActiveLayer();
         if (!l) return;
         if (id === "style-fill") l.style.showFill = true;
@@ -6682,6 +6830,7 @@
         try { unlockedHooks.ensureDefaultLayoutIfActive(); } catch (_) {}
       }
       if (typeof unlockedHooks.clearLayoutUndo === "function") unlockedHooks.clearLayoutUndo();
+      if (typeof unlockedHooks.clearAnalysisSettings === "function") unlockedHooks.clearAnalysisSettings();
       multiSelectIds = [];
       multiSelectIdx = 0;
       drawCoords = [];
@@ -7418,6 +7567,7 @@
     getMap: () => map,
     finishActiveEdit,
     hasUnsavedChanges: () => hasLoadedProject && hasUnsavedFileChanges,
+    hasOpenProject: () => hasLoadedProject,
     state,
     BASEMAPS,
     COLOR_RAMPS,

@@ -141,8 +141,47 @@
     }
   }
 
+  function askControllerVersion(controller, cb) {
+    var done = false;
+    var finish = function (ver) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      cb(ver);
+    };
+    var timer = setTimeout(function () { finish(null); }, 2000);
+    try {
+      if (typeof MessageChannel === "undefined" || !controller || typeof controller.postMessage !== "function") {
+        finish(null);
+        return;
+      }
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function (ev) {
+        var ver = ev && ev.data && typeof ev.data.version === "string" ? ev.data.version : null;
+        finish(ver);
+      };
+      controller.postMessage({ type: "version" }, [ch.port2]);
+    } catch (_) {
+      finish(null);
+    }
+  }
+
   function onControllerChange() {
     if (!state.hadController || state.reloading) return;
+    var opts = state.opts || {};
+    var pageVersion = typeof opts.version === "string" && opts.version ? opts.version : null;
+    if (pageVersion && typeof navigator !== "undefined" && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      askControllerVersion(navigator.serviceWorker.controller, function (ctrlVersion) {
+        if (state.reloading) return;
+        if (ctrlVersion && ctrlVersion === pageVersion) {
+          state.pending = false;
+          return;
+        }
+        state.pending = true;
+        evaluatePending();
+      });
+      return;
+    }
     state.pending = true;
     evaluatePending();
   }

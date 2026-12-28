@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-gis-v49";
+const CACHE_NAME = "starlight-gis-v51";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -62,6 +62,12 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "version" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ type: "version", version: CACHE_NAME });
+  }
 });
 
 self.addEventListener("fetch", (event) => {

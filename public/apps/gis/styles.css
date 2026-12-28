@@ -1095,6 +1095,7 @@ body:not(.is-locked) .unlocked-lock-badge {
   color: #166534;
   font-size: 12px;
   line-height: 1.4;
+  white-space: pre-line;
 }
 .analysis-result.error {
   background: #fef2f2;
@@ -1600,4 +1601,95 @@ body.no-project .requires-project {
   background: #fffbeb;
   border: 1px solid #fde68a;
   border-radius: 6px;
+}
+
+/* L8-F8: Style slider number boxes */
+.slider-with-num {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.slider-with-num input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+}
+.slider-num {
+  flex: 0 0 54px;
+  width: 54px;
+  padding: 3px 4px;
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* L8-F9: Stable status bar & fixed-width coordinate readouts */
+.statusbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.status-coords {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.coord-val {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.coord-deg-lon { min-width: 10.5ch; }
+.coord-deg-lat { min-width: 9.5ch; }
+.coord-dms-lon { min-width: 13.5ch; }
+.coord-dms-lat { min-width: 12.5ch; }
+.coord-proj { min-width: 10.5ch; }
+.status-msg {
+  flex: 1 1 auto; /* Takes the room that's left, so a long message never pushes on the coordinates. */
+  width: 0;
+  min-width: 6em;
+  max-width: 32vw;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .form-grid-2:has(.slider-with-num) {
+    grid-template-columns: 1fr;
+  }
+  .statusbar {
+    flex-wrap: wrap;
+  }
+  .statusbar-left,
+  .statusbar-right {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .statusbar-right select {
+    max-width: 100%;
+  }
+  .status-coords {
+    white-space: normal;
+    flex-shrink: 1;
+  }
+  .status-msg {
+    flex: 1 1 100%;
+    max-width: 100%;
+    text-align: left;
+  }
 }

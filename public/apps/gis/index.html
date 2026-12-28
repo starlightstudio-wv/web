@@ -289,22 +289,22 @@
             <div class="form-grid-2">
               <div class="form-row" id="style-size-wrap">
                 <label for="style-size">Symbol Size</label>
-                <input id="style-size" type="range" min="3" max="24" step="1" value="7" class="form-control" />
+                <div class="slider-with-num"><input id="style-size" type="range" min="3" max="24" step="1" value="7" class="form-control" /><input id="style-size-num" type="number" min="3" max="24" step="1" value="7" class="form-control slider-num" aria-label="Symbol Size value" /></div>
               </div>
               <div class="form-row" id="style-stroke-width-wrap">
                 <label for="style-stroke-width">Stroke Width</label>
-                <input id="style-stroke-width" type="range" min="0.5" max="10" step="0.5" value="2" class="form-control" />
+                <div class="slider-with-num"><input id="style-stroke-width" type="range" min="0.5" max="10" step="0.5" value="2" class="form-control" /><input id="style-stroke-width-num" type="number" min="0.5" max="10" step="0.5" value="2" class="form-control slider-num" aria-label="Stroke Width value" /></div>
               </div>
             </div>
 
             <div class="form-grid-2">
               <div class="form-row" id="style-fill-opacity-wrap">
                 <label for="style-fill-opacity">Fill Opacity</label>
-                <input id="style-fill-opacity" type="range" min="0" max="1" step="0.05" value="0.75" class="form-control" />
+                <div class="slider-with-num"><input id="style-fill-opacity" type="range" min="0" max="1" step="0.05" value="0.75" class="form-control" /><input id="style-fill-opacity-num" type="number" min="0" max="1" step="0.05" value="0.75" class="form-control slider-num" aria-label="Fill Opacity value" /></div>
               </div>
               <div class="form-row" id="style-stroke-opacity-wrap">
                 <label for="style-stroke-opacity">Stroke Opacity</label>
-                <input id="style-stroke-opacity" type="range" min="0" max="1" step="0.05" value="0.95" class="form-control" />
+                <div class="slider-with-num"><input id="style-stroke-opacity" type="range" min="0" max="1" step="0.05" value="0.95" class="form-control" /><input id="style-stroke-opacity-num" type="number" min="0" max="1" step="0.05" value="0.95" class="form-control slider-num" aria-label="Stroke Opacity value" /></div>
               </div>
             </div>
 
@@ -348,7 +348,7 @@
               <div class="form-grid-2">
                 <div class="form-row">
                   <label for="label-halo-width">Stroke Width</label>
-                  <input id="label-halo-width" type="range" min="0" max="4" step="0.5" value="1.5" class="form-control" />
+                  <div class="slider-with-num"><input id="label-halo-width" type="range" min="0" max="4" step="0.5" value="1.5" class="form-control" /><input id="label-halo-width-num" type="number" min="0" max="4" step="0.5" value="1.5" class="form-control slider-num" aria-label="Label Halo width value" /></div>
                 </div>
                 <div class="form-row">
                   <label for="label-anchor">Position</label>
@@ -367,7 +367,7 @@
               </div>
               <div class="form-row">
                 <label for="label-offset">Label Offset Distance</label>
-                <input id="label-offset" type="range" min="0" max="3" step="0.2" value="1" class="form-control" />
+                <div class="slider-with-num"><input id="label-offset" type="range" min="0" max="3" step="0.2" value="1" class="form-control" /><input id="label-offset-num" type="number" min="0" max="3" step="0.2" value="1" class="form-control slider-num" aria-label="Label Offset value" /></div>
               </div>
               <div class="form-row" style="display:flex;align-items:center;gap:8px;">
                 <input id="label-no-overlap" type="checkbox" checked />
@@ -475,6 +475,7 @@
                 <option value="raster-lcp">Least-Cost Path</option>
                 <option value="raster-rgb">Three-Band Picture</option>
                 <option value="raster-math">Raster Math (Calculator)</option>
+                <option value="raster-values">Raster Values to Points</option>
               </optgroup>
               <optgroup label="Charts">
                 <option value="chart-attr">Attribute Chart</option>
@@ -569,14 +570,14 @@
 
         <!-- Bottom Status Bar -->
         <footer class="statusbar">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="status-coords">Lon: --, Lat: --</span>
+          <div class="statusbar-left">
+            <span id="status-coords" class="status-coords">Lon: <span class="coord-val coord-deg-lon">--</span>, Lat: <span class="coord-val coord-deg-lat">--</span></span>
             <button type="button" id="btn-coord-format" class="btn-sm" style="padding:1px 6px;font-size:10.5px;" title="Toggle Decimal Degrees / DMS">DD</button>
             <button type="button" id="btn-typed-coords" class="btn-sm" style="padding:1px 6px;font-size:10.5px;" title="Go to or add a point by coordinates">Go to / Add…</button>
             <span id="status-scale" style="color:#475569;font-size:11px;white-space:nowrap;" title="Approximate map scale at center">1:--</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label for="crs-select">Display CRS:</label>
+          <div class="statusbar-right">
+            <label for="crs-select" style="white-space:nowrap;">Display CRS:</label>
             <select id="crs-select" class="btn-sm" style="padding:2px 6px;font-size:11.5px;">
               <option value="EPSG:4326">WGS 84 (Lat/Lon — EPSG:4326)</option>
               <option value="EPSG:3857">Web Mercator (Meters — EPSG:3857)</option>
@@ -585,7 +586,7 @@
           <option value="__utm__">UTM Zone…</option>
               <option value="CUSTOM">Custom EPSG / PROJ4…</option>
             </select>
-            <span id="status-msg">Ready</span>
+            <span id="status-msg" class="status-msg" title="Ready">Ready</span>
           </div>
         </footer>
       </main>
@@ -757,7 +758,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.9.0-beta</span>
+            <span class="info-version-badge">Version 1.9.2-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
