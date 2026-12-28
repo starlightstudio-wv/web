@@ -173,6 +173,10 @@
 
   let drawCoords = [];
   let tableOnlySelected = false;
+  let tableSearchQuery = "";
+  let tableSearchLayerId = null;
+  let tableSearchTimer = null;
+  const tableSearchPinnedIds = new Set();
   const tableSortState = new Map();
   let _attrTableDelegated = false;
 
@@ -187,9 +191,15 @@
   }
   function resetTableUiState() {
     tableOnlySelected = false;
+    tableSearchQuery = "";
+    tableSearchLayerId = null;
+    tableSearchPinnedIds.clear();
+    if (tableSearchTimer) { clearTimeout(tableSearchTimer); tableSearchTimer = null; }
     tableSortState.clear();
     const chk = document.getElementById("table-only-selected");
     if (chk) chk.checked = false;
+    const sInp = document.getElementById("table-search-input");
+    if (sInp) sInp.value = "";
   }
   let measureCoords = [];
   let measureFinished = false;
@@ -1652,6 +1662,7 @@
     state.activeLayerId = prev.activeLayerId;
     state.selectedFeatureId = prev.selectedFeatureId;
     syncAfterUndoRedo();
+    scheduleAutosave(true);
     setStatus("Undid last action");
   }
 
@@ -1668,6 +1679,7 @@
     state.activeLayerId = next.activeLayerId;
     state.selectedFeatureId = next.selectedFeatureId;
     syncAfterUndoRedo();
+    scheduleAutosave(true);
     setStatus("Redid action");
   }
 
@@ -3323,6 +3335,7 @@
 
       card.querySelector('input[type="checkbox"]').addEventListener("click", (e) => {
         e.stopPropagation();
+        pushUndo();
         l.visible = e.target.checked;
         if (!l.visible) {
           clearHiddenLayerSelection(l);
@@ -3353,6 +3366,7 @@
             setStatus(`Cleared filter on "${l.name}"`);
           }
           if (act === "lock") {
+            pushUndo();
             l.locked = !l.locked;
             if (l.locked && state.activeLayerId === l.id) {
               clearVertexMarkers();
@@ -4193,6 +4207,30 @@
     if (!table) return;
     _attrTableDelegated = true;
 
+    const searchInp = document.getElementById("table-search-input");
+    if (searchInp) {
+      searchInp.value = tableSearchQuery;
+      searchInp.addEventListener("input", () => {
+        if (tableSearchTimer) clearTimeout(tableSearchTimer);
+        tableSearchTimer = setTimeout(() => {
+          tableSearchTimer = null;
+          tableSearchQuery = searchInp.value;
+          tableSearchPinnedIds.clear();
+          renderAttributeTable();
+        }, 150);
+      });
+      searchInp.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          if (tableSearchTimer) { clearTimeout(tableSearchTimer); tableSearchTimer = null; }
+          searchInp.value = "";
+          tableSearchQuery = "";
+          tableSearchPinnedIds.clear();
+          renderAttributeTable();
+        }
+      });
+    }
     const onlySelChk = document.getElementById("table-only-selected");
     if (onlySelChk) {
       onlySelChk.checked = tableOnlySelected;
@@ -4302,6 +4340,7 @@
       } else {
         feat.properties[fname] = nextVal;
       }
+      if (tableSearchQuery.trim()) tableSearchPinnedIds.add(inp.dataset.fid); // the row stays until the search changes
       syncMapLayers();
       renderStylePanel();
       if (state.selectedFeatureId === inp.dataset.fid) showInspector(feat);
@@ -4341,9 +4380,25 @@
       return;
     }
 
+    if (tableSearchLayerId !== l.id) {
+      tableSearchLayerId = l.id;
+      tableSearchQuery = "";
+      tableSearchPinnedIds.clear();
+      if (tableSearchTimer) { clearTimeout(tableSearchTimer); tableSearchTimer = null; }
+      const sInp = document.getElementById("table-search-input");
+      if (sInp) sInp.value = "";
+    }
+
     title.textContent = `Attributes: ${l.name}`;
     const allFeatures = l.geojson.features || [];
     const totalCount = allFeatures.length;
+
+    if (drawer && drawer.classList.contains("collapsed")) {
+      const totalFmt = totalCount.toLocaleString("en-US");
+      count.textContent = `${totalFmt} feature${totalCount === 1 ? "" : "s"}`;
+      table.innerHTML = "";
+      return;
+    }
 
     const selSet = new Set();
     if (Array.isArray(l.selectedFeatureIds) && l.selectedFeatureIds.length) {
@@ -4387,17 +4442,29 @@
       orderedFeatures = allFeatures;
     }
 
-    const displayFeatures = tableOnlySelected
+    const fields = getLayerFields(l);
+    const qLower = tableSearchQuery.trim().toLowerCase();
+    const baseFeatures = tableOnlySelected
       ? orderedFeatures.filter((f) => selSet.has(f.properties?._id))
       : orderedFeatures;
+    const displayFeatures = qLower
+      ? baseFeatures.filter((f) => {
+          const fid = f.properties?._id;
+          if (fid && tableSearchPinnedIds.has(fid)) return true;
+          for (let j = 0; j < fields.length; j++) {
+            const v = getOwnProp(f.properties, fields[j]);
+            if (v != null && String(v).toLowerCase().includes(qLower)) return true;
+          }
+          return false;
+        })
+      : baseFeatures;
 
-    if (tableOnlySelected) {
-      count.textContent = `${displayFeatures.length} of ${totalCount} feature${totalCount === 1 ? "" : "s"}`;
+    const totalFmt = totalCount.toLocaleString("en-US");
+    if (tableOnlySelected || qLower) {
+      count.textContent = `${displayFeatures.length.toLocaleString("en-US")} of ${totalFmt} feature${totalCount === 1 ? "" : "s"}`;
     } else {
-      count.textContent = `${totalCount} feature${totalCount === 1 ? "" : "s"}`;
+      count.textContent = `${totalFmt} feature${totalCount === 1 ? "" : "s"}`;
     }
-
-    const fields = getLayerFields(l);
     const isPointLayer = l.geometryType === "point";
     const ariaSortFor = (key) => {
       if (!sortState || sortState.key !== key) return "none";
@@ -4425,9 +4492,10 @@
     }
     parts.push("</tr></thead><tbody>");
 
-    if (tableOnlySelected && displayFeatures.length === 0) {
+    if (displayFeatures.length === 0 && (qLower || tableOnlySelected)) {
       const colSpan = 3 + fields.length;
-      parts.push(`<tr><td colspan="${colSpan}" class="table-empty-msg">No features are selected.</td></tr>`);
+      const emptyMsg = qLower ? "No rows match." : "No features are selected.";
+      parts.push(`<tr><td colspan="${colSpan}" class="table-empty-msg">${emptyMsg}</td></tr>`);
     } else {
       for (let i = 0; i < displayFeatures.length; i++) {
         const feat = displayFeatures[i];
@@ -5983,6 +6051,8 @@
     });
 
     map.on("click", (e) => {
+      // A tool button that still has the focus would take Enter and Escape away from the map.
+      if (document.activeElement?.tagName === "BUTTON") document.activeElement.blur();
       const rawCoord = [e.lngLat.lng, e.lngLat.lat];
       const canSnapTool = state.tool === "point" || state.tool === "line" || state.tool === "polygon" || state.tool === "measure" || state.tool === "transect";
       const snap = canSnapTool ? findSnapTarget(rawCoord) : null;
@@ -6363,6 +6433,27 @@
       updateMultiNav();
     });
 
+    function deleteCurrentSelectionNow({ announce = false } = {}) {
+      const { layer, feat } = findSelectedFeatureAndLayer();
+      if (!layer || !feat || !isLayerEditable(layer)) return false;
+      if (state.selectedSubType === "vertex" && state.selectedSubIndex >= 0) {
+        return deleteVertexAt(layer, feat, state.selectedSubIndex);
+      }
+      if (state.selectedSubType === "edge" && state.selectedSubIndex >= 0) {
+        return deleteEdgeAt(layer, feat, state.selectedSubIndex);
+      }
+      resetDeleteConfirm();
+      pushUndo();
+      layer.geojson.features = layer.geojson.features.filter((f) => f.properties._id !== state.selectedFeatureId);
+      state.selectedFeatureId = null;
+      state.selectedSubType = "feature";
+      state.selectedSubIndex = -1;
+      clearVertexMarkers();
+      showInspector(null);
+      refreshAll();
+      if (announce) setStatus("Deleted 1 feature. Undo brings it back.");
+      return true;
+    }
     document.getElementById("btn-edit-delete").addEventListener("click", () => {
       const { layer, feat } = findSelectedFeatureAndLayer();
       if (!layer || !feat || !isLayerEditable(layer)) return;
@@ -6381,15 +6472,7 @@
         delBtn.classList.add("confirm-delete");
         return;
       }
-      resetDeleteConfirm();
-      pushUndo();
-      layer.geojson.features = layer.geojson.features.filter((f) => f.properties._id !== state.selectedFeatureId);
-      state.selectedFeatureId = null;
-      state.selectedSubType = "feature";
-      state.selectedSubIndex = -1;
-      clearVertexMarkers();
-      showInspector(null);
-      refreshAll();
+      deleteCurrentSelectionNow();
     });
     document.getElementById("btn-undo").addEventListener("click", undo);
     document.getElementById("btn-redo").addEventListener("click", redo);
@@ -6812,6 +6895,8 @@
     document.getElementById("btn-close-table").addEventListener("click", () => {
       resetTableDeleteConfirm();
       drawer.classList.add("collapsed");
+      const tbl = document.getElementById("attr-table");
+      if (tbl) tbl.innerHTML = "";
     });
 
     const tableDelBtn = document.getElementById("btn-table-delete");
@@ -7115,7 +7200,7 @@
       finishActiveEdit();
       if (!hasLoadedProject) return false;
       const payload = buildProjectPayload();
-      const jsonText = JSON.stringify(payload, null, 2);
+      const jsonText = JSON.stringify(payload);
       const defaultSlug = getDefaultProjectSlug();
       if (typeof window.showSaveFilePicker === "function") {
         try {
@@ -7193,7 +7278,7 @@
               }
             }
             const payload = buildProjectPayload();
-            const jsonText = JSON.stringify(payload, null, 2);
+            const jsonText = JSON.stringify(payload);
             const writable = await currentFileHandle.createWritable();
             await writable.write(jsonText);
             await writable.close();
@@ -7209,7 +7294,7 @@
         return allowSaveAsFallback ? saveProjectAs() : false;
       }
       const payload = buildProjectPayload();
-      const jsonText = JSON.stringify(payload, null, 2);
+      const jsonText = JSON.stringify(payload);
       if (currentFileName) {
         return downloadProjectCopy(currentFileName, jsonText);
       }
@@ -7238,19 +7323,111 @@
       if (!e.target.closest(".file-menu-wrap")) closeFileMenu();
     });
     document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented) return;
+      // EA-5: Shared Enter/Escape handler for the frontmost open modal
+      const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+      if (openModals.length > 0) {
+        const topModal = openModals[openModals.length - 1];
+        if (e.key === "Escape") {
+          const escBtn = topModal.querySelector("[data-escape]");
+          if (escBtn && !escBtn.disabled) {
+            e.preventDefault();
+            escBtn.click();
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          const target = e.target;
+          const isSingleLineInput = target && target.tagName === "INPUT" && /^(text|number|search|email|password|url)$/i.test(target.type || "text");
+          if (isSingleLineInput) {
+            const enterBtn = topModal.querySelector("[data-enter]");
+            if (enterBtn && !enterBtn.disabled) {
+              e.preventDefault();
+              enterBtn.click();
+            }
+          }
+        }
+        return;
+      }
       if (e.key === "Escape" && fileMenuDrop && !fileMenuDrop.hidden) {
         closeFileMenu();
         fileMenuBtn?.focus();
         return;
       }
-      if (e.key === "Escape" && state.tool === "measure") {
-        clearMeasure();
-        return;
-      }
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
-        if (!hasLoadedProject) return;
+      if (fileMenuDrop && !fileMenuDrop.hidden) return;
+      if (!hasLoadedProject) return;
+
+      const keyLower = (e.key || "").toLowerCase();
+      const mod = e.metaKey || e.ctrlKey;
+      const ae = document.activeElement;
+      const isTextField = Boolean(ae && (
+        ae.tagName === "TEXTAREA" ||
+        ae.tagName === "SELECT" ||
+        ae.isContentEditable ||
+        (ae.tagName === "INPUT" && !/^(checkbox|radio|color|range|button|submit|reset)$/i.test(ae.type || "text"))
+      ));
+
+      if (mod && !e.shiftKey && !e.altKey && keyLower === "s") {
         e.preventDefault();
         saveCurrentProject({ allowSaveAsFallback: true });
+        return;
+      }
+      if (isTextField) return;
+
+      // Undo / Redo (map or Layout)
+      if (mod && !e.altKey && keyLower === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && keyLower === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
+
+      if (isLayoutModeActive()) return;
+
+      if (e.key === "Escape") {
+        if (state.tool === "measure") {
+          clearMeasure();
+          return;
+        }
+        if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length > 0) {
+          drawCoords = [];
+          updateDrawPreview();
+          updateUndoButtons();
+          setStatus("Canceled shape");
+          return;
+        }
+        if (state.tool !== "pan") {
+          setTool("pan");
+          setStatus("Pan tool");
+        }
+        return;
+      }
+
+      if (e.key === "Enter") {
+        if (ae && ae.tagName === "BUTTON") return;
+        if (state.tool === "measure" && measureCoords.length >= 2) {
+          e.preventDefault();
+          finishMeasure();
+          return;
+        }
+        if ((state.tool === "line" || state.tool === "polygon" || state.tool === "transect") && drawCoords.length > 0) {
+          e.preventDefault();
+          finishDrawing();
+          return;
+        }
+        return;
+      }
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        if (state.tool === "select" || state.tool === "edit") {
+          const deleted = deleteCurrentSelectionNow({ announce: true });
+          if (deleted) e.preventDefault();
+        }
       }
     });
 
@@ -7305,6 +7482,8 @@
       showInspector(null);
       resetTableUiState();
       document.getElementById("attr-drawer")?.classList.add("collapsed");
+      const resetTbl = document.getElementById("attr-table");
+      if (resetTbl) resetTbl.innerHTML = "";
       setTool("pan");
       const targetCrs = displayCrs || "EPSG:4326";
       const keepCustom = (state.customCrs || []).find((c) => c.id === targetCrs);
@@ -7464,81 +7643,204 @@
       finishActiveEdit();
       importInput.click();
     });
-    importInput.addEventListener("change", async (e) => {
-      finishActiveEdit();
-      const file = e.target.files[0];
-      if (!file) return;
-      const ext = file.name.split(".").pop().toLowerCase();
+    let importInProgress = false;
+    let resolveCsvWait = null;
+    const SUPPORTED_IMPORT_EXTS = new Set(["geojson", "json", "kml", "gpx", "csv", "zip", "tif", "tiff"]);
+
+    function waitForCsvModal(file, parsed) {
+      return new Promise((resolve) => {
+        pendingCsv = { name: file.name.replace(/\.[^.]+$/, ""), ...parsed };
+        const lonSel = document.getElementById("csv-lon-col");
+        const latSel = document.getElementById("csv-lat-col");
+        lonSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
+        latSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
+        const guessLon = parsed.headers.find((h) => /^(lon|lng|longitude|x)$/i.test(h));
+        const guessLat = parsed.headers.find((h) => /^(lat|latitude|y)$/i.test(h));
+        if (guessLon) lonSel.value = guessLon;
+        if (guessLat) latSel.value = guessLat;
+        document.getElementById("csv-import-warning")?.classList.add("hidden");
+        const impAnyOpen = document.getElementById("btn-csv-import-anyway");
+        if (impAnyOpen) impAnyOpen.disabled = false;
+        resolveCsvWait = resolve;
+        document.getElementById("csv-modal").classList.add("open");
+      });
+    }
+
+    function zoomToCombinedLayers(layers) {
+      if (!Array.isArray(layers) || !layers.length) return;
+      if (layers.length === 1) {
+        zoomToLayer(layers[0]);
+        return;
+      }
+      if (typeof turf === "undefined") {
+        zoomToLayer(layers[0]);
+        return;
+      }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const l of layers) {
+        if (!l) continue;
+        let bb = null;
+        if (l.geometryType === "raster" && l.raster?.bbox) bb = l.raster.bbox;
+        else if (l.geojson?.features?.length) {
+          try { bb = turf.bbox(l.geojson); } catch (_) {}
+        }
+        if (bb && bb.every(Number.isFinite)) {
+          if (bb[0] < minX) minX = bb[0];
+          if (bb[1] < minY) minY = bb[1];
+          if (bb[2] > maxX) maxX = bb[2];
+          if (bb[3] > maxY) maxY = bb[3];
+        }
+      }
+      if (Number.isFinite(minX) && Number.isFinite(minY) && Number.isFinite(maxX) && Number.isFinite(maxY)) {
+        map.fitBounds([[minX, minY], [maxX, maxY]], { padding: 48, maxZoom: 14, duration: 500 });
+      }
+    }
+
+    async function importSingleDataFile(file) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (ext === "slgis") {
+        return { ok: false, reason: "Use Open to open a project." };
+      }
+      if (!SUPPORTED_IMPORT_EXTS.has(ext)) {
+        return { ok: false, reason: "This file type can't be imported." };
+      }
       setStatus(`Importing ${file.name}…`, { persist: true });
+      if (ext === "geojson" || ext === "json") {
+        const obj = JSON.parse(await file.text());
+        const fc = obj.type === "FeatureCollection" ? obj : { type: "FeatureCollection", features: obj.type === "Feature" ? [obj] : [{ type: "Feature", properties: {}, geometry: obj }] };
+        pushUndo();
+        const created = importSplitFeatureCollection(fc, file.name.replace(/\.[^.]+$/, ""));
+        refreshAll();
+        return { ok: true, layers: created };
+      }
+      if (ext === "kml" || ext === "gpx") {
+        const doc = new DOMParser().parseFromString(await file.text(), "text/xml");
+        const fc = ext === "kml" ? toGeoJSON.kml(doc) : toGeoJSON.gpx(doc);
+        pushUndo();
+        const created = importSplitFeatureCollection(fc, file.name.replace(/\.[^.]+$/, ""));
+        refreshAll();
+        return { ok: true, layers: created };
+      }
+      if (ext === "zip") {
+        const buf = await file.arrayBuffer();
+        const res = await shp(buf);
+        const list = Array.isArray(res) ? res : [res];
+        pushUndo();
+        const createdAll = [];
+        list.forEach((fc, idx) => {
+          const created = importSplitFeatureCollection(fc, fc.fileName || `${file.name} (${idx + 1})`);
+          createdAll.push(...created);
+        });
+        refreshAll();
+        return { ok: true, layers: createdAll };
+      }
+      if (ext === "csv") {
+        const parsed = parseCsv(await file.text());
+        const csv = await waitForCsvModal(file, parsed);
+        if (!csv) return { ok: false, canceled: true };
+        return { ok: true, layers: [csv.layer], note: csv.note };
+      }
+      if (ext === "tif" || ext === "tiff") {
+        if (!isUnlocked() || typeof unlockedHooks.importGeoTiffFile !== "function") {
+          return { ok: false, reason: "GeoTIFF raster import requires Unlocked Starlight GIS." };
+        }
+        const imported = await unlockedHooks.importGeoTiffFile(file);
+        if (!imported || (Array.isArray(imported) && !imported.length)) {
+          return { ok: false, canceled: true };
+        }
+        const layers = Array.isArray(imported) ? imported : [imported];
+        return { ok: true, layers, note: layers.length > 1 ? `Imported ${layers.length} layers from ${file.name}` : "" };
+      }
+    }
+
+    async function importDataFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length || importInProgress) return;
+      importInProgress = true;
+      finishActiveEdit();
+      const allCreated = [];
+      const failures = [];
+      let succeeded = 0;
+      let note = "";
       try {
-        if (ext === "geojson" || ext === "json") {
-          const obj = JSON.parse(await file.text());
-          const fc = obj.type === "FeatureCollection" ? obj : { type: "FeatureCollection", features: obj.type === "Feature" ? [obj] : [{ type: "Feature", properties: {}, geometry: obj }] };
-          pushUndo();
-          const created = importSplitFeatureCollection(fc, file.name.replace(/\.[^.]+$/, ""));
-          refreshAll();
-          if (created[0]) zoomToLayer(created[0]);
-        } else if (ext === "kml" || ext === "gpx") {
-          const doc = new DOMParser().parseFromString(await file.text(), "text/xml");
-          const fc = ext === "kml" ? toGeoJSON.kml(doc) : toGeoJSON.gpx(doc);
-          pushUndo();
-          const created = importSplitFeatureCollection(fc, file.name.replace(/\.[^.]+$/, ""));
-          refreshAll();
-          if (created[0]) zoomToLayer(created[0]);
-        } else if (ext === "zip") {
-          const buf = await file.arrayBuffer();
-          const res = await shp(buf);
-          const list = Array.isArray(res) ? res : [res];
-          pushUndo();
-          list.forEach((fc, idx) => {
-            const created = importSplitFeatureCollection(fc, fc.fileName || `${file.name} (${idx + 1})`);
-            if (created[0]) zoomToLayer(created[0]);
-          });
-          refreshAll();
-        } else if (ext === "csv") {
-          const parsed = parseCsv(await file.text());
-          pendingCsv = { name: file.name.replace(/\.[^.]+$/, ""), ...parsed };
-          const lonSel = document.getElementById("csv-lon-col");
-          const latSel = document.getElementById("csv-lat-col");
-          lonSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
-          latSel.innerHTML = parsed.headers.map((h) => `<option value="${escHtml(h)}">${escHtml(h)}</option>`).join("");
-          const guessLon = parsed.headers.find((h) => /^(lon|lng|longitude|x)$/i.test(h));
-          const guessLat = parsed.headers.find((h) => /^(lat|latitude|y)$/i.test(h));
-          if (guessLon) lonSel.value = guessLon;
-          if (guessLat) latSel.value = guessLat;
-          document.getElementById("csv-import-warning")?.classList.add("hidden");
-          const impAnyOpen = document.getElementById("btn-csv-import-anyway");
-          if (impAnyOpen) impAnyOpen.disabled = false;
-          document.getElementById("csv-modal").classList.add("open");
-          setStatus("Ready", { persist: true });
-          importInput.value = "";
-          return;
-        } else if (ext === "tif" || ext === "tiff") {
-          if (!isUnlocked() || typeof unlockedHooks.importGeoTiffFile !== "function") {
-            setStatus("Ready", { persist: true });
-            alert("GeoTIFF raster import requires Unlocked Starlight GIS.");
-            importInput.value = "";
-            return;
-          }
-          const imported = await unlockedHooks.importGeoTiffFile(file);
-          if (!imported || (Array.isArray(imported) && !imported.length)) {
-            setStatus("Ready", { persist: true });
-            importInput.value = "";
-            return;
-          }
-          if (Array.isArray(imported) && imported.length > 1) {
-            setStatus(`Imported ${imported.length} layers from ${file.name}`);
-            importInput.value = "";
-            return;
+        for (const file of files) {
+          try {
+            const res = await importSingleDataFile(file);
+            if (res && res.ok) {
+              succeeded++;
+              note = res.note || "";
+              if (Array.isArray(res.layers)) allCreated.push(...res.layers);
+            } else if (res && !res.canceled) {
+              failures.push(`${file.name}: ${res.reason || "Could not import."}`);
+            }
+          } catch (err) {
+            failures.push(`${file.name}: ${err && err.message ? err.message : "Could not import."}`);
           }
         }
-        setStatus(`Imported ${file.name}`);
-      } catch (err) {
-        setStatus("Ready", { persist: true });
-        alert("Import error: " + err.message);
+        if (allCreated.length) {
+          zoomToCombinedLayers(allCreated);
+        }
+        if (files.length === 1) {
+          if (succeeded === 1) setStatus(note || `Imported ${files[0].name}`);
+          else setStatus("Ready", { persist: true });
+        } else if (succeeded === files.length) {
+          setStatus(`Imported ${files.length} files`);
+        } else {
+          setStatus(`Imported ${succeeded} of ${files.length} files`);
+        }
+        if (failures.length) {
+          alert((failures.length === 1 ? "This file couldn't be imported:" : "These files couldn't be imported:") + "\n\n" + failures.join("\n"));
+        }
+      } finally {
+        importInProgress = false;
+        importInput.value = "";
       }
-      importInput.value = "";
+    }
+
+    importInput.addEventListener("change", (e) => {
+      importDataFiles(e.target.files);
     });
+
+    // EA-6: Map drag-and-drop import (and swallow stray file drops elsewhere)
+    (function wireMapDragDrop() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl) return;
+      const overlay = document.createElement("div");
+      overlay.className = "map-drop-overlay hidden";
+      overlay.textContent = "Drop files to import";
+      mapEl.appendChild(overlay);
+      let dragDepth = 0;
+
+      const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+      const canAcceptDrop = () => hasLoadedProject && !isLayoutModeActive() && !importInProgress && !document.querySelector(".modal-backdrop.open");
+
+      document.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        if (!mapEl.contains(e.target) || !canAcceptDrop()) {
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+        }
+      });
+      document.addEventListener("drop", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth = 0;
+        overlay.classList.add("hidden");
+        if (!mapEl.contains(e.target) || !canAcceptDrop()) return;
+        importDataFiles(e.dataTransfer.files);
+      });
+      mapEl.addEventListener("dragenter", (e) => {
+        if (!hasFiles(e) || !canAcceptDrop()) return;
+        e.preventDefault();
+        dragDepth++;
+        overlay.classList.remove("hidden");
+      });
+      mapEl.addEventListener("dragleave", (e) => {
+        if (!hasFiles(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) overlay.classList.add("hidden");
+      });
+    })();
 
     const csvWarnBox = document.getElementById("csv-import-warning");
     const csvWarnText = document.getElementById("csv-warning-text");
@@ -7551,6 +7853,7 @@
       hideCsvWarn();
       document.getElementById("csv-modal").classList.remove("open");
       pendingCsv = null;
+      if (resolveCsvWait) { const r = resolveCsvWait; resolveCsvWait = null; r(null); }
     });
     document.getElementById("btn-csv-go-back")?.addEventListener("click", hideCsvWarn);
     ["csv-lon-col", "csv-lat-col", "csv-crs"].forEach((id) => {
@@ -7636,10 +7939,11 @@
       document.getElementById("csv-modal").classList.remove("open");
       pendingCsv = null;
       refreshAll();
-      zoomToLayer(l);
       const skippedTotal = badNumCount + badRangeCount;
       const skipNote = skippedTotal > 0 ? ` (${skippedTotal} skipped)` : "";
-      setStatus(`Imported ${validFeatures.length} point${validFeatures.length === 1 ? "" : "s"} into ${l.name}${skipNote}.`);
+      const note = `Imported ${validFeatures.length} point${validFeatures.length === 1 ? "" : "s"} into ${l.name}${skipNote}.`;
+      setStatus(note);
+      if (resolveCsvWait) { const r = resolveCsvWait; resolveCsvWait = null; r({ layer: l, note }); } // importDataFiles() zooms at the end
     }
     document.getElementById("btn-confirm-csv").addEventListener("click", () => executeCsvImport(false));
     document.getElementById("btn-csv-import-anyway")?.addEventListener("click", () => executeCsvImport(true));
@@ -7970,7 +8274,7 @@
 
       if (btnSave) {
         btnSave.onclick = async () => {
-          const jsonText = JSON.stringify(draft.payload, null, 2);
+          const jsonText = JSON.stringify(draft.payload);
           const suggested = draft.fileName || "starlight-recovered.slgis";
           if (typeof window.showSaveFilePicker === "function") {
             try {

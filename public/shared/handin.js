@@ -21,6 +21,8 @@
 
   var MESSAGES = {
     sent: "Handed in \u2713",
+    "sent-no-photo": "Your answers were sent, but your picture wasn't. Reload your class page, and hand in again.",
+    "too-big": "Your picture is too big to send. Choose a smaller one.",
     "not-joined": "Join your class session first.",
     "not-collecting": "Your teacher isn't collecting lessons right now.",
     waiting: "Switch to your class tab to finish handing in."
@@ -61,11 +63,24 @@
     });
   }
 
-  function putReceipt(db, id, receipt) {
+  function normalizePhoto(photo) {
+    if (!photo || !photo.bytes) return null;
+    var bytes = photo.bytes instanceof Uint8Array
+      ? photo.bytes
+      : (ArrayBuffer.isView(photo.bytes)
+        ? new Uint8Array(photo.bytes.buffer, photo.bytes.byteOffset, photo.bytes.byteLength)
+        : (photo.bytes instanceof ArrayBuffer ? new Uint8Array(photo.bytes) : null));
+    if (!bytes || !bytes.length) return null;
+    return { name: String(photo.name || "photo.jpg"), bytes: bytes };
+  }
+
+  function putReceipt(db, id, receipt, photo) {
     return new Promise(function (resolve, reject) {
       try {
         var tx = db.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put({ id: id, receipt: receipt, createdAt: Date.now() }, id);
+        var rec = { id: id, receipt: receipt, createdAt: Date.now() };
+        if (photo) rec.photo = photo;
+        tx.objectStore(STORE_NAME).put(rec, id);
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function () { reject(tx.error || new Error("Could not save receipt.")); };
       } catch (err) {
@@ -89,25 +104,40 @@
     }
   }
 
+  function resolveReplyStatus(data, sentPhoto) {
+    if (data.status === "sent" && sentPhoto && data.photo !== true) {
+      return "sent-no-photo";
+    }
+    return data.status;
+  }
+
   function send(receipt, opts) {
     opts = opts || {};
     var timeoutMs = typeof opts.timeoutMs === "number" ? opts.timeoutMs : TIMEOUT_MS;
     var id = makeId();
-    var validStatuses = { sent: true, "not-joined": true, "not-collecting": true, waiting: true };
+    var photo = normalizePhoto(opts.photo);
+    var validStatuses = {
+      sent: true,
+      "sent-no-photo": true,
+      "too-big": true,
+      "not-joined": true,
+      "not-collecting": true,
+      waiting: true
+    };
 
     var framed = getSameOriginParent(opts);
     if (framed) {
       // In a Starlight Live frame the receipt goes straight to Live. If nothing answers (the
       // parent isn't Live) or Live can't send it yet, fall back to the hand-off store, so the
       // receipt is kept and "Switch to your class tab" is true.
-      return sendFramed(framed, receipt, id, timeoutMs, validStatuses).then(function (status) {
-        return status === "waiting" ? sendViaStore(receipt, opts, makeId(), timeoutMs, validStatuses) : status;
+      return sendFramed(framed, receipt, photo, id, timeoutMs, validStatuses).then(function (status) {
+        return status === "waiting" ? sendViaStore(receipt, photo, opts, makeId(), timeoutMs, validStatuses) : status;
       });
     }
-    return sendViaStore(receipt, opts, id, timeoutMs, validStatuses);
+    return sendViaStore(receipt, photo, opts, id, timeoutMs, validStatuses);
   }
 
-  function sendFramed(framed, receipt, id, timeoutMs, validStatuses) {
+  function sendFramed(framed, receipt, photo, id, timeoutMs, validStatuses) {
       return new Promise(function (resolve) {
         var settled = false;
         var timer = null;
@@ -116,7 +146,7 @@
           if (!ev || ev.origin !== framed.origin || ev.source !== framed.parent) return;
           var data = ev.data;
           if (!data || data.type !== "starlight-handin-reply" || data.id !== id) return;
-          if (validStatuses[data.status]) finish(data.status);
+          if (validStatuses[data.status]) finish(resolveReplyStatus(data, Boolean(photo)));
         }
 
         function finish(status) {
@@ -134,18 +164,20 @@
         }
         timer = setTimeout(function () { finish("waiting"); }, timeoutMs);
         try {
-          framed.parent.postMessage({ type: "starlight-handin", id: id, receipt: receipt }, framed.origin);
+          var msg = { type: "starlight-handin", id: id, receipt: receipt };
+          if (photo) msg.photo = photo;
+          framed.parent.postMessage(msg, framed.origin);
         } catch (_) {
           finish("waiting");
         }
       });
   }
 
-  function sendViaStore(receipt, opts, id, timeoutMs, validStatuses) {
+  function sendViaStore(receipt, photo, opts, id, timeoutMs, validStatuses) {
     var BC = opts.BroadcastChannel || (typeof BroadcastChannel !== "undefined" ? BroadcastChannel : null);
 
     return openDb(opts).then(function (db) {
-      return putReceipt(db, id, receipt).then(function () {
+      return putReceipt(db, id, receipt, photo).then(function () {
         if (!BC) return "waiting";
         return new Promise(function (resolve) {
           var settled = false;
@@ -173,7 +205,7 @@
             var data = ev && ev.data ? ev.data : ev;
             if (!data || data.id !== id) return;
             if (data.type === "handin-reply" && validStatuses[data.status]) {
-              finish(data.status);
+              finish(resolveReplyStatus(data, Boolean(photo)));
             }
           };
 

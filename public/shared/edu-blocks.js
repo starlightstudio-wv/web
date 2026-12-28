@@ -1264,6 +1264,25 @@
           return isPdfHeader(rawBytes) ? { kind, type: "application/pdf", name: name || "document.pdf", size } : null;
         }
         if (kind === "receipt") {
+          const rb = attachMeta && attachMeta.receiptBytes;
+          if (rb != null) {
+            const validRb = Number.isInteger(rb) && rb >= 1 && rb <= size;
+            if (!validRb) {
+              return { kind, type: "application/json", name: name || "receipt.json", size };
+            }
+            const photoBytes = rawBytes.subarray(rb);
+            if (photoBytes.length > 0 && isJpegHeader(photoBytes)) {
+              return {
+                kind,
+                type: "application/json",
+                name: name || "receipt.json",
+                size,
+                receiptBytes: rb,
+                photoName: String((attachMeta && attachMeta.photoName) || "photo.jpg")
+              };
+            }
+            return { kind, type: "application/json", name: name || "receipt.json", size, receiptBytes: rb };
+          }
           return { kind, type: "application/json", name: name || "receipt.json", size };
         }
         return null;
@@ -1376,12 +1395,12 @@
           const rNote = document.createElement("p");
           rNote.className = "edu-attach-receipt-note";
           const rawTitle = typeof spec.lessonTitle === "string" ? spec.lessonTitle.trim().slice(0, LIMITS.maxLessonTitleChars) : "";
-          const lead = rawTitle ? "Open " + rawTitle + " and tap " : "Open your Starlight lesson and tap ";
+          const lead = rawTitle ? "Open " + rawTitle + ", and tap " : "Open your Starlight lesson, and tap ";
           rNote.appendChild(document.createTextNode(lead));
           const btnName = document.createElement("strong");
           btnName.textContent = "Hand in to my teacher";
           rNote.appendChild(btnName);
-          rNote.appendChild(document.createTextNode(" on your progress slip."));
+          rNote.appendChild(document.createTextNode("."));
           attachWrap.appendChild(rNote);
         }
 

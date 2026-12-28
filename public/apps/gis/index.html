@@ -90,8 +90,8 @@
       </div>
 
       <div class="tool-group">
-        <button id="btn-undo" class="tb-btn requires-project" title="Undo" disabled>↶ Undo</button>
-        <button id="btn-redo" class="tb-btn requires-project" title="Redo" disabled>↷ Redo</button>
+        <button id="btn-undo" class="tb-btn requires-project" title="Undo (Cmd/Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="btn-redo" class="tb-btn requires-project" title="Redo (Shift+Cmd/Ctrl+Z)" disabled>↷ Redo</button>
       </div>
 
       <div class="spacer"></div>
@@ -521,7 +521,7 @@
           <!-- Active Drawing / Editing Helper Bar -->
           <div id="draw-helper" class="draw-helper hidden">
             <span id="draw-helper-text">Click or tap map to add points</span>
-            <button id="btn-finish-draw" class="btn-sm primary hidden">Finish Shape</button>
+            <button id="btn-finish-draw" class="btn-sm primary hidden" title="Finish Shape (Enter)">Finish Shape</button>
             <button id="btn-add-vertex" class="btn-sm primary hidden">Add Vertex</button>
             <button id="btn-edit-move" class="btn-sm hidden">Move</button>
             <button id="btn-edit-delete" class="btn-sm danger hidden">Delete</button>
@@ -574,6 +574,7 @@
           <div class="attr-header">
             <strong id="attr-layer-title" style="font-size:13px;">Attribute Table</strong>
             <span id="attr-count" style="font-size:12px;color:var(--text-muted);"></span>
+            <input type="search" id="table-search-input" class="table-search-input" placeholder="Find in table" aria-label="Find in table" />
             <label class="table-only-selected-label"><input type="checkbox" id="table-only-selected" /> Only selected</label>
             <div class="spacer"></div>
             <button id="btn-table-delete" class="btn-sm danger" title="Delete selected feature" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
@@ -617,7 +618,7 @@
 
   <!-- Hidden File Inputs -->
   <input id="file-open-project" type="file" accept=".slgis,.json" class="hidden" />
-  <input id="file-import-data" type="file" accept=".geojson,.json,.kml,.gpx,.csv,.zip,.tif,.tiff" class="hidden" />
+  <input id="file-import-data" type="file" accept=".geojson,.json,.kml,.gpx,.csv,.zip,.tif,.tiff" multiple class="hidden" />
 
   <!-- New Layer Modal -->
   <div id="new-layer-modal" class="modal-backdrop">
@@ -637,8 +638,8 @@
         </select>
       </div>
       <div class="modal-actions">
-        <button id="btn-cancel-new-layer" class="btn-sm">Cancel</button>
-        <button id="btn-confirm-new-layer" class="btn-sm primary">Create Layer</button>
+        <button id="btn-cancel-new-layer" class="btn-sm" data-escape>Cancel</button>
+        <button id="btn-confirm-new-layer" class="btn-sm primary" data-enter>Create Layer</button>
       </div>
     </div>
   </div>
@@ -654,8 +655,8 @@
       </div>
       <div id="unlock-error" style="color:var(--danger);font-size:12.5px;margin-top:6px;"></div>
       <div class="modal-actions">
-        <button id="btn-cancel-unlock" class="btn-sm">Cancel</button>
-        <button id="btn-submit-unlock" class="btn-sm primary">Unlock</button>
+        <button id="btn-cancel-unlock" class="btn-sm" data-escape>Cancel</button>
+        <button id="btn-submit-unlock" class="btn-sm primary" data-enter>Unlock</button>
       </div>
     </div>
   </div>
@@ -682,8 +683,8 @@
       </div>
       <div id="field-modal-error" class="field-modal-error hidden" role="alert"></div>
       <div class="modal-actions">
-        <button id="btn-cancel-field" class="btn-sm">Cancel</button>
-        <button id="btn-confirm-field" class="btn-sm primary">Add Field</button>
+        <button id="btn-cancel-field" class="btn-sm" data-escape>Cancel</button>
+        <button id="btn-confirm-field" class="btn-sm primary" data-enter>Add Field</button>
       </div>
     </div>
   </div>
@@ -726,8 +727,8 @@
         </div>
       </div>
       <div class="modal-actions">
-        <button id="btn-cancel-csv" class="btn-sm">Cancel</button>
-        <button id="btn-confirm-csv" class="btn-sm primary">Import Points</button>
+        <button id="btn-cancel-csv" class="btn-sm" data-escape>Cancel</button>
+        <button id="btn-confirm-csv" class="btn-sm primary" data-enter>Import Points</button>
       </div>
     </div>
   </div>
@@ -738,7 +739,7 @@
       <h3 id="raster-info-title">Raster Info</h3>
       <div id="raster-info-body"></div>
       <div class="modal-actions">
-        <button id="btn-close-raster-info" class="btn-sm primary">Close</button>
+        <button id="btn-close-raster-info" class="btn-sm primary" data-escape data-enter>Close</button>
       </div>
     </div>
   </div>
@@ -775,20 +776,21 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.10.0-beta</span>
+            <span class="info-version-badge">Version 1.11.0-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
-        <button id="btn-close-info-modal" class="icon-btn" title="Close" aria-label="Close">✕</button>
+        <button id="btn-close-info-modal" class="icon-btn" data-escape title="Close" aria-label="Close">✕</button>
       </div>
       <div id="info-license-section" class="info-license-box"></div>
+      <div class="info-shortcuts-list"><h4>Keyboard shortcuts</h4><div class="info-shortcuts-grid"><kbd>Cmd/Ctrl+S</kbd><span>Save project</span><kbd>Cmd/Ctrl+Z</kbd><span>Undo</span><kbd>Shift+Cmd/Ctrl+Z</kbd><span>Redo (also Ctrl+Y)</span><kbd>Enter</kbd><span>Finish shape, transect, or measurement</span><kbd>Escape</kbd><span>Cancel unfinished shape, or return to Pan</span><kbd>Delete / Backspace</kbd><span>Delete selected feature, vertex, or edge</span></div></div>
       <div class="info-support-row">
         <span>Need help or documentation?</span>
         <a id="link-support-page" href="/help/" target="_blank" rel="noopener noreferrer">Help ↗</a>
       </div>
       <p class="info-license-credit" style="font-size:12px;color:var(--text-muted);margin:10px 0 0;line-height:1.45;">© 2026 Jeff Groff · Licensed exclusively to Starlight Studio · starlightstudio.cc. All rights reserved. Your maps and data belong to you.</p>
       <div class="modal-actions">
-        <button id="btn-done-info-modal" class="btn-sm primary">Done</button>
+        <button id="btn-done-info-modal" class="btn-sm primary" data-enter>Done</button>
       </div>
     </div>
   </div>
@@ -801,7 +803,7 @@
           <div class="brand-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="#ffffff" stroke-width="1.25"/><line x1="12" y1="5" x2="12" y2="19" stroke="#ffffff" stroke-width="1.25"/><line x1="5" y1="12" x2="19" y2="12" stroke="#ffffff" stroke-width="1.25"/><path d="M5.9 8.5 Q12 10.1 18.1 8.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><path d="M5.9 15.5 Q12 13.9 18.1 15.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/></svg></div>
           <span><strong class="brand-starlight">starlight</strong> <span class="brand-gis">GIS</span></span>
         </div>
-        <button id="btn-close-welcome" class="icon-btn" title="Close" aria-label="Close">✕</button>
+        <button id="btn-close-welcome" class="icon-btn" data-escape title="Close" aria-label="Close">✕</button>
       </div>
       <p style="margin-top:8px;">Draw and edit vector layers, import GeoJSON, KML, GPX, Shapefiles, or CSVs, style maps, and build print layouts.</p>
       <div class="welcome-actions">
@@ -842,7 +844,7 @@
       <h3>Unsaved Changes</h3>
       <p>You have unsaved changes in your current project. Would you like to save your <code>.slgis</code> file before continuing?</p>
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
-        <button id="btn-unsaved-cancel" class="btn-sm">Cancel</button>
+        <button id="btn-unsaved-cancel" class="btn-sm" data-escape>Cancel</button>
         <div style="display:flex;gap:6px;">
           <button id="btn-unsaved-discard" class="btn-sm danger">Discard &amp; Continue</button>
           <button id="btn-unsaved-save" class="btn-sm primary">Save &amp; Continue</button>
@@ -875,8 +877,8 @@
         <select id="np-basemap" class="form-control"></select>
       </div>
       <div class="modal-actions">
-        <button id="btn-cancel-new-project" class="btn-sm">Cancel</button>
-        <button id="btn-confirm-new-project" class="btn-sm primary">Create Project</button>
+        <button id="btn-cancel-new-project" class="btn-sm" data-escape>Cancel</button>
+        <button id="btn-confirm-new-project" class="btn-sm primary" data-enter>Create Project</button>
       </div>
     </div>
   </div>
@@ -914,8 +916,8 @@
       <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--border-light);padding-top:12px;gap:8px;">
         <button type="button" id="btn-load-sample" class="btn-sm" title="Load sample parks &amp; trails dataset">📦 Load Sample Data…</button>
         <div style="display:flex;gap:8px;">
-          <button id="btn-cancel-project-settings" class="btn-sm">Cancel</button>
-          <button id="btn-save-project-settings" class="btn-sm primary">Save Details</button>
+          <button id="btn-cancel-project-settings" class="btn-sm" data-escape>Cancel</button>
+          <button id="btn-save-project-settings" class="btn-sm primary" data-enter>Save Details</button>
         </div>
       </div>
     </div>
@@ -927,7 +929,7 @@
       <h3>Load Sample Data?</h3>
       <p>Are you sure you want to load sample data into the current project? This will add the sample US National Parks &amp; Trails layers to your map.</p>
       <div class="modal-actions">
-        <button id="btn-sample-cancel" class="btn-sm">Cancel</button>
+        <button id="btn-sample-cancel" class="btn-sm" data-escape>Cancel</button>
         <button id="btn-sample-confirm" class="btn-sm danger">Load Sample Data</button>
       </div>
     </div>
@@ -938,7 +940,7 @@
     <div class="modal-card" style="max-width:600px;width:95vw;max-height:88vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">Manage Coordinate Systems</h3>
-        <button type="button" id="btn-close-crs-manage" class="btn-sm" aria-label="Close">✕</button>
+        <button type="button" id="btn-close-crs-manage" class="btn-sm" data-escape aria-label="Close">✕</button>
       </div>
       <p style="font-size:12px;color:#475569;margin:0 0 10px 0;">
         Live map stays in Web Mercator (EPSG:3857). Custom projections are saved inside this <code>.slgis</code> project and used for CSV import, status-bar readouts, layout grids, and exports.
@@ -985,7 +987,7 @@
           <div style="display:flex;gap:6px;">
             <button type="button" id="btn-crs-cancel-edit" class="btn-sm" style="display:none;">Cancel Edit</button>
             <button type="button" id="btn-crs-test" class="btn-sm">Validate</button>
-            <button type="button" id="btn-crs-save" class="btn-sm primary">Save CRS</button>
+            <button type="button" id="btn-crs-save" class="btn-sm primary" data-enter>Save CRS</button>
           </div>
         </div>
       </div>
@@ -1008,7 +1010,7 @@
       <p id="sync-conflicts-subtitle">These fields changed on both the desktop and a field device since the last snapshot. Choose which value to keep.</p>
       <div id="sync-conflicts-list" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;"></div>
       <div class="modal-actions">
-        <button id="btn-close-conflicts" class="btn-sm primary">Close</button>
+        <button id="btn-close-conflicts" class="btn-sm primary" data-escape>Close</button>
       </div>
     </div>
   </div>
@@ -1063,9 +1065,9 @@
       </div>
       <div id="tc-error" style="color:#dc2626;font-size:12px;margin:4px 0;min-height:16px;"></div>
       <div class="modal-actions">
-        <button type="button" id="btn-tc-cancel" class="btn-sm">Cancel</button>
+        <button type="button" id="btn-tc-cancel" class="btn-sm" data-escape>Cancel</button>
         <button type="button" id="btn-tc-goto" class="btn-sm">Go To</button>
-        <button type="button" id="btn-tc-add" class="btn-sm primary">Add Point</button>
+        <button type="button" id="btn-tc-add" class="btn-sm primary" data-enter>Add Point</button>
       </div>
     </div>
   </div>
@@ -1099,8 +1101,8 @@
       </div>
       <div id="utm-datum-note" style="font-size:11.5px;color:#475569;margin:4px 0 8px;min-height:16px;"></div>
       <div class="modal-actions">
-        <button type="button" id="btn-utm-cancel" class="btn-sm">Cancel</button>
-        <button type="button" id="btn-utm-apply" class="btn-sm primary">Use Zone</button>
+        <button type="button" id="btn-utm-cancel" class="btn-sm" data-escape>Cancel</button>
+        <button type="button" id="btn-utm-apply" class="btn-sm primary" data-enter>Use Zone</button>
       </div>
     </div>
   </div>
@@ -1113,7 +1115,7 @@
       </div>
       <p style="font-size:13px;line-height:1.45;margin:0 0 12px;">This project file was updated outside Starlight GIS since you last opened or saved it. What would you like to do?</p>
       <div class="modal-actions" style="justify-content:flex-end;gap:8px;">
-        <button type="button" id="btn-conflict-cancel" class="btn-sm">Cancel</button>
+        <button type="button" id="btn-conflict-cancel" class="btn-sm" data-escape>Cancel</button>
         <button type="button" id="btn-conflict-save-as" class="btn-sm">Save As…</button>
         <button type="button" id="btn-conflict-replace" class="btn-sm danger">Replace the File</button>
       </div>

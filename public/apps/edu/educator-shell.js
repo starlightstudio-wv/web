@@ -10,6 +10,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
+      version: "starlight-educator-v33",
       accent: "#86198f",
       message: "A new version is ready. Save your class, then reload.",
       canReload: function () {

@@ -1700,3 +1700,25 @@ body.no-project .requires-project {
 .busy-box { display: flex; align-items: center; gap: 12px; max-width: 340px; font-size: 14px; }
 .busy-spin { flex: none; width: 22px; height: 22px; border: 3px solid #cbd5e1; border-top-color: #2563eb; border-radius: 50%; animation: busy-turn 0.9s linear infinite; will-change: transform; }
 @keyframes busy-turn { to { transform: rotate(360deg); } }
+
+/* EA-6: Map drag-and-drop overlay */
+.map-drop-overlay { position: absolute; inset: 8px; z-index: 950; display: flex; align-items: center; justify-content: center; border: 3px dashed #2563eb; border-radius: 10px; background: rgba(219, 234, 254, 0.72); color: #1e3a8a; font-size: 16px; font-weight: 700; pointer-events: none; }
+.map-drop-overlay.hidden { display: none; }
+
+/* EA-7: Sticky common Layout actions at top of panel */
+.layout-sticky-actions { position: sticky; top: 0; z-index: 4; background: #fff; padding: 6px 0 8px; border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.layout-sticky-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.layout-sticky-actions button { min-width: 0; }
+@media (max-width: 480px) {
+  .layout-sticky-row { grid-template-columns: 1fr; }
+}
+
+/* EA-9: Attribute table search box */
+.table-search-input { width: 150px; max-width: 42vw; padding: 3px 8px; font-size: 12px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: var(--text); }
+.table-search-input:focus { outline: 2px solid #2563eb; outline-offset: -1px; }
+
+/* EA-4: Keyboard shortcuts list in App Info */
+.info-shortcuts-list { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2, #f8fafc); font-size: 12px; }
+.info-shortcuts-list h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+.info-shortcuts-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: baseline; }
+.info-shortcuts-grid kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; padding: 1px 5px; border: 1px solid #cbd5e1; border-radius: 3px; background: #fff; }

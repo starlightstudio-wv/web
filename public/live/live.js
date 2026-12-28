@@ -7,6 +7,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
+      version: "starlight-live-v24",
       accent: "#86198f",
       message: "A new version is ready. Reload when you finish.",
       isBusy: function () {
@@ -971,11 +972,22 @@
         name: String(meta.attach.name || "attachment"),
         size: rawTrailer.length,
       };
+      if (Number.isInteger(meta.attach.receiptBytes) && meta.attach.receiptBytes >= 1) {
+        header.attach.receiptBytes = meta.attach.receiptBytes;
+      }
+      if (meta.attach.photoName) {
+        header.attach.photoName = String(meta.attach.photoName);
+      }
     }
 
+    // Check the size first: sealing stops with an error when an item is over the limit.
+    var maxBytes = (P && P.MAX_ITEM_BYTES) || 921600;
+    var tooBig = (rawTrailer ? rawTrailer.length : 0) + new TextEncoder().encode(JSON.stringify(header)).length + 64 > maxBytes;
     var ctBytes;
     var epkB64 = null;
-    if (anon) {
+    if (tooBig) {
+      ctBytes = null;
+    } else if (anon) {
       var epkPair = await P.generateEcdhKeyPair();
       var epkRaw = await P.exportPublicKeyRaw(epkPair.publicKey);
       var teacherKey = await P.importPublicKeyRaw(state.teacherPubBytes);
@@ -986,8 +998,8 @@
       ctBytes = await P.sealResponse(state.dtKey, state.sessionId, screenId, state.joinId, header, rawTrailer);
     }
 
-    var maxBytes = (P && P.MAX_ITEM_BYTES) || 921600;
-    if (ctBytes.length > maxBytes) {
+    if (tooBig) {
+      if (meta && typeof meta.onTooBig === "function") meta.onTooBig();
       state.submissionStatuses[k] = (meta && meta.attach && meta.attach.kind === "pdf")
         ? "This PDF is too big to send here. Ask your teacher for another way to hand it in."
         : "This file is too big to send here.";
@@ -1132,11 +1144,84 @@
     return fallback;
   }
 
-  function replyHandin(id, status) {
+  var recentHandins = [];
+
+  function rememberHandin(id, status, hasPhoto) {
+    if (!id) return;
+    var idx = recentHandins.findIndex(function (r) { return r.id === id; });
+    if (idx !== -1) recentHandins.splice(idx, 1);
+    recentHandins.push({ id: id, status: status, photo: Boolean(hasPhoto) });
+    if (recentHandins.length > 20) recentHandins.shift();
+  }
+
+  function recallHandin(id) {
+    if (!id) return null;
+    for (var i = recentHandins.length - 1; i >= 0; i--) {
+      if (recentHandins[i].id === id) return recentHandins[i];
+    }
+    return null;
+  }
+
+  function replyHandin(id, status, hasPhoto) {
     if (!id || !handinChannel) return;
     try {
-      handinChannel.postMessage({ type: "handin-reply", id: id, status: status });
+      var msg = { type: "handin-reply", id: id, status: status };
+      if (hasPhoto) msg.photo = true;
+      handinChannel.postMessage(msg);
     } catch (_) {}
+  }
+
+  async function submitHandin(receipt, photo) {
+    if (state.view !== "in" || !state.sessionKey) {
+      return { status: "not-joined", photo: false };
+    }
+    var target = findOpenReceiptTarget((receipt && receipt.lesson) || null);
+    if (!target) {
+      return { status: "not-collecting", photo: false };
+    }
+    var jsonBytes = new TextEncoder().encode(JSON.stringify(receipt));
+    var attach = {
+      kind: "receipt",
+      type: "application/json",
+      name: String((receipt && receipt.lesson) || "lesson") + "-receipt.json",
+      size: jsonBytes.length,
+      bytes: jsonBytes,
+    };
+    var hasPhoto = false;
+    if (photo && photo.bytes) {
+      var pBytes = photo.bytes instanceof Uint8Array
+        ? photo.bytes
+        : (ArrayBuffer.isView(photo.bytes)
+          ? new Uint8Array(photo.bytes.buffer, photo.bytes.byteOffset, photo.bytes.byteLength)
+          : new Uint8Array(photo.bytes));
+      var isJpeg = (B && typeof B.isJpegHeader === "function")
+        ? B.isJpegHeader(pBytes)
+        : (pBytes.length >= 3 && pBytes[0] === 0xff && pBytes[1] === 0xd8 && pBytes[2] === 0xff);
+      if (isJpeg) {
+        var combined = new Uint8Array(jsonBytes.length + pBytes.length);
+        combined.set(jsonBytes, 0);
+        combined.set(pBytes, jsonBytes.length);
+        attach.bytes = combined;
+        attach.size = combined.length;
+        attach.receiptBytes = jsonBytes.length;
+        attach.photoName = String(photo.name || "photo.jpg");
+        hasPhoto = true;
+      }
+    }
+    var k = localAskKey(target.screenId, target.partId);
+    var tryNo = Number(state.submissionCounts[k] || 0) + 1;
+    var tooBig = false;
+    var ok = await submitAnswer(target.screenId, target.screenEntry, target.partId, {}, {
+      ask: target.ask,
+      part: target.part,
+      values: {},
+      tryNo: tryNo,
+      attach: attach,
+      onTooBig: function () { tooBig = true; }
+    });
+    if (tooBig) return { status: "too-big", photo: false };
+    if (ok) return { status: "sent", photo: hasPhoto };
+    return { status: "waiting", photo: false };
   }
 
   var handinPendingTriggers = [];
@@ -1147,17 +1232,25 @@
     handinDraining = true;
     try {
       if (state.view !== "in" || !state.sessionKey) {
-        if (triggerId) replyHandin(triggerId, "not-joined");
+        if (triggerId) replyHandin(triggerId, "not-joined", false);
         return;
       }
       var entries = await listHandoffEntries();
       if (entries.length === 0) {
         if (triggerId) {
-          var t = findOpenReceiptTarget(null);
-          replyHandin(triggerId, t ? "sent" : "not-collecting");
+          var cached = recallHandin(triggerId);
+          if (cached) {
+            replyHandin(triggerId, cached.status, cached.photo);
+          } else {
+            var t = findOpenReceiptTarget(null);
+            replyHandin(triggerId, t ? "sent" : "not-collecting", false);
+          }
         }
         return;
       }
+      // Already sent by an earlier pass, while another hand-in is still waiting.
+      var earlier = recallHandin(triggerId);
+      if (earlier) replyHandin(triggerId, earlier.status, earlier.photo);
       for (var i = 0; i < entries.length; i++) {
         var item = entries[i].value;
         var recId = (item && item.id) || String(entries[i].key);
@@ -1166,30 +1259,13 @@
           await deleteHandoffEntry(entries[i].key);
           continue;
         }
-        var target = findOpenReceiptTarget(receipt.lesson || null);
-        if (!target) {
-          if (recId === triggerId) replyHandin(recId, "not-collecting");
-          continue;
-        }
-        var bytes = new TextEncoder().encode(JSON.stringify(receipt));
-        var k = localAskKey(target.screenId, target.partId);
-        var tryNo = Number(state.submissionCounts[k] || 0) + 1;
-        var ok = await submitAnswer(target.screenId, target.screenEntry, target.partId, {}, {
-          ask: target.ask,
-          part: target.part,
-          values: {},
-          tryNo: tryNo,
-          attach: {
-            kind: "receipt",
-            type: "application/json",
-            name: String(receipt.lesson || "lesson") + "-receipt.json",
-            size: bytes.length,
-            bytes: bytes,
-          }
-        });
-        if (ok) {
+        var res = await submitHandin(receipt, item && item.photo ? item.photo : null);
+        if (res.status === "sent" || res.status === "too-big") {
           await deleteHandoffEntry(entries[i].key);
-          replyHandin(recId, "sent");
+          rememberHandin(recId, res.status, res.photo);
+          replyHandin(recId, res.status, res.photo);
+        } else if (recId === triggerId) {
+          replyHandin(recId, res.status, false);
         }
       }
     } finally {
@@ -1318,37 +1394,18 @@
     if (!openPageFrameEl || ev.source !== openPageFrameEl.contentWindow) return;
     var data = ev.data;
     if (!data || data.type !== "starlight-handin" || !data.id || !data.receipt || typeof data.receipt !== "object") return;
-    var reply = function (status) {
+    var reply = function (status, hasPhoto) {
       try {
-        ev.source.postMessage({ type: "starlight-handin-reply", id: data.id, status: status }, window.location.origin);
+        var msg = { type: "starlight-handin-reply", id: data.id, status: status };
+        if (hasPhoto) msg.photo = true;
+        ev.source.postMessage(msg, window.location.origin);
       } catch (_) {}
     };
-    if (state.view !== "in" || !state.sessionKey) {
-      reply("not-joined");
-      return;
+    var res = await submitHandin(data.receipt, data.photo || null);
+    if (res.status === "sent" || res.status === "too-big") {
+      rememberHandin(data.id, res.status, res.photo);
     }
-    var target = findOpenReceiptTarget(data.receipt.lesson || null);
-    if (!target) {
-      reply("not-collecting");
-      return;
-    }
-    var bytes = new TextEncoder().encode(JSON.stringify(data.receipt));
-    var k = localAskKey(target.screenId, target.partId);
-    var tryNo = Number(state.submissionCounts[k] || 0) + 1;
-    var ok = await submitAnswer(target.screenId, target.screenEntry, target.partId, {}, {
-      ask: target.ask,
-      part: target.part,
-      values: {},
-      tryNo: tryNo,
-      attach: {
-        kind: "receipt",
-        type: "application/json",
-        name: String(data.receipt.lesson || "lesson") + "-receipt.json",
-        size: bytes.length,
-        bytes: bytes,
-      }
-    });
-    reply(ok ? "sent" : "waiting");
+    reply(res.status, res.photo);
   }
 
   // ---- Class notes (Round 4A-4) ----

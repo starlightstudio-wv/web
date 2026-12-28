@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-educator-v32";
+const CACHE_NAME = "starlight-educator-v33";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -79,4 +79,10 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(req)))
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "version" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: CACHE_NAME });
+  }
 });
