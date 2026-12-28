@@ -7,7 +7,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      version: "starlight-live-v24",
+      version: "starlight-live-v25",
       accent: "#86198f",
       message: "A new version is ready. Reload when you finish.",
       isBusy: function () {
@@ -34,6 +34,8 @@
   var HANDOFF_DB_NAME = "starlight-handoff";
   var HANDOFF_STORE_NAME = "outbox";
   var HANDIN_CHANNEL_NAME = "starlight-handin";
+  var JOIN_MARK_KEY = "starlight-live-joined";
+  var HANDOFF_KEEP_MS = 4 * 60 * 60 * 1000; // unsent work on this device is deleted after this
   var POLL_MS = 2000;
   var HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
   var HEARTBEAT_VISIBILITY_MIN_MS = 60 * 1000;
@@ -244,7 +246,20 @@
     state.scanHandle = null;
   }
 
+  // Which join on this device is the newest, and when it was last used. handin.js reads it, to tell
+  // a student who has no class open. It holds no name.
+  function joinMark() {
+    try { return JSON.parse(localStorage.getItem(JOIN_MARK_KEY) || "null"); } catch (_) { return null; }
+  }
+  function saveJoinMark() {
+    try { localStorage.setItem(JOIN_MARK_KEY, JSON.stringify({ joinId: state.joinId, at: Date.now() })); } catch (_) {}
+  }
+
   function clearSavedSession() {
+    var mark = joinMark();
+    if (mark && mark.joinId === state.joinId) {
+      try { localStorage.removeItem(JOIN_MARK_KEY); } catch (_) {}
+    }
     try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
   }
 
@@ -261,6 +276,7 @@
         devicePub: P.bytesToBase64(state.devicePubBytes),
         joinId: state.joinId,
         joinToken: state.joinToken,
+        joinedAt: state.joinedAt,
         matchNumber: state.matchNumber,
         keyVersion: state.keyVersion,
         slot: state.slot,
@@ -294,6 +310,7 @@
       state.dtKey = await P.deriveDeviceTeacherKey(priv, teacherKey, P.sessionIdToBytes(state.sessionId));
       state.joinId = data.joinId;
       state.joinToken = data.joinToken;
+      state.joinedAt = Number(data.joinedAt) || Date.now();
       state.matchNumber = (typeof data.matchNumber === "string" && /^\d{4}$/.test(data.matchNumber)) ? data.matchNumber : await P.computeMatchNumber(state.devicePubBytes);
       state.keyVersion = Number(data.keyVersion || 0);
       state.slot = Number(data.slot || 1);
@@ -572,6 +589,7 @@
       state.matchNumber = await P.computeMatchNumber(devPubBytes);
       state.view = "joining";
       state.joinedAt = Date.now();
+      saveJoinMark();
       await saveSessionState();
       render();
       pollMe();
@@ -617,6 +635,8 @@
       });
       if (resp.ok || resp.status === 429) {
         state.lastHeartbeatAt = Date.now();
+        var mark = joinMark();
+        if (mark && mark.joinId === state.joinId) saveJoinMark();
       } else if (resp.status === 403 && state.view === "in") {
         pollMe(); // Joined on another device, or removed: show that instead of a dead screen.
       }
@@ -1231,11 +1251,22 @@
     if (handinDraining) { handinPendingTriggers.push(triggerId || null); return; }
     handinDraining = true;
     try {
-      if (state.view !== "in" || !state.sessionKey) {
+      // On a shared device, never send work that was saved before this student joined. It may be someone else's.
+      var joined = state.view === "in" && Boolean(state.sessionKey);
+      var mark = joinMark();
+      if (joined && mark && mark.joinId !== state.joinId) return; // someone joined in a newer tab
+      var oldest = Math.max(joined ? state.joinedAt : 0, Date.now() - HANDOFF_KEEP_MS);
+      var entries = [];
+      var saved = await listHandoffEntries();
+      for (var n = 0; n < saved.length; n++) {
+        if (Number(saved[n].value && saved[n].value.createdAt) >= oldest) entries.push(saved[n]);
+        else await deleteHandoffEntry(saved[n].key);
+      }
+      if (!joined) {
         if (triggerId) replyHandin(triggerId, "not-joined", false);
         return;
       }
-      var entries = await listHandoffEntries();
+      saveJoinMark();
       if (entries.length === 0) {
         if (triggerId) {
           var cached = recallHandin(triggerId);

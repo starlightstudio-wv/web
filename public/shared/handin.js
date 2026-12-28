@@ -18,14 +18,18 @@
   var STORE_NAME = "outbox";
   var CHANNEL_NAME = "starlight-handin";
   var TIMEOUT_MS = 4000;
+  // Live keeps { joinId, at } here while a student is in a class (JOIN_MARK_KEY in live.js).
+  var JOIN_MARK_KEY = "starlight-live-joined";
+  var JOIN_MARK_MS = 4 * 60 * 60 * 1000;
 
   var MESSAGES = {
     sent: "Handed in \u2713",
     "sent-no-photo": "Your answers were sent, but your picture wasn't. Reload your class page, and hand in again.",
     "too-big": "Your picture is too big to send. Choose a smaller one.",
-    "not-joined": "Join your class session first.",
+    "not-joined": "Join your class first. Then come back, and hand in again.",
     "not-collecting": "Your teacher isn't collecting lessons right now.",
-    waiting: "Switch to your class tab to finish handing in."
+    waiting: "Switch to your class tab to finish handing in.",
+    "no-class": "You aren't in a Starlight Live class. Print or download your work, and turn it in the way your teacher asks."
   };
 
   function makeId() {
@@ -173,7 +177,31 @@
       });
   }
 
+  function mayBeInClass() {
+    try {
+      var mark = JSON.parse(localStorage.getItem(JOIN_MARK_KEY) || "null");
+      return Boolean(mark && Date.now() - Number(mark.at) < JOIN_MARK_MS);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function removeReceipt(db, id) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = tx.onerror = function () { resolve(); };
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  // Work stays saved only while a class can still collect it. Otherwise the next student on a shared
+  // device could send it.
   function sendViaStore(receipt, photo, opts, id, timeoutMs, validStatuses) {
+    var answered = false;
     var BC = opts.BroadcastChannel || (typeof BroadcastChannel !== "undefined" ? BroadcastChannel : null);
 
     return openDb(opts).then(function (db) {
@@ -205,6 +233,7 @@
             var data = ev && ev.data ? ev.data : ev;
             if (!data || data.id !== id) return;
             if (data.type === "handin-reply" && validStatuses[data.status]) {
+              answered = true;
               finish(resolveReplyStatus(data, Boolean(photo)));
             }
           };
@@ -222,6 +251,10 @@
             finish("waiting");
           }
         });
+      }).then(function (status) {
+        if (status === "waiting" && !answered && !mayBeInClass()) status = "no-class";
+        if (status !== "no-class" && status !== "not-joined") return status;
+        return removeReceipt(db, id).then(function () { return status; });
       });
     }).catch(function () {
       return "waiting";
