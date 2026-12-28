@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { getCourses, subjectColor, subjectIcon, gradesLabel } from '../../lib/content';
+import { getCourses, subjectColor, subjectIcon, gradesLabel, lessonCount } from '../../lib/content';
 
 const courses = await getCourses();
 ---
@@ -23,7 +23,7 @@ const courses = await getCourses();
             <span><span class="chip">{c.data.subject}</span> <span class="chip">{gradesLabel(c.data.grades)}</span></span>
             <h3>{c.data.title}</h3>
             <p>{c.data.summary}</p>
-            <span class="more">{c.data.lessons.length} lessons →</span>
+            <span class="more">{lessonCount(c.data.lessons)} lessons →</span>
           </div>
         </a>
       ))}

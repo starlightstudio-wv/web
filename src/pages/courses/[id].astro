@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
-import { gradesLabel } from '../../lib/content';
+import { gradesLabel, lessonCount } from '../../lib/content';
 
 export async function getStaticPaths() {
   const all = await getCollection('courses', ({ data }) => !data.draft);
@@ -10,18 +10,42 @@ export async function getStaticPaths() {
 const { c } = Astro.props;
 const { Content } = await render(c);
 const d = c.data;
+const units = d.lessons.some((l) => l.handsOn);
 ---
 <Base title={d.title} description={d.summary} image={d.image}>
   <article class="wrap section">
     <a class="back" href="/courses/">← All courses</a>
     <header class="article-head">
-      <p class="meta"><span class="chip">{d.subject}</span> <span class="chip">{gradesLabel(d.grades)}</span> <span class="chip">{d.lessons.length} lessons</span></p>
+      <p class="meta"><span class="chip">{d.subject}</span> <span class="chip">{gradesLabel(d.grades)}</span> <span class="chip">{lessonCount(d.lessons)} lessons</span></p>
       <h1 class="page-title">{d.title}</h1>
       <p class="lead" style="margin: 0">{d.summary}</p>
     </header>
     {d.image && <img class="article-hero" src={d.image} alt="" />}
     {d.imageCredit && <p style="margin: 8px 0 0; font-size: 13px; color: var(--subtle)">{d.imageCredit}</p>}
     <div class="prose" style="margin-top: 24px"><Content /></div>
+    {d.app && (
+      <div class="course-app card">
+        <a class="btn btn-ink" href={d.app.url}>Open {d.app.name}</a>
+        {d.app.note && <p>{d.app.note}</p>}
+        {d.app.desktop && <p class="course-desktop"><b>Desktop app for Mac and Windows:</b> {d.app.desktop}</p>}
+      </div>
+    )}
+    {units ? (
+    <section style="margin: 32px 0 0">
+      <h2 class="section-title">Units</h2>
+      <ol class="units">
+        {d.lessons.map((l, i) => (
+          <li>
+            <h3>Unit {i + 1}</h3>
+            <div class="unit-pair learn-list">
+              <a href={l.url}><span><em class="kind">Principles</em><b>{l.title}</b>{l.summary && <small>{l.summary}</small>}</span><span aria-hidden="true">→</span></a>
+              {l.handsOn && <a class="hands-on" href={l.handsOn.url}><span><em class="kind">Hands-on{d.app && ` in ${d.app.name}`}</em><b>{l.handsOn.title}</b>{l.handsOn.summary && <small>{l.handsOn.summary}</small>}</span><span aria-hidden="true">→</span></a>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    ) : (
     <section style="margin: 32px 0 0; max-width: 720px">
       <h2 class="section-title">Lessons</h2>
       <ol class="learn-list">
@@ -30,6 +54,7 @@ const d = c.data;
         ))}
       </ol>
     </section>
+    )}
     <p style="margin-top: 32px; font-size: 13px; color: var(--subtle)">{d.creator && <>By {d.creator} · </>}<a href="/using-our-materials/">{d.license}</a></p>
   </article>
 </Base>

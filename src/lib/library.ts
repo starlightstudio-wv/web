@@ -7,7 +7,8 @@
 //    script; the files themselves are encrypted under public/library/<lesson id>/).
 // A topic is typed as text, with ">" between levels ("Mechanics > Momentum").
 // A lesson's id is its save key without the version (momentumLesson.v1 → momentumLesson), read
-// from the published lesson file, because that is the id its receipts carry.
+// from the published lesson file, because that is the id its receipts carry. A scrambled lesson
+// has it in a lesson-id tag, because scrambling changes the line with the save key.
 // Plain TypeScript with no Astro imports, so it can be tested with Node on its own.
 
 export type CourseIn = { id: string; title: string; subject: string; grades: string; lessons: { title: string; url: string; topic?: string }[] };
@@ -29,6 +30,7 @@ export type LibraryInput = {
 
 const LESSON_URL = /^\/learn\/[A-Za-z0-9/_.-]+\.html$/;
 const MATERIAL_FILE = /^\/library\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+\.enc\.json$/;
+const LESSON_ID = /<meta name="lesson-id" content="([A-Za-z][A-Za-z0-9_]*)">/;
 const SAVE_KEY = /SAVE_KEY = '([A-Za-z][A-Za-z0-9_]*)\.v\d+'/;
 
 const topicPath = (s?: string) => (s ?? '').split('>').map((t) => t.trim()).filter(Boolean);
@@ -53,7 +55,7 @@ export function buildLibraryIndex(input: LibraryInput) {
     if (!LESSON_URL.test(url) || url.includes('..')) { warn(`Library: skipped "${title}": ${url} isn't a /learn/ lesson page.`); return null; }
     const html = input.readLesson(url);
     if (html === null) { warn(`Library: skipped "${title}": public${url} isn't published.`); return null; }
-    const m = SAVE_KEY.exec(html);
+    const m = LESSON_ID.exec(html) ?? SAVE_KEY.exec(html);
     if (!m) { warn(`Library: skipped "${title}": public${url} has no SAVE_KEY.`); return null; }
     // Educator keys everything by lesson id, so a repeated id is a mistake in the files.
     if (lessons.has(m[1])) { warn(`Library: skipped a second "${m[1]}" (${url}).`); return null; }

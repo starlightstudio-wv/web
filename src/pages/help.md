@@ -101,7 +101,7 @@ If you lose the group page link, email us and we'll send it to the license manag
 Your license and your work are stored in your browser.
 
 - **Save your work to a file.** Use the app's save button, and keep copies of important projects. Clearing your browser's data erases anything not saved to a file.
-- **iPhone and iPad:** Safari can erase a website's data if you don't visit it for a week. Add the app to your Home Screen (tap Share, then **Add to Home Screen**) to keep your license and work safe.
+- **iPhone and iPad:** Safari can erase a website's data if you don't visit it for a week. Save your work to a file before a break, and keep your code handy, because you may need to enter it again.
 - **School Chromebooks:** many schools erase browser data when students sign out. Students then need to enter the Student Code again, and their work is only kept if they save it to a file, such as in Google Drive.
 
 ## Privacy

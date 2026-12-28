@@ -71,6 +71,9 @@ const SUBJECT_ICONS: Record<string, string> = { physics: 'pendulum', 'environmen
 export const subjectIcon = (subject: string) => SUBJECT_ICONS[subject.trim().toLowerCase()] ?? 'book';
 export const gradesLabel = (g: string) => (/^\d|^K/.test(g) ? `Grades ${g}` : g);
 
+// How many lessons a course has, counting each lesson's hands-on partner.
+export const lessonCount = (lessons: { handsOn?: unknown }[]) => lessons.length + lessons.filter((l) => l.handsOn).length;
+
 export async function getCourses() {
   return (await getCollection('courses', live)).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 }

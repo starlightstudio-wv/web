@@ -270,6 +270,23 @@ content:
         type: number
         default: 10
         description: Lower numbers are listed first on the Courses page.
+      - name: app
+        label: App (optional)
+        type: object
+        description: An app the course uses. It gets a button on the course page.
+        fields:
+          - name: name
+            type: string
+          - name: url
+            label: Link
+            type: string
+          - name: note
+            type: string
+            description: A sentence under the button, such as what students need.
+          - name: desktop
+            label: Desktop app note
+            type: string
+            description: What to say about the desktop app for Mac and Windows.
       - name: lessons
         type: object
         list: true
@@ -290,6 +307,18 @@ content:
             label: Topic (optional)
             type: string
             description: "Also lists the lesson in this folder in Starlight Educator's Library, outside the course. For example: Mechanics, or Mechanics > Momentum. Leave empty to list it only in its course. If the lesson has its own Resources card with a topic, that one is used."
+          - name: handsOn
+            label: Hands-on partner (optional)
+            type: object
+            description: The lesson that uses this one's idea in an app. If any lesson has a partner, the course page shows units.
+            fields:
+              - name: title
+                type: string
+              - name: summary
+                type: string
+              - name: url
+                label: Link
+                type: string
       - name: draft
         type: boolean
         default: false

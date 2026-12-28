@@ -1,21 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="robots" content="noindex, nofollow" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Starlight GIS</title>
-  <!-- Starlight GIS, a Starlight Studio app by Jeff Groff. https://starlightstudio.cc © 2026 Jeff Groff. All rights reserved. Licensed exclusively to Starlight Studio. The Preview tier is free to use; the Unlocked tier is licensed to subscribers under the Terms of Use. -->
+  
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2563eb" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Starlight GIS" />
   <meta name="application-name" content="Starlight GIS" />
   <meta name="msapplication-TileColor" content="#2563eb" />
   <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
@@ -24,7 +19,7 @@
 </head>
 <body class="is-locked no-project">
   <div class="app-root">
-    <!-- Preview Mode Banner (hidden once unlocked) -->
+    
     <div id="preview-banner" class="preview-banner">
       <div>
         <strong>Preview Mode:</strong> Draw, import vector data, style layers, and edit attributes. Unlock for Print Layout, Spatial Analysis, Export, and all Basemaps.
@@ -35,7 +30,7 @@
       </div>
     </div>
 
-    <!-- Top Toolbar -->
+    
     <header class="topbar">
       <div class="brand">
         <div class="brand-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="3.2" ry="7" stroke="#ffffff" stroke-width="1.25"/><line x1="12" y1="5" x2="12" y2="19" stroke="#ffffff" stroke-width="1.25"/><line x1="5" y1="12" x2="19" y2="12" stroke="#ffffff" stroke-width="1.25"/><path d="M5.9 8.5 Q12 10.1 18.1 8.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><path d="M5.9 15.5 Q12 13.9 18.1 15.5" stroke="#ffffff" stroke-width="1.15" fill="none"/><polygon points="20.6,0.8 21.22,2.55 23.07,2.6 21.6,3.72 22.13,5.5 20.6,4.45 19.07,5.5 19.6,3.72 18.13,2.6 19.98,2.55" fill="#ffffff"/></svg></div>
@@ -103,7 +98,7 @@
       </button>
     </header>
 
-    <!-- Collapsible Project Info Strip -->
+    
     <div id="project-info-bar" class="project-info-bar">
       <div class="project-summary-items">
         <strong id="disp-project-name">Untitled Project</strong>
@@ -118,9 +113,9 @@
       <div id="project-stats" class="project-stats">0 layers · 0 features</div>
     </div>
 
-    <!-- Main Workspace -->
+    
     <div class="workspace">
-      <!-- Left Sidebar -->
+      
       <aside class="sidebar">
         <div class="sidebar-tabs">
           <button class="sidebar-tab active" data-tab="layers">Layers</button>
@@ -130,7 +125,7 @@
           <button id="btn-collapse-sidebar" class="sidebar-collapse-btn" title="Collapse panel" aria-label="Collapse panel">‹</button>
         </div>
 
-        <!-- Layers Tab -->
+        
         <div id="tab-layers" class="sidebar-body">
           <div class="panel-section-head">
             <span class="panel-title">Map Layers</span>
@@ -153,7 +148,7 @@
           </div>
         </div>
 
-        <!-- Style & Labels Tab -->
+        
         <div id="tab-style" class="sidebar-body hidden">
           <div class="panel-section-head">
             <span class="panel-title">Layer Symbology</span>
@@ -412,7 +407,7 @@
             </div>
           </div>
         </div>
-        <!-- Basemap Tab -->
+        
         <div id="tab-basemap" class="sidebar-body hidden">
           <div class="panel-section-head">
             <span class="panel-title">Choose Basemap</span>
@@ -441,7 +436,7 @@
           </div>
         </div>
 
-        <!-- Analysis Tab (Version 2) -->
+        
         <div id="tab-analysis" class="sidebar-body hidden">
           <div class="panel-section-head">
             <span class="panel-title">Spatial &amp; Raster Analysis</span>
@@ -510,7 +505,7 @@
       </aside>
       <div id="sidebar-resizer" class="panel-resizer-v" role="separator" aria-orientation="vertical" aria-label="Resize left panel" aria-valuemin="240" aria-valuemax="600" tabindex="0" title="Drag or use arrow keys to resize panel (double-click to reset)"></div>
 
-      <!-- Map + Attribute Table -->
+      
       <main class="main-area">
         <div class="map-wrap">
           <div id="map"></div>
@@ -518,7 +513,7 @@
           <div id="snap-indicator" class="snap-indicator hidden" aria-hidden="true"></div>
           <button id="btn-expand-sidebar" class="sidebar-expand-btn" title="Expand Layers, Style, Basemap &amp; Analysis panel" aria-label="Expand panel">›</button>
 
-          <!-- Active Drawing / Editing Helper Bar -->
+          
           <div id="draw-helper" class="draw-helper hidden">
             <span id="draw-helper-text">Click or tap map to add points</span>
             <button id="btn-finish-draw" class="btn-sm primary hidden" title="Finish Shape (Enter)">Finish Shape</button>
@@ -528,7 +523,7 @@
             <button id="btn-cancel-draw" class="btn-sm">Done</button>
           </div>
 
-          <!-- Measure Panel -->
+          
           <div id="measure-panel" class="measure-panel hidden" role="region" aria-label="Measure distance">
             <div class="measure-panel-head">
               <span class="panel-title">Measure</span>
@@ -552,7 +547,7 @@
             </div>
           </div>
 
-          <!-- Feature Inspector Card -->
+          
           <div id="inspector-card" class="inspector-card hidden">
             <div class="panel-section-head">
               <span class="panel-title">Feature Inspector</span>
@@ -568,7 +563,7 @@
           </div>
         </div>
 
-        <!-- Attribute Table Drawer -->
+        
         <section id="attr-drawer" class="attr-drawer collapsed">
           <div id="table-resizer" class="panel-resizer-h" role="separator" aria-orientation="horizontal" aria-label="Resize attribute table" tabindex="0" title="Drag or use arrow keys to resize table (double-click to reset)"></div>
           <div class="attr-header">
@@ -586,7 +581,7 @@
           </div>
         </section>
 
-        <!-- Bottom Status Bar -->
+        
         <footer class="statusbar">
           <div class="statusbar-left">
             <span id="status-coords" class="status-coords">Lon: <span class="coord-val coord-deg-lon">--</span>, Lat: <span class="coord-val coord-deg-lat">--</span></span>
@@ -610,17 +605,17 @@
       </main>
     </div>
 
-    <!-- Blank Canvas (when no project is loaded) -->
+    
     <div id="blank-canvas" class="blank-canvas">
       <div class="blank-canvas-inner">Use <strong>New</strong> or <strong>Open</strong> in the toolbar above to begin a GIS project.</div>
     </div>
   </div>
 
-  <!-- Hidden File Inputs -->
+  
   <input id="file-open-project" type="file" accept=".slgis,.json" class="hidden" />
   <input id="file-import-data" type="file" accept=".geojson,.json,.kml,.gpx,.csv,.zip,.tif,.tiff" multiple class="hidden" />
 
-  <!-- New Layer Modal -->
+  
   <div id="new-layer-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>New Map Layer</h3>
@@ -644,7 +639,7 @@
     </div>
   </div>
 
-  <!-- Unlock Modal -->
+  
   <div id="unlock-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Unlock Starlight GIS</h3>
@@ -661,7 +656,7 @@
     </div>
   </div>
 
-  <!-- Add Field Modal -->
+  
   <div id="field-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Add Attribute Field</h3>
@@ -689,7 +684,7 @@
     </div>
   </div>
 
-  <!-- CSV / Custom CRS Modal -->
+  
   <div id="csv-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Import CSV Coordinates</h3>
@@ -733,7 +728,7 @@
     </div>
   </div>
 
-  <!-- Raster Info Modal -->
+  
   <div id="raster-info-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3 id="raster-info-title">Raster Info</h3>
@@ -744,7 +739,7 @@
     </div>
   </div>
 
-  <!-- Delete Field Confirmation Modal (T3) -->
+  
   <div id="delete-field-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-field-title">
     <div class="modal-card">
       <h3 id="delete-field-title">Delete Column</h3>
@@ -757,7 +752,7 @@
     </div>
   </div>
 
-  <!-- Overwrite Field Confirmation Modal (T4) -->
+  
   <div id="overwrite-field-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="overwrite-field-title">
     <div class="modal-card">
       <h3 id="overwrite-field-title">Replace Field Values?</h3>
@@ -769,14 +764,14 @@
     </div>
   </div>
 
-  <!-- App Info & License Modal -->
+  
   <div id="info-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="info-modal-head">
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.11.0-beta</span>
+            <span class="info-version-badge">Version 1.11.1-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -795,7 +790,7 @@
     </div>
   </div>
 
-  <!-- Welcome / Start Project Modal -->
+  
   <div id="welcome-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="welcome-modal-head">
@@ -813,7 +808,7 @@
     </div>
   </div>
 
-  <!-- Returning Session / Resume Modal -->
+  
   <div id="autosave-recovery-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="welcome-modal-head">
@@ -838,7 +833,7 @@
     </div>
   </div>
 
-  <!-- Unsaved Changes Prompt Modal -->
+  
   <div id="unsaved-prompt-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Unsaved Changes</h3>
@@ -853,7 +848,7 @@
     </div>
   </div>
 
-  <!-- New Project Modal -->
+  
   <div id="new-project-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>New Project</h3>
@@ -883,7 +878,7 @@
     </div>
   </div>
 
-  <!-- Project Details & Settings Modal -->
+  
   <div id="project-settings-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Project Details</h3>
@@ -923,7 +918,7 @@
     </div>
   </div>
 
-  <!-- Load Sample Data Confirmation Modal -->
+  
   <div id="sample-confirm-modal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Load Sample Data?</h3>
@@ -935,7 +930,7 @@
     </div>
   </div>
 
-  <!-- Manage Coordinate Systems (Custom CRS) Modal -->
+  
   <div id="crs-manage-modal" class="modal-backdrop">
     <div class="modal-card" style="max-width:600px;width:95vw;max-height:88vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1003,7 +998,7 @@
     </div>
   </div>
 
-  <!-- Field Sync Conflicts Modal (Unlocked) -->
+  
   <div id="sync-conflicts-modal" class="modal-backdrop">
     <div class="modal-card" style="max-width:620px;">
       <h3>Conflicts to Review</h3>
@@ -1015,20 +1010,8 @@
     </div>
   </div>
 
-  <!-- Core Scripts (License Config + License Client + Unencrypted Shell + GIS Libraries) -->
-  <script>
-    window.STARLIGHT_LICENSE_CONFIG = {
-      place: "gis",
-      keyIds: ["v1", "gis-2"], // Asked for with the first check, which saves a second one.
-      apiBase: ["localhost", "127.0.0.1"].includes(window.location.hostname)
-        ? "http://localhost:8787"
-        : "https://api.starlightstudio.cc",
-      unlockUrl: "/unlock/",
-      subscribeUrl: "/support/#subscribe",
-      supportUrl: "/help/",
-      previewMode: true
-    };
-  </script>
+  
+  <script>window.STARLIGHT_LICENSE_CONFIG={place:`gis`,keyIds:[`gis-2`],apiBase:[`localhost`,`127.0.0.1`].includes(window.location.hostname)?`http://localhost:8787`:`https://api.starlightstudio.cc`,unlockUrl:`/unlock/`,subscribeUrl:`/support/#subscribe`,supportUrl:`/help/`,previewMode:!0};</script>
   <script src="./vendor/maplibre-gl.js"></script>
   <script src="./vendor/turf.min.js"></script>
   <script src="./vendor/proj4.js"></script>
@@ -1039,7 +1022,7 @@
   <script src="/shared/app-updates.js"></script>
   <script src="./src/gis-preview.js"></script>
   <script src="./gis-shell.js"></script>
-  <!-- Typed Coordinates Modal (R4-3) -->
+  
   <div id="typed-coords-modal" class="modal-backdrop">
     <div class="modal-card" style="max-width:420px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -1072,7 +1055,7 @@
     </div>
   </div>
 
-  <!-- UTM Zone Picker Modal (Change 2) -->
+  
   <div id="utm-zone-modal" class="modal-backdrop">
     <div class="modal-card" style="max-width:380px;">
       <div class="panel-section-head" style="padding:0 0 8px 0;">
@@ -1107,7 +1090,7 @@
     </div>
   </div>
 
-  <!-- Save Conflict Modal (Change 9) -->
+  
   <div id="save-conflict-modal" class="modal-backdrop">
     <div class="modal-card" style="max-width:420px;">
       <div class="panel-section-head" style="padding:0 0 8px 0;">

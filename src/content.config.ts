@@ -111,7 +111,13 @@ const courses = defineCollection({
     creator: z.string().optional(),
     license: z.enum(['All rights reserved']).default('All rights reserved'),
     order: z.number().default(10),
-    lessons: z.array(z.object({ title: z.string(), summary: z.string().optional(), url: z.string(), topic: z.string().optional() })).default([]),
+    // An app the course uses, with a button on the course page.
+    app: z.object({ name: z.string(), url: z.string(), note: z.string().optional(), desktop: z.string().optional() }).optional(),
+    // Each lesson can have a partner done in the app. Then the page shows numbered units, with the two lessons side by side.
+    lessons: z.array(z.object({
+      title: z.string(), summary: z.string().optional(), url: z.string(), topic: z.string().optional(),
+      handsOn: z.object({ title: z.string(), summary: z.string().optional(), url: z.string() }).optional(),
+    })).default([]),
     draft: z.boolean().default(false),
   }),
 });
