@@ -3440,8 +3440,21 @@
           .map((item) => `<div class="legend-item" style="align-items:center;gap:8px;">${legendSymbolHtml(item, maxR)}<span>${escHtml(item.label)}</span></div>`)
           .join("");
       } else {
+        const fillOp = s.showFill !== false ? Number(s.fillOpacity ?? 0.75) : 0;
+        const strokeOp = s.showStroke !== false ? Number(s.strokeOpacity ?? 0.95) : 0;
+        const isLine = l.geometryType === "line";
         legEl.innerHTML = legendItems
-          .map((item) => `<div class="legend-item"><span class="layer-swatch" style="background:${escHtml(item.color)};"></span><span>${escHtml(item.label)}</span></div>`)
+          .map((item) => {
+            const rawFill = item.fill || item.color || s.fill || "#2563eb";
+            const rawStroke = item.stroke || s.stroke || "#334155";
+            if (isLine) {
+              const lc = hexToRgba(item.color || rawStroke, strokeOp);
+              return `<div class="legend-item"><span class="layer-swatch" style="background:#ffffff;border-color:transparent;display:inline-flex;align-items:center;"><span style="display:block;width:100%;height:${Math.max(2, Math.min(4, Number(s.strokeWidth ?? 2)))}px;background:${escHtml(lc)};border-radius:1px;"></span></span><span>${escHtml(item.label)}</span></div>`;
+            }
+            const fc = hexToRgba(rawFill, fillOp);
+            const sc = hexToRgba(rawStroke, strokeOp);
+            return `<div class="legend-item"><span class="layer-swatch" style="background-color:#ffffff;background-image:linear-gradient(${escHtml(fc)}, ${escHtml(fc)});border:1px solid ${escHtml(sc)};"></span><span>${escHtml(item.label)}</span></div>`;
+          })
           .join("");
       }
     } else {
