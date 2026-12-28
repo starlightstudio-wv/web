@@ -229,6 +229,20 @@
                 <label for="style-field">Attribute Field</label>
                 <select id="style-field" class="form-control"></select>
               </div>
+              <div id="raster-band-controls" class="hidden">
+                <div class="form-row hidden" id="raster-show-mode-row">
+                  <label for="raster-show-mode">Show</label>
+                  <select id="raster-show-mode" class="form-control">
+                    <option value="one">One band</option>
+                    <option value="rgb">Three-band picture</option>
+                  </select>
+                </div>
+                <div class="form-row hidden" id="raster-band-select-row">
+                  <label for="raster-band-select">Band</label>
+                  <select id="raster-band-select" class="form-control"></select>
+                </div>
+                <div id="raster-rgb-controls" class="hidden"></div>
+              </div>
               <div id="style-grad-opts" class="hidden">
                 <div class="form-row">
                   <label>Color Ramp</label>
@@ -761,7 +775,7 @@
         <div>
           <h3 style="margin:0;">Starlight GIS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 1.9.3-beta</span>
+            <span class="info-version-badge">Version 1.10.0-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>

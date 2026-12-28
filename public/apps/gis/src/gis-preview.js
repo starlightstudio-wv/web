@@ -683,14 +683,162 @@
     return out;
   }
 
+  const OLD_RASTER_MSG = "This project has rasters from an earlier beta. Please start a new project, and import them again.";
+
+  function computeBandStats(values, nodata = null) {
+    let min = Infinity, max = -Infinity;
+    const n = values ? values.length : 0;
+    for (let i = 0; i < n; i++) {
+      const v = values[i];
+      if (v !== undefined && Number.isFinite(v) && (nodata === null || nodata === undefined || v !== nodata)) {
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    if (!Number.isFinite(min)) { min = 0; max = 1; }
+    return { min, max };
+  }
+
+  function computeAutoStretch(values, nodata = null) {
+    const sample = [];
+    const n = values ? values.length : 0;
+    const step = Math.max(1, Math.floor(n / 4000));
+    for (let i = 0; i < n; i += step) {
+      const v = values[i];
+      if (v !== undefined && Number.isFinite(v) && (nodata === null || nodata === undefined || v !== nodata)) {
+        sample.push(v);
+      }
+    }
+    if (!sample.length) return { low: 0, high: 1 };
+    sample.sort((a, b) => a - b);
+    const loIdx = Math.floor(sample.length * 0.02);
+    const hiIdx = Math.min(sample.length - 1, Math.floor(sample.length * 0.98));
+    let low = sample[loIdx];
+    let high = sample[hiIdx];
+    if (!Number.isFinite(low)) low = 0;
+    if (!Number.isFinite(high)) high = low + 1;
+    if (high <= low) high = low + 1;
+    return { low, high };
+  }
+
+  function getRasterBands(raster) {
+    return Array.isArray(raster?.bands) ? raster.bands : [];
+  }
+
+  function getBandById(raster, bandId) {
+    const bands = getRasterBands(raster);
+    if (!bandId) return null;
+    return bands.find((b) => b.id === bandId) || null;
+  }
+
+  function rasterIsRgb(raster) {
+    if (!raster || !raster.show || raster.show.mode !== "rgb") return false;
+    const bands = getRasterBands(raster);
+    if (bands.length < 2) return false;
+    return !!(raster.show.r && raster.show.g && raster.show.b &&
+      getBandById(raster, raster.show.r.band) &&
+      getBandById(raster, raster.show.g.band) &&
+      getBandById(raster, raster.show.b.band));
+  }
+
+  function getActiveBand(raster) {
+    const bands = getRasterBands(raster);
+    if (!bands.length) return null;
+    if (raster.show && raster.show.mode === "one" && raster.show.band) {
+      const found = bands.find((b) => b.id === raster.show.band);
+      if (found) return found;
+    }
+    return bands[0];
+  }
+
+  function defaultRgbShow(raster) {
+    const bands = getRasterBands(raster);
+    const b0 = bands[0];
+    const b1 = bands[1] || b0;
+    const b2 = bands[2] || b0;
+    const mkCh = (b) => {
+      const st = computeAutoStretch(b.values, raster.nodata);
+      return { band: b.id, low: st.low, high: st.high, strength: 1 };
+    };
+    return { mode: "rgb", r: mkCh(b0), g: mkCh(b1), b: mkCh(b2) };
+  }
+
+  function parseLayerBandValue(val) {
+    const s = String(val || "");
+    const idx = s.indexOf("|");
+    if (idx === -1) return { layerId: s, bandId: null };
+    return { layerId: s.slice(0, idx), bandId: s.slice(idx + 1) || null };
+  }
+
+  function getRasterBandLabel(layer, band) {
+    const bands = getRasterBands(layer?.raster);
+    if (bands.length > 1 && band) return `${layer.name}: ${band.name}`;
+    return layer?.name || "";
+  }
+
+  function getRasterBandMenuItems(layers) {
+    const items = [];
+    (layers || []).forEach((l) => {
+      if (!l || !l.raster) return;
+      const bands = getRasterBands(l.raster);
+      if (bands.length > 1) {
+        bands.forEach((b) => {
+          items.push({ value: `${l.id}|${b.id}`, label: `${l.name}: ${b.name}`, layer: l, band: b });
+        });
+      } else if (bands.length === 1) {
+        items.push({ value: l.id, label: l.name, layer: l, band: bands[0] });
+      }
+    });
+    return items;
+  }
+
+  function rasterFrom(value) {
+    if (!value) return null;
+    const { layerId, bandId } = parseLayerBandValue(value);
+    const lyr = state.layers.find((l) => l.id === layerId && l.geometryType === "raster" && l.raster);
+    if (!lyr) return null;
+    const r = lyr.raster;
+    const band = bandId ? getBandById(r, bandId) : getActiveBand(r);
+    if (!band) return null;
+    return {
+      width: r.width,
+      height: r.height,
+      bbox: r.bbox,
+      nodata: r.nodata,
+      srcCrs: r.srcCrs,
+      origWidth: r.origWidth,
+      origHeight: r.origHeight,
+      downsampled: r.downsampled,
+      origCellSize: r.origCellSize,
+      cellSizeM: r.cellSizeM,
+      resampling: r.resampling,
+      terrainType: r.terrainType,
+      units: r.units,
+      values: band.values,
+      min: band.min,
+      max: band.max,
+      bandId: band.id,
+      bandName: band.name,
+      layerId: lyr.id,
+      layerName: lyr.name,
+      displayName: getRasterBandLabel(lyr, band),
+      layer: lyr,
+      band
+    };
+  }
+
   function snapshotLayerForUndo(l) {
     if (l && l.geometryType === "raster" && l.raster) {
-      const { values, rgb, ...rasterMeta } = l.raster;
+      const { bands, show, ...rasterMeta } = l.raster;
       const cloned = clone({ ...l, raster: rasterMeta });
-      cloned.raster.values = values;
-      if (rgb) {
-        cloned.raster.rgb = { ...rgb };
-      }
+      cloned.raster.bands = (bands || []).map((b) => ({
+        id: b.id,
+        name: b.name,
+        min: b.min,
+        max: b.max,
+        values: b.values
+      }));
+      if (show) cloned.raster.show = clone(show);
       return cloned;
     }
     return clone(l);
@@ -725,27 +873,19 @@
         : (state.layout ? clone(state.layout) : null),
       layers: state.layers.map((l) => {
         if (l.geometryType === "raster" && l.raster) {
-          const { values, rgb, ...rasterMeta } = l.raster;
+          const { bands, show, ...rasterMeta } = l.raster;
           const outRaster = {
             ...rasterMeta,
-            valuesEncoding: "float32-base64",
-            valuesBase64: float32ToBase64(values)
+            bands: (bands || []).map((b) => ({
+              id: b.id,
+              name: b.name,
+              min: b.min,
+              max: b.max,
+              valuesEncoding: "float32-base64",
+              valuesBase64: float32ToBase64(b.values)
+            })),
+            show: clone(show || { mode: "one", band: bands?.[0]?.id || "b1" })
           };
-          if (rgb && rgb.r && rgb.g && rgb.b) {
-            outRaster.rgb = {
-              encoding: "uint8-base64",
-              rBase64: uint8ToBase64(rgb.r),
-              gBase64: uint8ToBase64(rgb.g),
-              bBase64: uint8ToBase64(rgb.b),
-              rId: rgb.rId,
-              gId: rgb.gId,
-              bId: rgb.bId,
-              rName: rgb.rName,
-              gName: rgb.gName,
-              bName: rgb.bName,
-              stretch: rgb.stretch
-            };
-          }
           return { ...l, raster: outRaster };
         }
         return l;
@@ -888,51 +1028,87 @@
         if (!l.raster || typeof l.raster !== "object" || Array.isArray(l.raster)) {
           throw new Error(`This project file has a damaged raster layer (${normBase.name}).`);
         }
-        const { valuesBase64, valuesEncoding, values, rgb, ...rasterMeta } = l.raster;
-        let decoded;
-        if (valuesBase64 !== undefined) {
-          if (typeof valuesBase64 !== "string") {
-            throw new Error(`This project file has damaged raster data (${normBase.name}).`);
+        if (!Array.isArray(l.raster.bands)) {
+          if (l.raster.valuesBase64 !== undefined || l.raster.values !== undefined || l.raster.rgb !== undefined) {
+            throw new Error(OLD_RASTER_MSG);
           }
-          try {
-            decoded = valuesBase64.length > 0 ? base64ToFloat32(valuesBase64) : new Float32Array(0);
-          } catch (_) {
-            throw new Error(`This project file has damaged raster data (${normBase.name}).`);
-          }
-        } else if (values instanceof Float32Array) {
-          decoded = new Float32Array(values);
-        } else {
-          throw new Error(`This project file is missing raster data (${normBase.name}).`);
+          throw new Error(`This project file has a damaged raster layer (${normBase.name}).`);
         }
-        let decodedRgb;
-        if (rgb) {
-          if (rgb.rBase64 !== undefined || rgb.gBase64 !== undefined || rgb.bBase64 !== undefined) {
-            if (typeof rgb.rBase64 !== "string" || typeof rgb.gBase64 !== "string" || typeof rgb.bBase64 !== "string") {
-              throw new Error(`This project file has damaged RGB raster bands (${normBase.name}).`);
+        const { bands: rawBands, show: rawShow, ...rasterMeta } = l.raster;
+        const rw = Number(rasterMeta.width);
+        const rh = Number(rasterMeta.height);
+        if (!Number.isInteger(rw) || rw <= 0 || !Number.isInteger(rh) || rh <= 0) {
+          throw new Error(`This project file has damaged raster dimensions (${normBase.name}).`);
+        }
+        if (!Array.isArray(rasterMeta.bbox) || rasterMeta.bbox.length !== 4 || !rasterMeta.bbox.every((v) => typeof v === "number" && Number.isFinite(v))) {
+          throw new Error(`This project file has damaged raster bounds (${normBase.name}).`);
+        }
+        if (rawBands.length === 0) {
+          throw new Error(`This project file has a damaged raster layer (${normBase.name}).`);
+        }
+        const expectedLen = rw * rh;
+        const seenBandIds = new Set();
+        const decodedBands = rawBands.map((b, bIdx) => {
+          if (!b || typeof b !== "object" || Array.isArray(b)) {
+            throw new Error(`This project file has a damaged raster band (${normBase.name}).`);
+          }
+          if (typeof b.id !== "string" || !b.id.trim() || seenBandIds.has(b.id)) {
+            throw new Error(`This project file has a damaged raster band (${normBase.name}, band ${bIdx + 1}).`);
+          }
+          seenBandIds.add(b.id);
+          if (typeof b.name !== "string" || !b.name.trim()) {
+            throw new Error(`This project file has a damaged raster band name (${normBase.name}, band ${bIdx + 1}).`);
+          }
+          let decoded;
+          if (b.valuesBase64 !== undefined) {
+            if (typeof b.valuesBase64 !== "string") {
+              throw new Error(`This project file has damaged raster data (${normBase.name}, ${b.name}).`);
             }
             try {
-              decodedRgb = {
-                r: base64ToUint8(rgb.rBase64),
-                g: base64ToUint8(rgb.gBase64),
-                b: base64ToUint8(rgb.bBase64),
-                rId: rgb.rId,
-                gId: rgb.gId,
-                bId: rgb.bId,
-                rName: rgb.rName,
-                gName: rgb.gName,
-                bName: rgb.bName,
-                stretch: rgb.stretch
-              };
+              decoded = b.valuesBase64.length > 0 ? base64ToFloat32(b.valuesBase64) : new Float32Array(0);
             } catch (_) {
-              throw new Error(`This project file has damaged RGB raster bands (${normBase.name}).`);
+              throw new Error(`This project file has damaged raster data (${normBase.name}, ${b.name}).`);
             }
-          } else if (rgb.r instanceof Uint8Array || rgb.r instanceof Float32Array) {
-            decodedRgb = rgb;
+          } else if (b.values instanceof Float32Array) {
+            decoded = new Float32Array(b.values);
+          } else {
+            throw new Error(`This project file is missing raster data (${normBase.name}, ${b.name}).`);
           }
+          if (decoded.length !== expectedLen) {
+            throw new Error(`This project file has damaged raster data (${normBase.name}, ${b.name}).`);
+          }
+          if (!Number.isFinite(b.min) || !Number.isFinite(b.max)) {
+            throw new Error(`This project file has damaged raster numbers (${normBase.name}, ${b.name}).`);
+          }
+          return { id: b.id, name: b.name, min: b.min, max: b.max, values: decoded };
+        });
+        if (!rawShow || typeof rawShow !== "object" || Array.isArray(rawShow)) {
+          throw new Error(`This project file has damaged raster display settings (${normBase.name}).`);
         }
-        const outRaster = { ...rasterMeta, values: decoded };
-        if (decodedRgb) outRaster.rgb = decodedRgb;
-        normBase.raster = outRaster;
+        let decodedShow;
+        if (rawShow.mode === "one") {
+          if (typeof rawShow.band !== "string" || !seenBandIds.has(rawShow.band)) {
+            throw new Error(`This project file has damaged raster display settings (${normBase.name}).`);
+          }
+          decodedShow = { mode: "one", band: rawShow.band };
+        } else if (rawShow.mode === "rgb") {
+          if (decodedBands.length < 2) {
+            throw new Error(`This project file has damaged raster display settings (${normBase.name}).`);
+          }
+          const checkCh = (ch) => {
+            if (!ch || typeof ch !== "object" || !seenBandIds.has(ch.band)) {
+              throw new Error(`This project file has damaged raster display settings (${normBase.name}).`);
+            }
+            if (!Number.isFinite(ch.low) || !Number.isFinite(ch.high) || !Number.isFinite(ch.strength) || !(ch.low < ch.high)) {
+              throw new Error(`This project file has damaged raster display numbers (${normBase.name}).`);
+            }
+            return { band: ch.band, low: ch.low, high: ch.high, strength: ch.strength };
+          };
+          decodedShow = { mode: "rgb", r: checkCh(rawShow.r), g: checkCh(rawShow.g), b: checkCh(rawShow.b) };
+        } else {
+          throw new Error(`This project file has damaged raster display settings (${normBase.name}).`);
+        }
+        normBase.raster = { ...rasterMeta, width: rw, height: rh, bands: decodedBands, show: decodedShow };
         if (!normBase.geojson || typeof normBase.geojson !== "object" || !Array.isArray(normBase.geojson.features)) {
           normBase.geojson = { type: "FeatureCollection", features: [] };
         }
@@ -1945,7 +2121,7 @@
   }
 
   function sampleRasterValuesForStats(raster, maxSamples = 4000) {
-    const vals = raster?.values || [];
+    const vals = raster?.values || getActiveBand(raster)?.values || [];
     const nodata = raster?.nodata;
     const valid = [];
     const step = Math.max(1, Math.floor(vals.length / maxSamples));
@@ -1959,9 +2135,10 @@
   }
 
   function computeRasterClassBreaks(raster, style) {
+    const band = raster?.values ? raster : getActiveBand(raster);
     const nums = sampleRasterValuesForStats(raster, 4000);
-    const min = Number.isFinite(raster?.min) ? raster.min : (nums.length ? Math.min(...nums) : 0);
-    const max = Number.isFinite(raster?.max) ? raster.max : (nums.length ? Math.max(...nums) : min);
+    const min = Number.isFinite(band?.min) ? band.min : (nums.length ? Math.min(...nums) : 0);
+    const max = Number.isFinite(band?.max) ? band.max : (nums.length ? Math.max(...nums) : min);
     const custom = parseCustomBreaks(style?.customBreaks || "");
     if (custom.length > 0) {
       const inRange = custom.filter((b) => b > min && b < max);
@@ -1979,7 +2156,7 @@
   }
 
   function getRasterUniqueValuesInfo(raster, maxCount = 64) {
-    const vals = raster?.values || [];
+    const vals = raster?.values || getActiveBand(raster)?.values || [];
     const nodata = raster?.nodata;
     const seen = new Set();
     let extraCount = 0;
@@ -2103,19 +2280,23 @@
     const s = layer.style;
     if (layer.geometryType === "raster" && layer.raster) {
       const r = layer.raster;
-      if (r.rgb && r.rgb.r && r.rgb.g && r.rgb.b) {
+      if (rasterIsRgb(r)) {
+        const rName = getBandById(r, r.show.r.band)?.name || "Red";
+        const gName = getBandById(r, r.show.g.band)?.name || "Green";
+        const bName = getBandById(r, r.show.b.band)?.name || "Blue";
         return {
           colorExpr: s.fill,
           strokeExpr: s.stroke,
           radiusExpr: 7,
           legendItems: [
-            { key: "R", label: `Red: ${r.rgb.rName || "Red"}`, color: "#dc2626" },
-            { key: "G", label: `Green: ${r.rgb.gName || "Green"}`, color: "#16a34a" },
-            { key: "B", label: `Blue: ${r.rgb.bName || "Blue"}`, color: "#2563eb" }
+            { key: "R", label: `Red: ${rName}`, color: "#dc2626" },
+            { key: "G", label: `Green: ${gName}`, color: "#16a34a" },
+            { key: "B", label: `Blue: ${bName}`, color: "#2563eb" }
           ],
           continuousMeta: null
         };
       }
+      const band = getActiveBand(r) || { values: new Float32Array(0), min: 0, max: 1 };
       const ramp = COLOR_RAMPS[s.ramp] || COLOR_RAMPS.viridis;
       const legendItems = [];
       let continuousMeta = null;
@@ -2125,7 +2306,7 @@
         const hasCustomMid = !isAspect && s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
         continuousMeta = isAspect
           ? { min: 0, max: 360, ramp, curve: "linear", midpoint: null, isAspect: true }
-          : { min: r.min, max: r.max, ramp, curve: "linear", midpoint: hasCustomMid ? Number(s.midpoint) : null };
+          : { min: band.min, max: band.max, ramp, curve: "linear", midpoint: hasCustomMid ? Number(s.midpoint) : null };
       } else if (mode === "unique") {
         if (!s.uniqueColors || typeof s.uniqueColors !== "object") s.uniqueColors = {};
         if (!s.uniqueLabels || typeof s.uniqueLabels !== "object") s.uniqueLabels = {};
@@ -2141,8 +2322,8 @@
       } else {
         const breaks = computeRasterClassBreaks(r, s);
         const classCount = breaks.length + 1;
-        const min = Number.isFinite(r.min) ? r.min : 0;
-        const max = Number.isFinite(r.max) ? r.max : min;
+        const min = Number.isFinite(band.min) ? band.min : 0;
+        const max = Number.isFinite(band.max) ? band.max : min;
         const hasCustomMid = s.ramp === "rdylbu" && s.midpoint !== undefined && s.midpoint !== null && String(s.midpoint).trim() !== "" && Number.isFinite(Number(s.midpoint));
         const colors = hasCustomMid
           ? Array.from({ length: classCount }, (_, i) => {
@@ -2361,14 +2542,7 @@
             map.addSource(srcId, { type: "image", url: rendered.url, coordinates: rendered.coordinates });
             _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
           } else if (!prev || prev.url !== rendered.url || prev.coordKey !== coordKey) {
-            try {
-              const ret = map.getSource(srcId).updateImage({ url: rendered.url, coordinates: rendered.coordinates });
-              if (ret && typeof ret.catch === "function") {
-                ret.catch((err) => { if (err?.name !== "AbortError") console.error(err); });
-              }
-            } catch (err) {
-              if (err?.name !== "AbortError") throw err;
-            }
+            map.getSource(srcId).updateImage({ url: rendered.url, coordinates: rendered.coordinates });
             _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
           }
           if (!map.getLayer(rastId)) {
@@ -2861,19 +3035,26 @@
   function openRasterInfoModal(l) {
     if (!l || !l.raster) return;
     const r = l.raster;
+    const bands = getRasterBands(r);
+    const activeBand = getActiveBand(r);
     const total = r.width * r.height;
-    let valid = 0, sum = 0, sumSq = 0;
-    for (let i = 0; i < r.values.length; i++) {
-      const v = r.values[i];
-      if (v !== undefined && !Number.isNaN(v) && (r.nodata === null || v !== r.nodata)) {
-        valid++;
-        sum += v;
-        sumSq += v * v;
+    const calcBandStats = (b) => {
+      let valid = 0, sum = 0, sumSq = 0;
+      const vals = b.values || [];
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (v !== undefined && !Number.isNaN(v) && (r.nodata === null || r.nodata === undefined || v !== r.nodata)) {
+          valid++;
+          sum += v;
+          sumSq += v * v;
+        }
       }
-    }
-    const mean = valid ? sum / valid : 0;
-    const variance = valid ? Math.max(0, sumSq / valid - mean * mean) : 0;
-    const stdDev = Math.sqrt(variance);
+      const mean = valid ? sum / valid : 0;
+      const variance = valid ? Math.max(0, sumSq / valid - mean * mean) : 0;
+      return { valid, mean, stdDev: Math.sqrt(variance) };
+    };
+    const activeStats = activeBand ? calcBandStats(activeBand) : { valid: 0, mean: 0, stdDev: 0 };
+    const valid = activeStats.valid;
     const [w, s, e, n] = r.bbox || [0, 0, 0, 0];
     const midLatRad = ((s + n) / 2) * (Math.PI / 180);
     const estCellXM = r.width ? Math.abs(e - w) * 111320 * Math.cos(midLatRad) / r.width : 0;
@@ -2898,30 +3079,33 @@
       : r.resampling === "bilinear"
         ? "Bilinear (Measurements)"
         : "—";
-    const bandLabel = r.bandCount && r.bandCount > 1
-      ? `Band ${(r.bandIndex ?? 0) + 1} of ${r.bandCount}`
-      : "1";
-
     const titleEl = document.getElementById("raster-info-title");
     const bodyEl = document.getElementById("raster-info-body");
     if (titleEl) titleEl.textContent = `Raster Info — ${l.name}`;
     if (bodyEl) {
-      const isRgb = !!(r.rgb && r.rgb.r && r.rgb.g && r.rgb.b);
-      const bandRowsHtml = isRgb
-        ? `<tr><th>Red Band</th><td>${escHtml(r.rgb.rName || "Red")}</td></tr>
-          <tr><th>Green Band</th><td>${escHtml(r.rgb.gName || "Green")}</td></tr>
-          <tr><th>Blue Band</th><td>${escHtml(r.rgb.bName || "Blue")}</td></tr>`
-        : `<tr><th>Band</th><td>${escHtml(bandLabel)}</td></tr>`;
-      const statsRowsHtml = isRgb
-        ? ""
-        : `<tr><th>Minimum</th><td>${Number.isFinite(r.min) ? r.min.toFixed(3) : "—"}</td></tr>
-          <tr><th>Maximum</th><td>${Number.isFinite(r.max) ? r.max.toFixed(3) : "—"}</td></tr>
-          <tr><th>Mean (Average)</th><td>${valid ? mean.toFixed(3) : "—"}</td></tr>
-          <tr><th>Std. Deviation</th><td>${valid ? stdDev.toFixed(3) : "—"}</td></tr>`;
+      const isRgb = rasterIsRgb(r);
+      const rgbNote = (bId) => {
+        if (!isRgb) return "";
+        const roles = [];
+        if (r.show.r.band === bId) roles.push("Red");
+        if (r.show.g.band === bId) roles.push("Green");
+        if (r.show.b.band === bId) roles.push("Blue");
+        return roles.length ? ` <span style="font-size:10px;color:#475569;">(${roles.join(", ")})</span>` : "";
+      };
+      const bandTableRows = bands.map((b) => {
+        const st = calcBandStats(b);
+        return `<tr>
+          <td><input type="text" class="form-control raster-band-name-inp" data-band-id="${escHtml(b.id)}" value="${escHtml(b.name)}" style="font-size:12px;padding:2px 6px;height:24px;min-width:110px;" />${rgbNote(b.id)}</td>
+          <td style="text-align:right;">${Number.isFinite(b.min) ? b.min.toFixed(3) : "—"}</td>
+          <td style="text-align:right;">${Number.isFinite(b.max) ? b.max.toFixed(3) : "—"}</td>
+          <td style="text-align:right;">${st.valid ? st.mean.toFixed(3) : "—"}</td>
+          <td style="text-align:right;">${st.valid ? st.stdDev.toFixed(3) : "—"}</td>
+        </tr>`;
+      }).join("");
       bodyEl.innerHTML = `
         <table class="raster-stats-table">
           <tr><th>Dimensions</th><td>${escHtml(r.width)} × ${escHtml(r.height)} cells (${total.toLocaleString()} total)${r.downsampled ? ` <span style="color:#b45309;">(downsampled from ${escHtml(r.origWidth)} × ${escHtml(r.origHeight)})</span>` : ""}</td></tr>
-          ${bandRowsHtml}
+          <tr><th>Bands</th><td>${bands.length}</td></tr>
           <tr><th>Cell Size (m)</th><td>${formatCell(cellSizeM)}</td></tr>
           <tr><th>Original CRS</th><td>${escHtml(r.srcCrs || "EPSG:4326 (built-in / unspecified)")}</td></tr>
           <tr><th>Original Cell Size</th><td>${origCellStr}</td></tr>
@@ -2929,20 +3113,52 @@
           <tr><th>NoData Value</th><td>${r.nodata !== null && r.nodata !== undefined ? escHtml(r.nodata) : "None"}</td></tr>
           <tr><th>Valid Pixels</th><td>${valid.toLocaleString()} (${total ? ((valid / total) * 100).toFixed(1) : "0.0"}%)</td></tr>
           <tr><th>Extent (W, S, E, N)</th><td>${w.toFixed(4)}, ${s.toFixed(4)}, ${e.toFixed(4)}, ${n.toFixed(4)}</td></tr>
-          ${statsRowsHtml}
+        </table>
+        <div style="font-weight:600;font-size:12px;margin:10px 0 4px;">Bands</div>
+        <div id="raster-band-name-err" style="color:#dc2626;font-size:11.5px;margin-bottom:4px;display:none;"></div>
+        <table class="raster-stats-table" style="font-size:11.5px;">
+          <thead><tr><th style="text-align:left;">Name</th><th style="text-align:right;">Min</th><th style="text-align:right;">Max</th><th style="text-align:right;">Mean</th><th style="text-align:right;">Std. Dev.</th></tr></thead>
+          <tbody>${bandTableRows}</tbody>
         </table>`;
-      const hasClasses = !isRgb && (l.style?.gradMode === "unique" || (l.style?.uniqueLabels && Object.keys(l.style.uniqueLabels).length > 0));
+      bodyEl.querySelectorAll(".raster-band-name-inp").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const bId = inp.dataset.bandId;
+          const bandObj = getBandById(r, bId);
+          const errEl = document.getElementById("raster-band-name-err");
+          if (!bandObj) return;
+          const nextName = inp.value.trim();
+          if (!nextName) {
+            inp.value = bandObj.name;
+            if (errEl) { errEl.textContent = "Band name cannot be blank."; errEl.style.display = "block"; }
+            return;
+          }
+          const dup = bands.some((other) => other.id !== bId && other.name.trim().toLowerCase() === nextName.toLowerCase());
+          if (dup) {
+            inp.value = bandObj.name;
+            if (errEl) { errEl.textContent = `Another band is already named "${nextName}".`; errEl.style.display = "block"; }
+            return;
+          }
+          if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+          if (nextName === bandObj.name) return;
+          pushUndo();
+          bandObj.name = nextName;
+          refreshAll();
+          setStatus(`Renamed band to "${nextName}"`);
+        });
+      });
+      const hasClasses = !isRgb && activeBand && (l.style?.gradMode === "unique" || (l.style?.uniqueLabels && Object.keys(l.style.uniqueLabels).length > 0));
       if (hasClasses && valid > 0 && r.width > 0 && r.height > 0) {
         const dLonDeg = Math.abs(e - w) / r.width;
         const dLatDeg = Math.abs(n - s) / r.height;
         const cellHKm = dLatDeg * 111.195;
         const classMap = new Map();
+        const activeVals = activeBand.values;
         for (let row = 0; row < r.height; row++) {
           const latDeg = n - ((row + 0.5) / r.height) * (n - s);
           const rowAreaKm2 = Math.abs(dLonDeg * 111.195 * Math.cos(latDeg * Math.PI / 180) * cellHKm);
           const rowOff = row * r.width;
           for (let col = 0; col < r.width; col++) {
-            const v = r.values[rowOff + col];
+            const v = activeVals[rowOff + col];
             if (v === undefined || Number.isNaN(v) || (r.nodata !== null && r.nodata !== undefined && v === r.nodata)) continue;
             const key = String(Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : Number(v.toFixed(4)));
             let rec = classMap.get(key);
@@ -2959,9 +3175,10 @@
             const pct = (rec.count / valid) * 100;
             return `<tr><th>${escHtml(lbl)}</th><td>${rec.areaKm2.toFixed(1)} km² (${pct.toFixed(1)}%)</td></tr>`;
           }).join("");
-          bodyEl.innerHTML += `
-            <div style="font-weight:600;font-size:12px;margin:10px 0 4px;">Classes</div>
-            <table class="raster-stats-table">${rowsHtml}</table>`;
+          const clsHeading = bands.length > 1 ? `Classes (${escHtml(activeBand.name)})` : "Classes";
+          const wrap = document.createElement("div");
+          wrap.innerHTML = `<div style="font-weight:600;font-size:12px;margin:10px 0 4px;">${clsHeading}</div><table class="raster-stats-table">${rowsHtml}</table>`;
+          bodyEl.appendChild(wrap);
         }
       }
     }
@@ -3373,7 +3590,152 @@
     document.getElementById("style-field-opts").classList.toggle("hidden", !isRaster && s.mode === "single");
     document.getElementById("style-field").closest(".form-row").classList.toggle("hidden", isRaster);
     document.getElementById("style-grad-opts").classList.toggle("hidden", !isRaster && s.mode !== "graduated");
-    const isRgbRaster = isRaster && !!(l.raster && l.raster.rgb);
+    const isRgbRaster = isRaster && rasterIsRgb(l.raster);
+    const rBandControls = document.getElementById("raster-band-controls");
+    const rShowModeRow = document.getElementById("raster-show-mode-row");
+    const rShowModeSel = document.getElementById("raster-show-mode");
+    const rBandSelRow = document.getElementById("raster-band-select-row");
+    const rBandSel = document.getElementById("raster-band-select");
+    const rRgbControls = document.getElementById("raster-rgb-controls");
+    const rBands = isRaster ? getRasterBands(l.raster) : [];
+    const hasMultiBands = isRaster && rBands.length >= 2;
+    if (rBandControls) rBandControls.classList.toggle("hidden", !hasMultiBands);
+    if (rShowModeRow) rShowModeRow.classList.toggle("hidden", !hasMultiBands);
+    if (rBandSelRow) rBandSelRow.classList.toggle("hidden", !hasMultiBands || isRgbRaster);
+    if (rRgbControls) rRgbControls.classList.toggle("hidden", !isRgbRaster);
+    if (hasMultiBands && rShowModeSel) {
+      rShowModeSel.value = isRgbRaster ? "rgb" : "one";
+      rShowModeSel.onchange = () => {
+        pushUndo();
+        if (rShowModeSel.value === "rgb") {
+          l.raster.show = defaultRgbShow(l.raster);
+        } else {
+          const curBand = l.raster.show?.r?.band || rBands[0].id;
+          l.raster.show = { mode: "one", band: curBand };
+          l.style.customBreaks = ""; // they may belong to another band's numbers
+          delete l.style.midpoint;
+        }
+        refreshAll();
+      };
+    }
+    if (hasMultiBands && !isRgbRaster && rBandSel) {
+      const actBand = getActiveBand(l.raster);
+      rBandSel.innerHTML = rBands.map((b) => `<option value="${escHtml(b.id)}"${b.id === actBand?.id ? " selected" : ""}>${escHtml(b.name)}</option>`).join("");
+      rBandSel.onchange = () => {
+        pushUndo();
+        l.raster.show = { mode: "one", band: rBandSel.value };
+        l.style.customBreaks = "";
+        delete l.style.midpoint;
+        refreshAll();
+      };
+    }
+    if (isRgbRaster && rRgbControls) {
+      const chDefs = [
+        { key: "r", label: "Red", color: "#dc2626" },
+        { key: "g", label: "Green", color: "#16a34a" },
+        { key: "b", label: "Blue", color: "#2563eb" }
+      ];
+      const fmtNum = (v) => Number.isFinite(v) ? String(Number(v.toPrecision(6))) : "0";
+      rRgbControls.innerHTML = chDefs.map((cd) => {
+        const ch = l.raster.show[cd.key];
+        const bOpts = rBands.map((b) => `<option value="${escHtml(b.id)}"${b.id === ch.band ? " selected" : ""}>${escHtml(b.name)}</option>`).join("");
+        return `<div class="rgb-ch-box" data-ch="${cd.key}" style="border:1px solid #e2e8f0;border-left:3px solid ${cd.color};border-radius:4px;padding:6px 8px;margin-bottom:6px;background:#fff;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+            <strong style="font-size:11.5px;min-width:38px;color:${cd.color};">${cd.label}</strong>
+            <select class="form-control rgb-band-sel" data-ch="${cd.key}" style="flex:1;font-size:11.5px;padding:2px 4px;height:24px;">${bOpts}</select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px;">
+            <label style="font-size:10.5px;color:#475569;">Low <input type="number" step="any" class="form-control rgb-low-inp" data-ch="${cd.key}" value="${escHtml(fmtNum(ch.low))}" style="width:100%;font-size:11px;padding:2px 4px;height:22px;" /></label>
+            <label style="font-size:10.5px;color:#475569;">High <input type="number" step="any" class="form-control rgb-high-inp" data-ch="${cd.key}" value="${escHtml(fmtNum(ch.high))}" style="width:100%;font-size:11px;padding:2px 4px;height:22px;" /></label>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#475569;">
+            Strength <input type="range" class="rgb-str-inp" data-ch="${cd.key}" min="0" max="2" step="0.05" value="${escHtml(ch.strength ?? 1)}" style="flex:1;" />
+            <input type="number" class="form-control slider-num rgb-str-num" data-ch="${cd.key}" min="0" max="2" step="0.05" value="${escHtml(ch.strength ?? 1)}" aria-label="${cd.label} strength value" />
+          </label>
+        </div>`;
+      }).join("") + `<button type="button" id="btn-raster-reset-colors" class="btn-sm" style="width:100%;margin-bottom:4px;">Reset Colors</button>`;
+      const schedRgbUpdate = () => {
+        if (window.__slRgbDebounce) clearTimeout(window.__slRgbDebounce);
+        window.__slRgbDebounce = setTimeout(() => {
+          window.__slRgbDebounce = null;
+          syncMapLayers();
+          renderLayerList();
+          scheduleAutosave(true);
+        }, 100);
+      };
+      rRgbControls.querySelectorAll(".rgb-band-sel").forEach((sel) => {
+        sel.addEventListener("change", () => {
+          const chKey = sel.dataset.ch;
+          const b = getBandById(l.raster, sel.value);
+          if (!b) return;
+          pushUndo();
+          const st = computeAutoStretch(b.values, l.raster.nodata);
+          l.raster.show[chKey] = { band: b.id, low: st.low, high: st.high, strength: 1 };
+          refreshAll();
+        });
+      });
+      rRgbControls.querySelectorAll(".rgb-low-inp, .rgb-high-inp").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const chKey = inp.dataset.ch;
+          const ch = l.raster.show[chKey];
+          const isLow = inp.classList.contains("rgb-low-inp");
+          const v = inp.value.trim() === "" ? NaN : Number(inp.value);
+          if (!Number.isFinite(v)) {
+            inp.value = fmtNum(isLow ? ch.low : ch.high);
+            setStatus("Low and High must be valid numbers.");
+            return;
+          }
+          const nextLow = isLow ? v : ch.low;
+          const nextHigh = isLow ? ch.high : v;
+          if (!(nextLow < nextHigh)) {
+            inp.value = fmtNum(isLow ? ch.low : ch.high);
+            setStatus("Low must be less than High.");
+            return;
+          }
+          pushUndo();
+          ch.low = nextLow;
+          ch.high = nextHigh;
+          schedRgbUpdate();
+        });
+      });
+      rRgbControls.querySelectorAll(".rgb-str-inp").forEach((rng) => {
+        let dragPushed = false;
+        const numEl = rRgbControls.querySelector(`.rgb-str-num[data-ch="${rng.dataset.ch}"]`);
+        numEl?.addEventListener("input", () => {
+          const v = Number(numEl.value);
+          if (numEl.value.trim() === "" || !Number.isFinite(v)) return;
+          rng.value = String(Math.max(0, Math.min(2, v)));
+          rng.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        numEl?.addEventListener("change", () => { numEl.value = rng.value; dragPushed = false; });
+        rng.addEventListener("pointerdown", () => { dragPushed = false; });
+        rng.addEventListener("input", () => {
+          const chKey = rng.dataset.ch;
+          const ch = l.raster.show[chKey];
+          if (!dragPushed) { pushUndo(); dragPushed = true; }
+          const v = Math.max(0, Math.min(2, Number(rng.value)));
+          ch.strength = v;
+          if (numEl && document.activeElement !== numEl) numEl.value = rng.value;
+          schedRgbUpdate();
+        });
+        rng.addEventListener("change", () => { dragPushed = false; });
+      });
+      document.getElementById("btn-raster-reset-colors")?.addEventListener("click", () => {
+        pushUndo();
+        ["r", "g", "b"].forEach((chKey) => {
+          const ch = l.raster.show[chKey];
+          const b = getBandById(l.raster, ch.band);
+          if (b) {
+            const st = computeAutoStretch(b.values, l.raster.nodata);
+            ch.low = st.low;
+            ch.high = st.high;
+          }
+          ch.strength = 1;
+        });
+        refreshAll();
+        setStatus(`Reset colors on "${l.name}"`);
+      });
+    }
     const gradModeRow = document.getElementById("grad-mode")?.closest(".form-row");
     if (gradModeRow) gradModeRow.classList.toggle("hidden", isRgbRaster);
     const rampPickerRow = document.getElementById("ramp-picker")?.closest(".form-row");
@@ -3396,9 +3758,10 @@
     if (showCustomBreaks && typeof s.customBreaks === "string" && s.customBreaks.trim()) {
       let min = 0, max = 0, hasData = false;
       if (isRaster && l.raster) {
+        const activeB = getActiveBand(l.raster);
         const nums = sampleRasterValuesForStats(l.raster, 4000);
-        min = Number.isFinite(l.raster.min) ? l.raster.min : (nums.length ? Math.min(...nums) : 0);
-        max = Number.isFinite(l.raster.max) ? l.raster.max : (nums.length ? Math.max(...nums) : min);
+        min = Number.isFinite(activeB?.min) ? activeB.min : (nums.length ? Math.min(...nums) : 0);
+        max = Number.isFinite(activeB?.max) ? activeB.max : (nums.length ? Math.max(...nums) : min);
         hasData = true;
       } else if (isGradVector && s.field) {
         const nums = (l.geojson.features || []).map((f) => Number(f.properties?.[s.field])).filter((n) => !Number.isNaN(n));
@@ -5569,6 +5932,8 @@
     syncEsriBasemapVisibility();
     setInterval(checkSaveReminder, 60000);
 
+    // A newer picture or base map cancels the one still loading. That isn't a fault, so don't report it.
+    map.on("error", (e) => { if (e?.error?.name !== "AbortError") console.error(e?.error || e); });
     map.on("move", updateStatusScale);
     map.on("zoom", updateStatusScale);
     map.on("resize", updateStatusScale);
@@ -5693,41 +6058,35 @@
         const col = Math.min(r.width - 1, Math.max(0, Math.floor(((lon - w) / (eMax - w)) * r.width)));
         const row = Math.min(r.height - 1, Math.max(0, Math.floor(((n - lat) / (n - s)) * r.height)));
         const idxCell = row * r.width + col;
-        const rawVal = r.values[idxCell];
-        const isEmpty = rawVal === undefined || Number.isNaN(rawVal) || (r.nodata !== null && r.nodata !== undefined && rawVal === r.nodata);
-        if (requireValue && isEmpty) return false;
+        const bands = getRasterBands(r);
+        const isRgb = rasterIsRgb(r);
+        const isCellEmpty = (v) => v === undefined || Number.isNaN(v) || (r.nodata !== null && r.nodata !== undefined && v === r.nodata);
+        const anyValid = bands.some((b) => !isCellEmpty(b.values?.[idxCell]));
+        if (requireValue && !anyValid) return false;
         let valueRowsHtml = "";
-        if (r.rgb && r.rgb.r && r.rgb.g && r.rgb.b) {
-          const bands = [
-            { id: r.rgb.rId, fallbackLbl: "Red shown", arr: r.rgb.r },
-            { id: r.rgb.gId, fallbackLbl: "Green shown", arr: r.rgb.g },
-            { id: r.rgb.bId, fallbackLbl: "Blue shown", arr: r.rgb.b }
-          ];
-          valueRowsHtml = bands.map(({ id, fallbackLbl, arr }) => {
-            const srcLyr = id ? state.layers.find((x) => x.id === id && x.raster && !x.raster.rgb) : null;
-            if (srcLyr && srcLyr.raster) {
-              const sr = srcLyr.raster;
-              const [sw, ss, se, sn] = sr.bbox || [0, 0, 0, 0];
-              if (lon >= sw && lon <= se && lat >= ss && lat <= sn && sr.width > 0 && sr.height > 0) {
-                const sc = Math.min(sr.width - 1, Math.max(0, Math.floor(((lon - sw) / (se - sw)) * sr.width)));
-                const srow = Math.min(sr.height - 1, Math.max(0, Math.floor(((sn - lat) / (sn - ss)) * sr.height)));
-                const sv = sr.values[srow * sr.width + sc];
-                const sEmpty = sv === undefined || Number.isNaN(sv) || (sr.nodata !== null && sr.nodata !== undefined && sv === sr.nodata);
-                const sTxt = sEmpty ? "NoData" : (Math.abs(sv - Math.round(sv)) < 1e-6 ? String(Math.round(sv)) : sv.toFixed(4));
-                const sUnit = (!sEmpty && sr.units) ? ` ${sr.units}` : "";
-                return `<tr><th>${escHtml(srcLyr.name)}</th><td><strong>${escHtml(sTxt)}${escHtml(sUnit)}</strong></td></tr>`;
-              }
-            }
-            const shownVal = isEmpty ? "NoData" : String(Math.round(arr[idxCell] ?? 0));
-            return `<tr><th>${escHtml(fallbackLbl)}</th><td><strong>${escHtml(shownVal)}</strong>${isEmpty ? "" : " (0–255)"}</td></tr>`;
-          }).join("");
-        } else {
+        if (bands.length === 1) {
+          const rawVal = bands[0].values[idxCell];
+          const isEmpty = isCellEmpty(rawVal);
           const isFlatAspect = r.terrainType === "aspect" && !isEmpty && Math.abs(rawVal - (-1)) < 1e-6;
           const unitStr = (!isFlatAspect && r.units) ? ` ${r.units}` : "";
           const valText = isEmpty ? "NoData (empty)" : (isFlatAspect ? "Flat" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4)));
           const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
           const customLbl = labelKey && rLyr.style?.uniqueLabels?.[labelKey] ? ` (${rLyr.style.uniqueLabels[labelKey]})` : "";
           valueRowsHtml = `<tr><th>Value</th><td><strong>${escHtml(valText)}${!isEmpty ? escHtml(unitStr) : ""}</strong>${escHtml(customLbl)}</td></tr>`;
+        } else {
+          valueRowsHtml = bands.map((b) => {
+            const rawVal = b.values[idxCell];
+            const isEmpty = isCellEmpty(rawVal);
+            const valText = isEmpty ? "NoData" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4));
+            const roles = [];
+            if (isRgb) {
+              if (r.show.r.band === b.id) roles.push("red");
+              if (r.show.g.band === b.id) roles.push("green");
+              if (r.show.b.band === b.id) roles.push("blue");
+            }
+            const roleStr = roles.length ? ` (shown as ${roles.join(", ")})` : "";
+            return `<tr><th>${escHtml(b.name)}${escHtml(roleStr)}</th><td><strong>${escHtml(valText)}</strong></td></tr>`;
+          }).join("");
         }
         let crsCoordRow = "";
         if (state.displayCrs && state.displayCrs !== "EPSG:4326" && typeof proj4 !== "undefined") {
@@ -7626,7 +7985,12 @@
               await writable.close();
               let lm = Date.now();
               try { lm = (await handle.getFile()).lastModified || lm; } catch (_) {}
-              applyProjectData(draft.payload, handle.name);
+              try {
+                applyProjectData(draft.payload, handle.name);
+              } catch (err) { // the file is saved, but this version can't open it
+                alert("Could not resume cached project: " + err.message);
+                return;
+              }
               setCurrentFileHandle(handle, handle.name, lm);
               hasUserEdited = false;
               isDirty = false;
@@ -7646,12 +8010,17 @@
           a.href = URL.createObjectURL(blob);
           a.download = /\.(slgis|json)$/i.test(suggested) ? suggested : `${suggested}.slgis`;
           a.click();
+          try {
+            applyProjectData(draft.payload, a.download);
+          } catch (err) {
+            alert("Could not resume cached project: " + err.message);
+            return;
+          }
           currentFileHandle = null;
           currentFileName = a.download;
           hasUserEdited = false;
           isDirty = false;
           hasUnsavedFileChanges = false;
-          applyProjectData(draft.payload, a.download);
           await idbClearDraft();
           persistLastSavedSnapshot(a.download, draft.payload);
           modal.classList.remove("open");
@@ -7766,6 +8135,17 @@
     parseCustomBreaks,
     computeRasterClassBreaks,
     getRasterUniqueValues,
+    computeBandStats,
+    computeAutoStretch,
+    getRasterBands,
+    getBandById,
+    getActiveBand,
+    rasterIsRgb,
+    defaultRgbShow,
+    parseLayerBandValue,
+    getRasterBandLabel,
+    getRasterBandMenuItems,
+    rasterFrom,
     buildProjectPayload,
     applyProjectData,
     hasLoadedProject: () => hasLoadedProject,
