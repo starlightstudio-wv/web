@@ -33,7 +33,7 @@ Each license comes with two codes, and we email both to the license's owner:
 
 - **Free trial:** on the [unlock page](/unlock/), tap **Try Starlight Studio free** and enter your email. Confirm it from the email we send, and we'll email your codes. A trial lasts 14 days, has 30 student seats, and is limited to one per email address.
 - **From a school or workshop:** whoever bought the licenses can send you a claim link. Open it, enter your email, and confirm it from the email we send. We'll email your codes.
-- **Subscriptions** open soon, on the [support page](/support/).
+- **Subscriptions:** choose a size on the [support page](/support/#subscribe), and pay on Stripe's checkout page. We'll email you a [group page](#license-groups) link and a claim link. Open the claim link, enter your email, and confirm it from the email we send. Then we'll email your codes. This works the same way for one license or many.
 
 ### Using a code
 
