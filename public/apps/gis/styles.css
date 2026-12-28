@@ -531,6 +531,8 @@ html, body {
   gap: 3px;
 }
 .icon-btn {
+  /* Naming the emoji fonts matters: without them the browser searches every font for 👁 and 🗑 each time the layer list is drawn. */
+  font-family: var(--font), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   border: none;
   background: transparent;
   padding: 2px 5px;
@@ -1693,3 +1695,8 @@ body.no-project .requires-project {
     text-align: left;
   }
 }
+
+/* Shown while a file is read. The spinner uses transform, so it keeps turning while the page is busy. */
+.busy-box { display: flex; align-items: center; gap: 12px; max-width: 340px; font-size: 14px; }
+.busy-spin { flex: none; width: 22px; height: 22px; border: 3px solid #cbd5e1; border-top-color: #2563eb; border-radius: 50%; animation: busy-turn 0.9s linear infinite; will-change: transform; }
+@keyframes busy-turn { to { transform: rotate(360deg); } }

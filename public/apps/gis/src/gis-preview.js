@@ -689,15 +689,7 @@
       const cloned = clone({ ...l, raster: rasterMeta });
       cloned.raster.values = values;
       if (rgb) {
-        cloned.raster.rgb = {
-          r: rgb.r,
-          g: rgb.g,
-          b: rgb.b,
-          rName: rgb.rName,
-          gName: rgb.gName,
-          bName: rgb.bName,
-          stretch: rgb.stretch
-        };
+        cloned.raster.rgb = { ...rgb };
       }
       return cloned;
     }
@@ -745,6 +737,9 @@
               rBase64: uint8ToBase64(rgb.r),
               gBase64: uint8ToBase64(rgb.g),
               bBase64: uint8ToBase64(rgb.b),
+              rId: rgb.rId,
+              gId: rgb.gId,
+              bId: rgb.bId,
               rName: rgb.rName,
               gName: rgb.gName,
               bName: rgb.bName,
@@ -920,6 +915,9 @@
                 r: base64ToUint8(rgb.rBase64),
                 g: base64ToUint8(rgb.gBase64),
                 b: base64ToUint8(rgb.bBase64),
+                rId: rgb.rId,
+                gId: rgb.gId,
+                bId: rgb.bId,
                 rName: rgb.rName,
                 gName: rgb.gName,
                 bName: rgb.bName,
@@ -2008,8 +2006,9 @@
   function formatLegendNumbers(values) {
     const finite = values.filter((v) => Number.isFinite(v));
     if (!finite.length) return values.map(() => "—");
+    const range = Math.max(...finite) - Math.min(...finite);
     const allWhole = finite.every((v) => Math.abs(v - Math.round(v)) < 1e-9);
-    let decimals = allWhole ? 0 : 1;
+    let decimals = allWhole ? 0 : (range > 0 && range < 0.1 ? 3 : (range > 0 && range < 10 ? 2 : 1));
     if (decimals > 0) {
       const distinct = Array.from(new Set(finite));
       while (decimals < 3) {
@@ -2024,14 +2023,21 @@
         decimals++;
       }
     }
-    return values.map((v) => Number.isFinite(v)
-      ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-      : "—");
+    return values.map((v) => {
+      if (!Number.isFinite(v)) return "—";
+      const s = v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      return s.replace(/^-/, "\u2212");
+    });
+  }
+
+  function formatRangeText(lo, hi) {
+    const [a, b] = formatLegendNumbers([lo, hi]);
+    return `${a} to ${b}`;
   }
 
   function formatClassRangeLabel(loStr, hiStr, loVal, hiVal) {
     if (Math.abs(hiVal - loVal) < 1e-9 || loStr === hiStr) return loStr;
-    return `${loStr} – ${hiStr}`;
+    return `${loStr} to ${hiStr}`;
   }
 
   function pickProportionalLegendValues(maxVal, minVal = null) {
@@ -2355,7 +2361,14 @@
             map.addSource(srcId, { type: "image", url: rendered.url, coordinates: rendered.coordinates });
             _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
           } else if (!prev || prev.url !== rendered.url || prev.coordKey !== coordKey) {
-            map.getSource(srcId).updateImage({ url: rendered.url, coordinates: rendered.coordinates });
+            try {
+              const ret = map.getSource(srcId).updateImage({ url: rendered.url, coordinates: rendered.coordinates });
+              if (ret && typeof ret.catch === "function") {
+                ret.catch((err) => { if (err?.name !== "AbortError") console.error(err); });
+              }
+            } catch (err) {
+              if (err?.name !== "AbortError") throw err;
+            }
             _renderedRasterSources.set(srcId, { url: rendered.url, coordKey });
           }
           if (!map.getLayer(rastId)) {
@@ -2893,10 +2906,22 @@
     const bodyEl = document.getElementById("raster-info-body");
     if (titleEl) titleEl.textContent = `Raster Info — ${l.name}`;
     if (bodyEl) {
+      const isRgb = !!(r.rgb && r.rgb.r && r.rgb.g && r.rgb.b);
+      const bandRowsHtml = isRgb
+        ? `<tr><th>Red Band</th><td>${escHtml(r.rgb.rName || "Red")}</td></tr>
+          <tr><th>Green Band</th><td>${escHtml(r.rgb.gName || "Green")}</td></tr>
+          <tr><th>Blue Band</th><td>${escHtml(r.rgb.bName || "Blue")}</td></tr>`
+        : `<tr><th>Band</th><td>${escHtml(bandLabel)}</td></tr>`;
+      const statsRowsHtml = isRgb
+        ? ""
+        : `<tr><th>Minimum</th><td>${Number.isFinite(r.min) ? r.min.toFixed(3) : "—"}</td></tr>
+          <tr><th>Maximum</th><td>${Number.isFinite(r.max) ? r.max.toFixed(3) : "—"}</td></tr>
+          <tr><th>Mean (Average)</th><td>${valid ? mean.toFixed(3) : "—"}</td></tr>
+          <tr><th>Std. Deviation</th><td>${valid ? stdDev.toFixed(3) : "—"}</td></tr>`;
       bodyEl.innerHTML = `
         <table class="raster-stats-table">
           <tr><th>Dimensions</th><td>${escHtml(r.width)} × ${escHtml(r.height)} cells (${total.toLocaleString()} total)${r.downsampled ? ` <span style="color:#b45309;">(downsampled from ${escHtml(r.origWidth)} × ${escHtml(r.origHeight)})</span>` : ""}</td></tr>
-          <tr><th>Band</th><td>${escHtml(bandLabel)}</td></tr>
+          ${bandRowsHtml}
           <tr><th>Cell Size (m)</th><td>${formatCell(cellSizeM)}</td></tr>
           <tr><th>Original CRS</th><td>${escHtml(r.srcCrs || "EPSG:4326 (built-in / unspecified)")}</td></tr>
           <tr><th>Original Cell Size</th><td>${origCellStr}</td></tr>
@@ -2904,12 +2929,9 @@
           <tr><th>NoData Value</th><td>${r.nodata !== null && r.nodata !== undefined ? escHtml(r.nodata) : "None"}</td></tr>
           <tr><th>Valid Pixels</th><td>${valid.toLocaleString()} (${total ? ((valid / total) * 100).toFixed(1) : "0.0"}%)</td></tr>
           <tr><th>Extent (W, S, E, N)</th><td>${w.toFixed(4)}, ${s.toFixed(4)}, ${e.toFixed(4)}, ${n.toFixed(4)}</td></tr>
-          <tr><th>Minimum</th><td>${Number.isFinite(r.min) ? r.min.toFixed(3) : "—"}</td></tr>
-          <tr><th>Maximum</th><td>${Number.isFinite(r.max) ? r.max.toFixed(3) : "—"}</td></tr>
-          <tr><th>Mean (Average)</th><td>${valid ? mean.toFixed(3) : "—"}</td></tr>
-          <tr><th>Std. Deviation</th><td>${valid ? stdDev.toFixed(3) : "—"}</td></tr>
+          ${statsRowsHtml}
         </table>`;
-      const hasClasses = l.style?.gradMode === "unique" || (l.style?.uniqueLabels && Object.keys(l.style.uniqueLabels).length > 0);
+      const hasClasses = !isRgb && (l.style?.gradMode === "unique" || (l.style?.uniqueLabels && Object.keys(l.style.uniqueLabels).length > 0));
       if (hasClasses && valid > 0 && r.width > 0 && r.height > 0) {
         const dLonDeg = Math.abs(e - w) / r.width;
         const dLatDeg = Math.abs(n - s) / r.height;
@@ -3033,6 +3055,7 @@
             return `${shown}/${total} shown`;
           })()}</span>
           <div class="layer-actions">
+            <button class="icon-btn" data-act="solo" title="Show Only This Layer">👁</button>
             <button class="icon-btn layer-lock-btn ${l.locked ? "is-locked" : ""}" data-act="lock" title="${l.locked ? "Unlock layer" : "Lock layer"}">${l.locked ? "🔒" : "🔓"}</button>
             <button class="icon-btn" data-act="zoom" title="Zoom to layer">🔍</button>
             ${isRaster
@@ -3097,6 +3120,15 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const act = btn.dataset.act;
+          if (act === "solo") {
+            pushUndo();
+            state.layers.forEach((other) => {
+              other.visible = (other.id === l.id);
+              if (!other.visible) clearHiddenLayerSelection(other);
+            });
+            refreshAll();
+            setStatus(`Showing only "${l.name}"`);
+          }
           if (act === "clear-filter") {
             pushUndo();
             l.filter = null;
@@ -3442,11 +3474,38 @@
     } else if (legendItems.length) {
       legEl.classList.remove("hidden");
       if (isRaster && (s.gradMode || "classes") === "unique") {
+        const NLCD_CLASSES = {
+          "11": { name: "Open Water", color: "#466b9f" },
+          "12": { name: "Perennial Ice/Snow", color: "#d1def8" },
+          "21": { name: "Developed, Open Space", color: "#dec5c5" },
+          "22": { name: "Developed, Low Intensity", color: "#d99282" },
+          "23": { name: "Developed, Medium Intensity", color: "#eb0000" },
+          "24": { name: "Developed High Intensity", color: "#ab0000" },
+          "31": { name: "Barren Land (Rock/Sand/Clay)", color: "#b3ac9f" },
+          "41": { name: "Deciduous Forest", color: "#68ab5f" },
+          "42": { name: "Evergreen Forest", color: "#1c5f2c" },
+          "43": { name: "Mixed Forest", color: "#b5c58f" },
+          "51": { name: "Dwarf Scrub", color: "#af963c" },
+          "52": { name: "Shrub/Scrub", color: "#ccb879" },
+          "71": { name: "Grassland/Herbaceous", color: "#dfdfc2" },
+          "72": { name: "Sedge/Herbaceous", color: "#d1d182" },
+          "73": { name: "Lichens", color: "#a3cc51" },
+          "74": { name: "Moss", color: "#82ba9e" },
+          "81": { name: "Pasture/Hay", color: "#dcd939" },
+          "82": { name: "Cultivated Crops", color: "#ab6c28" },
+          "90": { name: "Woody Wetlands", color: "#b8d9eb" },
+          "95": { name: "Emergent Herbaceous Wetlands", color: "#6c9fb8" }
+        };
         const uInfo = getRasterUniqueValuesInfo(l.raster, 64);
+        const isNlcd = uInfo.values.length >= 4 && uInfo.extraCount === 0 &&
+          uInfo.values.every((v) => Number.isFinite(v) && Math.abs(v - Math.round(v)) < 1e-6 && NLCD_CLASSES[String(Math.round(v))]);
+        const nlcdBtnHtml = isNlcd
+          ? '<button type="button" id="btn-apply-nlcd" class="btn-sm" style="width:100%;margin-bottom:6px;">Use Land Cover Names and Colors</button>'
+          : "";
         const extraNote = uInfo.extraCount > 0
           ? `<div class="raster-uval-extra-note" style="font-size:11px;color:#b45309;margin-top:6px;line-height:1.35;">Showing 64 of ${64 + uInfo.extraCount} categories (${uInfo.extraCount} left out and shown in gray). Consider switching to Continuous (Smooth).</div>`
           : "";
-        legEl.innerHTML = legendItems
+        legEl.innerHTML = nlcdBtnHtml + legendItems
           .map((item) => `
             <div class="legend-item" data-uval="${escHtml(item.key)}" style="gap:6px;">
               <input type="color" class="raster-uval-color" value="${escHtml(item.color)}" style="width:22px;height:22px;padding:0;border:none;background:none;cursor:pointer;" title="Color for ${escHtml(item.key)}" />
@@ -3454,6 +3513,21 @@
               <input type="text" class="form-control raster-uval-label" value="${escHtml(s.uniqueLabels?.[item.key] ?? "")}" placeholder="Label" style="flex:1;padding:2px 6px;font-size:11px;height:22px;" />
             </div>`)
           .join("") + extraNote;
+        document.getElementById("btn-apply-nlcd")?.addEventListener("click", () => {
+          pushUndo();
+          l.style.uniqueColors = l.style.uniqueColors || {};
+          l.style.uniqueLabels = l.style.uniqueLabels || {};
+          uInfo.values.forEach((v) => {
+            const k = String(Math.round(v));
+            const entry = NLCD_CLASSES[k];
+            if (entry) {
+              l.style.uniqueColors[k] = entry.color;
+              l.style.uniqueLabels[k] = entry.name;
+            }
+          });
+          refreshAll();
+          setStatus(`Applied NLCD land cover names and colors to "${l.name}"`);
+        });
         legEl.querySelectorAll(".legend-item[data-uval]").forEach((row) => {
           const key = row.dataset.uval;
           const cInp = row.querySelector(".raster-uval-color");
@@ -3462,9 +3536,13 @@
             cInp.addEventListener("input", () => {
               l.style.uniqueColors = l.style.uniqueColors || {};
               l.style.uniqueColors[key] = cInp.value;
-              syncMapLayers();
-              renderLayerList();
-              scheduleAutosave(true);
+              if (window.__slRasterColorDebounce) clearTimeout(window.__slRasterColorDebounce);
+              window.__slRasterColorDebounce = setTimeout(() => {
+                window.__slRasterColorDebounce = null;
+                syncMapLayers();
+                renderLayerList();
+                scheduleAutosave(true);
+              }, 100);
             });
           }
           if (lInp) {
@@ -5614,14 +5692,43 @@
         }
         const col = Math.min(r.width - 1, Math.max(0, Math.floor(((lon - w) / (eMax - w)) * r.width)));
         const row = Math.min(r.height - 1, Math.max(0, Math.floor(((n - lat) / (n - s)) * r.height)));
-        const rawVal = r.values[row * r.width + col];
+        const idxCell = row * r.width + col;
+        const rawVal = r.values[idxCell];
         const isEmpty = rawVal === undefined || Number.isNaN(rawVal) || (r.nodata !== null && r.nodata !== undefined && rawVal === r.nodata);
         if (requireValue && isEmpty) return false;
-        const isFlatAspect = r.terrainType === "aspect" && !isEmpty && Math.abs(rawVal - (-1)) < 1e-6;
-        const unitStr = (!isFlatAspect && r.units) ? ` ${r.units}` : "";
-        const valText = isEmpty ? "NoData (empty)" : (isFlatAspect ? "Flat" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4)));
-        const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
-        const customLbl = labelKey && rLyr.style?.uniqueLabels?.[labelKey] ? ` (${rLyr.style.uniqueLabels[labelKey]})` : "";
+        let valueRowsHtml = "";
+        if (r.rgb && r.rgb.r && r.rgb.g && r.rgb.b) {
+          const bands = [
+            { id: r.rgb.rId, fallbackLbl: "Red shown", arr: r.rgb.r },
+            { id: r.rgb.gId, fallbackLbl: "Green shown", arr: r.rgb.g },
+            { id: r.rgb.bId, fallbackLbl: "Blue shown", arr: r.rgb.b }
+          ];
+          valueRowsHtml = bands.map(({ id, fallbackLbl, arr }) => {
+            const srcLyr = id ? state.layers.find((x) => x.id === id && x.raster && !x.raster.rgb) : null;
+            if (srcLyr && srcLyr.raster) {
+              const sr = srcLyr.raster;
+              const [sw, ss, se, sn] = sr.bbox || [0, 0, 0, 0];
+              if (lon >= sw && lon <= se && lat >= ss && lat <= sn && sr.width > 0 && sr.height > 0) {
+                const sc = Math.min(sr.width - 1, Math.max(0, Math.floor(((lon - sw) / (se - sw)) * sr.width)));
+                const srow = Math.min(sr.height - 1, Math.max(0, Math.floor(((sn - lat) / (sn - ss)) * sr.height)));
+                const sv = sr.values[srow * sr.width + sc];
+                const sEmpty = sv === undefined || Number.isNaN(sv) || (sr.nodata !== null && sr.nodata !== undefined && sv === sr.nodata);
+                const sTxt = sEmpty ? "NoData" : (Math.abs(sv - Math.round(sv)) < 1e-6 ? String(Math.round(sv)) : sv.toFixed(4));
+                const sUnit = (!sEmpty && sr.units) ? ` ${sr.units}` : "";
+                return `<tr><th>${escHtml(srcLyr.name)}</th><td><strong>${escHtml(sTxt)}${escHtml(sUnit)}</strong></td></tr>`;
+              }
+            }
+            const shownVal = isEmpty ? "NoData" : String(Math.round(arr[idxCell] ?? 0));
+            return `<tr><th>${escHtml(fallbackLbl)}</th><td><strong>${escHtml(shownVal)}</strong>${isEmpty ? "" : " (0–255)"}</td></tr>`;
+          }).join("");
+        } else {
+          const isFlatAspect = r.terrainType === "aspect" && !isEmpty && Math.abs(rawVal - (-1)) < 1e-6;
+          const unitStr = (!isFlatAspect && r.units) ? ` ${r.units}` : "";
+          const valText = isEmpty ? "NoData (empty)" : (isFlatAspect ? "Flat" : (Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? String(Math.round(rawVal)) : rawVal.toFixed(4)));
+          const labelKey = isEmpty ? null : String(Math.abs(rawVal - Math.round(rawVal)) < 1e-6 ? Math.round(rawVal) : Number(rawVal.toFixed(4)));
+          const customLbl = labelKey && rLyr.style?.uniqueLabels?.[labelKey] ? ` (${rLyr.style.uniqueLabels[labelKey]})` : "";
+          valueRowsHtml = `<tr><th>Value</th><td><strong>${escHtml(valText)}${!isEmpty ? escHtml(unitStr) : ""}</strong>${escHtml(customLbl)}</td></tr>`;
+        }
         let crsCoordRow = "";
         if (state.displayCrs && state.displayCrs !== "EPSG:4326" && typeof proj4 !== "undefined") {
           try {
@@ -5636,7 +5743,7 @@
           body.innerHTML = `
             <div data-raster-cell style="font-weight:600;margin-bottom:6px;">${escHtml(rLyr.name)} <span style="opacity:0.65;font-weight:400;">(Raster cell)</span></div>
             <table class="raster-stats-table" style="width:100%;font-size:12px;">
-              <tr><th>Value</th><td><strong>${escHtml(valText)}${!isEmpty ? escHtml(unitStr) : ""}</strong>${escHtml(customLbl)}</td></tr>
+              ${valueRowsHtml}
               <tr><th>Row, Col</th><td>${row}, ${col}</td></tr>
               <tr><th>Lon, Lat</th><td>${lon.toFixed(6)}, ${lat.toFixed(6)}</td></tr>
               ${crsCoordRow}
@@ -6865,6 +6972,17 @@
       setStatus(`Started project "${state.projectName}"`);
     }
 
+    document.getElementById("btn-hide-all-layers")?.addEventListener("click", () => {
+      if (!state.layers.some((l) => l.visible)) return;
+      pushUndo();
+      state.layers.forEach((l) => {
+        l.visible = false;
+        clearHiddenLayerSelection(l);
+      });
+      refreshAll();
+      setStatus("Hid all layers");
+    });
+
     document.getElementById("btn-new-project")?.addEventListener("click", () => {
       finishActiveEdit();
       if (hasLoadedProject && hasUnsavedFileChanges) {
@@ -7629,6 +7747,10 @@
     formatUnitLabel,
     getCrsDisplayName,
     formatLegendNumbers,
+    formatRangeText,
+    findSnapTarget,
+    updateSnapIndicator,
+    hideSnapIndicator,
     confirmFieldOverwrite,
     drawPointSymbol,
     legendSymbolHtml,
