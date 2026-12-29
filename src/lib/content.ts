@@ -74,6 +74,9 @@ export const subjectColor = (subject: string) => SUBJECT_COLORS[subject.trim().t
 const SUBJECT_ICONS: Record<string, string> = { physics: 'pendulum', 'environmental science': 'mountains', steam: 'palette' };
 export const subjectIcon = (subject: string) => SUBJECT_ICONS[subject.trim().toLowerCase()] ?? 'book';
 export const gradesLabel = (g: string) => (/^\d|^K/.test(g) ? `Grades ${g}` : g);
+// The Learn page's grade level buttons, and the ones that find each grade level.
+export const GRADE_FILTERS = ['K–5', '6–8', '9–12', 'College', 'Adult', 'All ages'];
+export const gradeFilters = (g: string) => (g === '9–Adult' ? ['9–12', 'College', 'Adult'] : [g]);
 
 // How many lessons a course has, counting each lesson's hands-on partner.
 export const lessonCount = (lessons: { handsOn?: unknown }[]) => lessons.length + lessons.filter((l) => l.handsOn).length;

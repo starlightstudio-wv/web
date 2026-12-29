@@ -172,7 +172,7 @@ content:
         type: select
         required: true
         options:
-          values: [K–5, 6–8, 9–12, College, All ages]
+          values: [K–5, 6–8, 9–12, 9–Adult, College, All ages]
       - name: summary
         type: text
         required: true
@@ -240,7 +240,7 @@ content:
         type: select
         required: true
         options:
-          values: [K–5, 6–8, 9–12, College, All ages]
+          values: [K–5, 6–8, 9–12, 9–Adult, College, All ages]
       - name: summary
         type: text
         required: true
@@ -281,11 +281,33 @@ content:
             label: Desktop app note
             type: string
             description: What to say about the desktop app for Mac and Windows.
+      - name: book
+        label: Book (optional)
+        type: object
+        description: A book that goes with the course. It gets its own box with a link to buy it.
+        fields:
+          - name: title
+            type: string
+          - name: author
+            type: string
+          - name: image
+            label: Cover
+            type: image
+          - name: text
+            type: text
+            description: Two or three sentences about the book.
+          - name: url
+            label: Link to buy it
+            type: string
       - name: lessons
         type: object
         list: true
         description: The lessons, in the order students should take them. Drag to reorder.
         fields:
+          - name: part
+            label: Part (optional)
+            type: string
+            description: "A heading for this lesson and the ones after it with the same part, such as Geology. Leave empty for one plain list."
           - name: title
             type: string
             required: true

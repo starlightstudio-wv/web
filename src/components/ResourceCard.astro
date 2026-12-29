@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { subjectColor, subjectIcon, gradesLabel } from '../lib/content';
+import { subjectColor, subjectIcon, gradesLabel, gradeFilters } from '../lib/content';
 // A lesson's card on /learn/.
 const { resource } = Astro.props;
 const r = resource.data;
@@ -8,7 +8,7 @@ const label = r.buttonLabel || 'Open lesson';
 const color = subjectColor(r.subject);
 const search = [r.title, r.summary, r.subject, r.topic ?? '', r.grades].join(' ').toLowerCase();
 ---
-<article class={`card res-card s-${color}`} data-item data-subject={r.subject} data-grades={r.grades} data-search={search}>
+<article class={`card res-card s-${color}`} data-item data-subject={r.subject} data-grades={gradeFilters(r.grades).join('|')} data-search={search}>
   <div class="res-thumb">
     {r.image ? <img src={r.image} alt="" loading="lazy" /> : <Icon name={subjectIcon(r.subject)} size={44} />}
   </div>

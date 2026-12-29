@@ -59,7 +59,7 @@ const resources = defineCollection({
     subject: z.string(),
     // Lessons only: the Library folder in Starlight Educator, e.g. "Mechanics" or "Mechanics > Momentum".
     topic: z.string().optional(),
-    grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
+    grades: z.enum(['K–5', '6–8', '9–12', '9–Adult', 'College', 'All ages']),
     summary: z.string(),
     url: z.string(),
     buttonLabel: z.string().optional(),
@@ -102,7 +102,7 @@ const courses = defineCollection({
   schema: z.object({
     title: z.string(),
     subject: z.string(),
-    grades: z.enum(['K–5', '6–8', '9–12', 'College', 'All ages']),
+    grades: z.enum(['K–5', '6–8', '9–12', '9–Adult', 'College', 'All ages']),
     summary: z.string(),
     image: z.string().optional(),
     imageCredit: z.string().optional(),
@@ -111,9 +111,12 @@ const courses = defineCollection({
     order: z.number().default(10),
     // An app the course uses, with a button on the course page.
     app: z.object({ name: z.string(), url: z.string(), note: z.string().optional(), desktop: z.string().optional() }).optional(),
+    // A book that goes with the course, shown in its own box with a link to buy it.
+    book: z.object({ title: z.string(), author: z.string().optional(), image: z.string().optional(), text: z.string().optional(), url: z.string() }).optional(),
+    // Lessons in a row with the same part are listed under that heading (such as Geology).
     // Each lesson can have a partner done in the app. Then the page shows numbered units, with the two lessons side by side.
     lessons: z.array(z.object({
-      title: z.string(), summary: z.string().optional(), url: z.string(), topic: z.string().optional(),
+      title: z.string(), summary: z.string().optional(), url: z.string(), topic: z.string().optional(), part: z.string().optional(),
       handsOn: z.object({ title: z.string(), summary: z.string().optional(), url: z.string() }).optional(),
     })).default([]),
     draft: z.boolean().default(false),

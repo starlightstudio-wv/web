@@ -1,7 +1,7 @@
 ---
 title: "Geographic Information Systems: Spatial Thinking and Digital Mapping"
 subject: Environmental Science
-grades: College
+grades: 9–Adult
 summary: "A complete course in geographic information systems: eleven lessons on the principles, each paired with a hands-on lesson in Starlight GIS, from coordinates and projections to terrain, raster analysis, and satellite imagery."
 image: /media/gis-hillshade.jpg
 imageCredit: "Shaded relief of the Arbuckle Mountains, Oklahoma. Map: U.S. Geological Survey, National Atlas of the United States (public domain)."

@@ -11,6 +11,13 @@ const { c } = Astro.props;
 const { Content } = await render(c);
 const d = c.data;
 const units = d.lessons.some((l) => l.handsOn);
+// Lessons in a row with the same part share a heading. With no parts, it's one plain list.
+const parts: { name?: string; start: number; lessons: typeof d.lessons }[] = [];
+d.lessons.forEach((l, i) => {
+  const last = parts[parts.length - 1];
+  if (last && last.name === l.part) last.lessons.push(l);
+  else parts.push({ name: l.part, start: i + 1, lessons: [l] });
+});
 ---
 <Base title={d.title} description={d.summary} image={d.image}>
   <article class="wrap section">
@@ -30,6 +37,18 @@ const units = d.lessons.some((l) => l.handsOn);
         {d.app.desktop && <p class="course-desktop"><b>Desktop app for Mac and Windows:</b> {d.app.desktop}</p>}
       </div>
     )}
+    {d.book && (
+      <section class="course-book card" aria-label="The book behind this course">
+        {d.book.image && <a href={d.book.url} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src={d.book.image} alt="" /></a>}
+        <div>
+          <p class="book-kicker">The book behind this course</p>
+          <h2>{d.book.title}</h2>
+          {d.book.author && <p class="book-author">By {d.book.author}</p>}
+          {d.book.text && <p>{d.book.text}</p>}
+          <a class="btn btn-ink" href={d.book.url} target="_blank" rel="noopener">Get the book on Amazon</a>
+        </div>
+      </section>
+    )}
     {units ? (
     <section style="margin: 32px 0 0">
       <h2 class="section-title">Units</h2>
@@ -48,11 +67,16 @@ const units = d.lessons.some((l) => l.handsOn);
     ) : (
     <section style="margin: 32px 0 0; max-width: 720px">
       <h2 class="section-title">Lessons</h2>
-      <ol class="learn-list">
-        {d.lessons.map((l, i) => (
-          <li><a href={l.url}><span><b>{i + 1}. {l.title}</b>{l.summary && <small>{l.summary}</small>}</span><span aria-hidden="true">→</span></a></li>
-        ))}
-      </ol>
+      {parts.map((p) => (
+        <>
+          {p.name && <h3 class="course-part">{p.name}</h3>}
+          <ol class="learn-list" start={p.start}>
+            {p.lessons.map((l, i) => (
+              <li><a href={l.url}><span><b>{p.start + i}. {l.title}</b>{l.summary && <small>{l.summary}</small>}</span><span aria-hidden="true">→</span></a></li>
+            ))}
+          </ol>
+        </>
+      ))}
     </section>
     )}
     <p style="margin-top: 32px; font-size: 13px; color: var(--subtle)">{d.creator && <>By {d.creator} · </>}<a href="/using-our-materials/">{d.license}</a></p>

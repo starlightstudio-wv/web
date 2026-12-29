@@ -2,14 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import ResourceCard from '../../components/ResourceCard.astro';
-import { getCourses, getResources, subjectColor, subjectIcon, gradesLabel, lessonCount } from '../../lib/content';
+import { getCourses, getResources, subjectColor, subjectIcon, gradesLabel, gradeFilters, GRADE_FILTERS, lessonCount } from '../../lib/content';
 
 const courses = await getCourses();
 const lessons = (await getResources()).filter((r) => r.data.type === 'Lesson');
 const all = [...courses, ...lessons].map((x) => x.data);
 const groups = [
   { key: 'subject', label: 'Subject', options: [...new Set(all.map((d) => d.subject))].sort() },
-  { key: 'grades', label: 'Grade level', options: ['K–5', '6–8', '9–12', 'College', 'All ages'].filter((g) => all.some((d) => d.grades === g)) },
+  { key: 'grades', label: 'Grade level', options: GRADE_FILTERS.filter((g) => all.some((d) => gradeFilters(d.grades).includes(g))) },
 ];
 const courseSearch = (d: (typeof courses)[number]['data']) =>
   [d.title, d.summary, d.subject, d.grades, ...d.lessons.flatMap((l) => [l.title, l.summary ?? '', l.handsOn?.title ?? '', l.handsOn?.summary ?? ''])].join(' ').toLowerCase();
@@ -48,7 +48,7 @@ const courseSearch = (d: (typeof courses)[number]['data']) =>
           <p class="group-note">Lessons to take in order, each one building on the last.</p>
           <div class="course-list">
             {courses.map((c) => (
-              <a class={`card course-card s-${subjectColor(c.data.subject)}`} href={`/courses/${c.id}/`} data-item data-subject={c.data.subject} data-grades={c.data.grades} data-search={courseSearch(c.data)}>
+              <a class={`card course-card s-${subjectColor(c.data.subject)}`} href={`/courses/${c.id}/`} data-item data-subject={c.data.subject} data-grades={gradeFilters(c.data.grades).join('|')} data-search={courseSearch(c.data)}>
                 {c.data.image
                   ? <img src={c.data.image} alt="" loading="lazy" />
                   : <span class="course-icon"><Icon name={subjectIcon(c.data.subject)} size={72} /></span>}
@@ -96,7 +96,7 @@ const courseSearch = (d: (typeof courses)[number]['data']) =>
     const q = state.q.trim().toLowerCase();
     for (const c of items) {
       c.hidden = !((!state.subject || c.dataset.subject === state.subject)
-        && (!state.grades || c.dataset.grades === state.grades)
+        && (!state.grades || (c.dataset.grades ?? '').split('|').includes(state.grades))
         && (!q || (c.dataset.search ?? '').includes(q)));
     }
     for (const s of sections) s.hidden = !s.querySelector('[data-item]:not([hidden])');

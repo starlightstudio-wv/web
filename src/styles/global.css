@@ -239,6 +239,16 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .course-app { margin: 24px 0 0; padding: 20px 24px; max-width: 720px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .course-app .course-desktop { flex: 1 1 100%; padding-top: 12px; border-top: 1px solid var(--line); }
 .course-app p { margin: 0; flex: 1 1 300px; color: var(--muted); font-size: 15px; }
+.course-book { margin: 32px 0 0; padding: 24px; max-width: 720px; display: flex; gap: 24px; align-items: flex-start; background: var(--wash); }
+.course-book > a { flex: 0 0 150px; }
+.course-book img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 6px 18px rgba(17, 17, 20, 0.18); }
+.course-book h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; }
+.course-book p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+.course-book .book-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.course-book .book-author { margin: 0 0 10px; }
+.course-part { margin: 0 0 10px; font-size: 18px; }
+.learn-list + .course-part { margin-top: 28px; }
+@media (max-width: 520px) { .course-book { flex-direction: column; } .course-book > a { flex: none; width: 130px; } }
 @media (max-width: 640px) { .unit-pair { grid-template-columns: minmax(0, 1fr); } }
 .learn-list small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; }
 @media (max-width: 640px) { .learn { padding: 28px; } }
