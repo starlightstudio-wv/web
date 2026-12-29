@@ -38,4 +38,4 @@ order: 1
 ---
 Starlight GIS is our mapping app for classes, projects, and curious people. Bring in your own data or draw it on the map, and then look for patterns, compare places, and share what you find.
 
-It has its own college course, too: eleven lessons on the ideas, each paired with a hands-on lesson in the app.
+It has its own course, too, for high school students, college students, and adult learners: eleven lessons on the ideas, each paired with a hands-on lesson in the app.

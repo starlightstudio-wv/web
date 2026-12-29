@@ -56,10 +56,50 @@ const apps = await Promise.all((await getApps()).map(async (a) => ({ id: a.id, d
         <section class="app-gallery">
           <h3>{d.galleryTitle || 'Pictures'}</h3>
           <div class="grid">
-            {d.gallery.map((g) => <figure><img src={g.image} alt={g.alt} loading="lazy" /><figcaption>{g.caption}</figcaption></figure>)}
+            {d.gallery.map((g) => (
+              <figure>
+                <a href={g.image} data-enlarge={g.caption}><img src={g.image} alt={g.alt} loading="lazy" /><span class="enlarge" aria-hidden="true">⤢</span><span class="sr-only">Show larger</span></a>
+                <figcaption>{g.caption}</figcaption>
+              </figure>
+            ))}
           </div>
         </section>
       )}
     </article>
   ))}
+
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <strong id="viewer-title"></strong>
+      <button type="button" class="btn btn-outline" id="viewer-zoom"></button>
+      <button type="button" class="btn btn-ink" id="viewer-close">Close</button>
+    </div>
+    <div class="viewer-pic" tabindex="0"><img id="viewer-img" alt="" /></div>
+  </dialog>
 </Base>
+
+<script>
+  // Gallery pictures open larger on the page. Without this script, or in a new tab, the link opens the picture itself.
+  const viewer = document.getElementById('viewer') as HTMLDialogElement;
+  const pic = document.getElementById('viewer-img') as HTMLImageElement;
+  const zoom = document.getElementById('viewer-zoom') as HTMLButtonElement;
+  const setFull = (on: boolean) => {
+    viewer.classList.toggle('full', on);
+    zoom.textContent = on ? 'Fit to screen' : 'Full size';
+  };
+  document.querySelectorAll<HTMLAnchorElement>('[data-enlarge]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      pic.src = a.href;
+      pic.alt = a.querySelector('img')!.alt;
+      document.getElementById('viewer-title')!.textContent = a.dataset.enlarge!;
+      setFull(innerWidth < 700); // on a phone, fitting the screen would be no bigger than the page
+      viewer.showModal();
+    });
+  });
+  zoom.addEventListener('click', () => setFull(!viewer.classList.contains('full')));
+  pic.addEventListener('click', () => setFull(!viewer.classList.contains('full')));
+  document.getElementById('viewer-close')!.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); }); // outside the box
+</script>
