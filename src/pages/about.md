@@ -15,6 +15,10 @@ Starlight Studio is a program and registered d/b/a of the Groff Family Foundatio
 - **Support for higher education.** Help offsetting the cost of field experiences for college students.
 - **Scientific instruments.** Specialized instruments that let students carry out professional-grade field studies. [See projects](/projects/).
 
+## Learning in the age of AI
+
+Anyone can ask an AI for an answer. Learning comes from the work before the answer: exploring, predicting, measuring, making, and explaining. We build lessons and tools that help teachers keep students doing that work. Our teacher materials aren't secret answer keys. They're there to help you teach.
+
 ## Where we're headed
 
 We hope to expand our workshops to more schools and across the full K-12 range, and to build a permanent STEAM classroom and maker space with tools like 3D printers, laser cutters and a kiln. [Support the community center](/support/).

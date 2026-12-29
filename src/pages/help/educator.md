@@ -4,7 +4,7 @@ title: Starlight EDU help
 summary: Help with class files, sections, decks, live sessions, results, and grades in Starlight Educator.
 ---
 
-This page is for teachers using **Starlight Educator** (Starlight EDU). For codes, seats, and billing, see [Help](/help/).
+This page is for teachers using **Starlight Educator** (Starlight EDU). For codes, seats, and billing, see [Help](/help/). Answer keys and guides are here to help you teach, not to be kept secret, because [the learning is in the work students do](/about/#learning-in-the-age-of-ai).
 
 ## Before you start
 
