@@ -1,6 +1,5 @@
 ---
 import Base from '../../layouts/Base.astro';
-import AppsLogo from '../../components/AppsLogo.astro';
 import { render } from 'astro:content';
 import { getApps } from '../../lib/content';
 
@@ -9,7 +8,7 @@ const apps = await Promise.all((await getApps()).map(async (a) => ({ id: a.id, d
 <Base title="Apps" description="Apps from Starlight Studio that run in your web browser, for classes, projects, and curious people." image={apps[0]?.d.image}>
   <section class="page-hero">
     <div class="wrap">
-      <h1><AppsLogo /></h1>
+      <h1><img class="hero-logo" src="/brand/starlight-studio-apps-logo.png" alt="Starlight Studio Apps" /></h1>
       <p class="lead">Real tools for classes, projects, and curious people. Every app has a free Preview, and a license unlocks the rest.</p>
     </div>
   </section>

@@ -3,7 +3,6 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import PostCard from '../components/PostCard.astro';
 import WorkshopRow from '../components/WorkshopRow.astro';
-import AppsLogo from '../components/AppsLogo.astro';
 import { getNews, getWorkshops, getProjects, getResources, getCourses, getApps, lessonCount, newestResources, dateRange, offeringStatus } from '../lib/content';
 import site from '../data/site.json';
 
@@ -96,7 +95,7 @@ const app = (await getApps())[0];
     <section class="wrap section band-section" style="padding-bottom: 0">
       <div class="apps-band">
         <div>
-          <h2><AppsLogo /></h2>
+          <h2><img class="logo" src="/brand/starlight-studio-apps-logo.png" alt="Starlight Studio Apps" width="360" height="90" /></h2>
           <p><strong>{app.data.title}{app.data.status && ` (${app.data.status})`}.</strong> {app.data.summary} The Preview is free, and a license unlocks every tool.</p>
           <div class="btn-row">
             <a class="btn btn-ink" href="/apps/">See our apps</a>
