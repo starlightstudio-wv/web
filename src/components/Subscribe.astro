@@ -21,9 +21,9 @@ const { hidden = false } = Astro.props;
         <label class="sub-field">
           <span>Billing</span>
           <select id="sub-billing" class="sub-input">
-            <option value="month">Monthly</option>
-            <option value="year">Yearly (save 2 months)</option>
-            <option value="once">Yearly, paid once</option>
+            <option value="month">Monthly, auto-renews</option>
+            <option value="year">Yearly, auto-renews</option>
+            <option value="once">One year, no renewal</option>
           </select>
         </label>
 
@@ -37,6 +37,7 @@ const { hidden = false } = Astro.props;
         <div>
           <strong id="sub-total">—</strong>
           <span id="sub-total-detail" class="sub-muted"></span>
+          <span id="sub-renewal" class="sub-muted sub-renewal"></span>
         </div>
         <button type="submit" id="sub-submit" class="btn btn-ink">Continue to checkout</button>
       </div>
@@ -45,7 +46,7 @@ const { hidden = false } = Astro.props;
     <div id="sub-msg" class="sub-msg" aria-live="polite">Loading prices…</div>
   </div>
   <div class="sub-notes">
-    <p><strong>Monthly and yearly subscriptions renew automatically</strong> until you cancel. You can cancel anytime, and your license keeps working until the end of the time you've paid for. <strong>Yearly, paid once</strong> doesn't renew. Sales tax is added at checkout where it applies.</p>
+    <p><strong>Monthly and yearly subscriptions renew automatically</strong> until you cancel. You can cancel anytime, and your license keeps working until the end of the time you've paid for. <strong>One year, no renewal</strong> is a single payment. Sales tax is added at checkout where it applies.</p>
     <p>After you order, we'll email you a link to your license. A seat is one browser, counted per day. See <a href="/help/#seats">how many seats you need</a>, and our <a href="/policies/">refunds, privacy, and terms</a>.</p>
   </div>
 </div>
@@ -57,7 +58,8 @@ const { hidden = false } = Astro.props;
   .subscribe-wrap .sub-lead { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
   .subscribe-wrap .sub-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: 1fr 1.3fr 1fr;
+    align-items: end;
     gap: 14px;
     margin-bottom: 18px;
   }
@@ -91,6 +93,7 @@ const { hidden = false } = Astro.props;
   }
   .subscribe-wrap #sub-total { display: block; font-size: 24px; color: var(--ink); }
   .subscribe-wrap .sub-muted { font-size: 14px; color: var(--muted); }
+  .subscribe-wrap .sub-renewal { display: block; }
   .subscribe-wrap .sub-sold-out {
     padding: 16px;
     border-radius: 12px;
@@ -102,6 +105,7 @@ const { hidden = false } = Astro.props;
   .subscribe-wrap .sub-msg.err { color: var(--red-text); font-weight: 600; }
   @media (max-width: 640px) {
     .subscribe-wrap .sub-card { padding: 20px; }
+    .subscribe-wrap .sub-grid { grid-template-columns: 1fr; }
     .subscribe-wrap #sub-submit { width: 100%; }
   }
 </style>
@@ -120,6 +124,7 @@ const { hidden = false } = Astro.props;
     const countIn = document.getElementById("sub-count");
     const totalEl = document.getElementById("sub-total");
     const totalDetailEl = document.getElementById("sub-total-detail");
+    const renewalEl = document.getElementById("sub-renewal");
     const submitBtn = document.getElementById("sub-submit");
     const msg = document.getElementById("sub-msg");
 
@@ -148,16 +153,25 @@ const { hidden = false } = Astro.props;
       if (!sel.price) {
         totalEl.textContent = "—";
         totalDetailEl.textContent = "This billing option is not available for that size.";
+        renewalEl.textContent = "";
         submitBtn.disabled = true;
         return;
       }
       const totalCents = sel.price.amount * sel.countVal;
-      const suffix = sel.billingVal === "month" ? " / month" : sel.billingVal === "year" ? " / year" : " once for 1 year";
+      const suffix = sel.billingVal === "month" ? " / month" : sel.billingVal === "year" ? " / year" : " for one year";
       totalEl.textContent = fmtMoney(totalCents, sel.price.currency) + suffix;
       totalDetailEl.textContent =
         sel.countVal + " " + (sel.countVal === 1 ? "license" : "licenses") + " × " +
         fmtMoney(sel.price.amount, sel.price.currency) +
         " (" + sel.sizeVal + " student " + (sel.sizeVal === 1 ? "seat" : "seats") + " each)";
+      const monthly = sel.entry.prices.month;
+      const saves = sel.billingVal !== "month" && monthly && monthly.amount * 10 === sel.price.amount
+        ? " Costs the same as 10 monthly payments."
+        : "";
+      renewalEl.textContent =
+        (sel.billingVal === "month" ? "Renews every month until you cancel."
+          : sel.billingVal === "year" ? "Renews every year until you cancel."
+          : "One payment. It ends after one year, and you won't be charged again.") + saves;
       submitBtn.disabled = false;
     }
 

@@ -10,10 +10,11 @@ const fullTitle = title ? `${title} · Starlight Studio` : `Starlight Studio · 
 const shareImage = new URL(image ?? '/brand/share-image.png', Astro.site);
 const path = Astro.url.pathname;
 const nav = [
+  { href: '/learn/', label: 'Learn', also: '/courses/' },
+  { href: '/apps/', label: 'Apps' },
+  { href: '/arcade/', label: 'Arcade' },
   { href: '/workshops/', label: 'Workshops' },
-  { href: '/resources/', label: 'Resources' },
   { href: '/projects/', label: 'Projects' },
-  { href: '/news/', label: 'News' },
   { href: '/about/', label: 'About' },
 ];
 const year = new Date().getFullYear();
@@ -47,7 +48,7 @@ const year = new Date().getFullYear();
         <a class="brand" href="/"><img src="/brand/starlight-studio-logo.png" alt="Starlight Studio home" width="389" height="104" /></a>
         <nav class="nav" aria-label="Main">
           {nav.map((n) => (
-            <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
+            <a href={n.href} aria-current={path.startsWith(n.href) || (n.also && path.startsWith(n.also)) ? 'page' : undefined}>{n.label}</a>
           ))}
           <a class="btn btn-donate" href="/support/">Support</a>
         </nav>
@@ -65,6 +66,7 @@ const year = new Date().getFullYear();
         </div>
         <div class="col">
           <a href="/about/">About &amp; board</a>
+          <a href="/news/">News</a>
           {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}
           <a href={site.shopUrl}>Shop</a>
           <a href="/support/">Support us</a>

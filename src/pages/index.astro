@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import PostCard from '../components/PostCard.astro';
 import WorkshopRow from '../components/WorkshopRow.astro';
-import { getNews, getWorkshops, getProjects, getResources, newestResources, dateRange, offeringStatus } from '../lib/content';
+import AppsLogo from '../components/AppsLogo.astro';
+import { getNews, getWorkshops, getProjects, getResources, getCourses, getApps, lessonCount, newestResources, dateRange, offeringStatus } from '../lib/content';
 import site from '../data/site.json';
 
 const news = (await getNews()).slice(0, 3);
@@ -13,8 +14,13 @@ const heroWorkshops = upcoming.map(({ workshop, offering }) => ({ workshop, offe
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
 const allResources = await getResources();
-const games = newestResources(allResources.filter((r) => r.data.collection === 'Starlight Studio Arcade')).slice(0, 2);
-const lessons = newestResources(allResources.filter((r) => r.data.collection === 'Starlight Studio Learn')).slice(0, 2);
+const games = newestResources(allResources.filter((r) => r.data.type === 'Game')).slice(0, 2);
+// The first course, then the newest lessons.
+const learn = [
+  ...(await getCourses()).slice(0, 1).map((c) => ({ url: `/courses/${c.id}/`, title: c.data.title, summary: `Course · ${lessonCount(c.data.lessons)} lessons` })),
+  ...newestResources(allResources.filter((r) => r.data.type === 'Lesson')).slice(0, 2).map((l) => ({ url: l.data.url, title: l.data.title, summary: `Lesson · ${l.data.subject}` })),
+];
+const app = (await getApps())[0];
 ---
 <Base>
   <section class="hero">
@@ -25,7 +31,7 @@ const lessons = newestResources(allResources.filter((r) => r.data.collection ===
         <p class="lead">{site.intro}</p>
         <div class="btn-row">
           <a class="btn btn-ink" href="/workshops/">See workshops</a>
-          <a class="btn btn-outline" href="/resources/">Explore resources</a>
+          <a class="btn btn-outline" href="/learn/">Explore lessons</a>
         </div>
       </div>
       {heroWorkshops.length > 0 ? (
@@ -71,57 +77,48 @@ const lessons = newestResources(allResources.filter((r) => r.data.collection ===
     </div>
   </section>
 
-  <section class="wrap section" aria-label="What we do">
-    <div class="tiles">
-      <a class="card tile t-orange" href="/workshops/">
-        <span class="ico"><Icon name="calendar" /></span>
-        <h3>Workshops</h3>
-        <p>Five-week, hands-on sessions in local elementary schools, led by licensed teachers.</p>
-        <span class="more">Upcoming &amp; past →</span>
-      </a>
-      <a class="card tile t-blue" href="/resources/">
-        <span class="ico"><Icon name="book" /></span>
-        <h3>Resources &amp; games</h3>
-        <p>Lessons, courses, and games, searchable by subject and grade.</p>
-        <span class="more">Browse the catalog →</span>
-      </a>
-      <a class="card tile t-green" href="/projects/">
-        <span class="ico"><Icon name="wave" /></span>
-        <h3>Community projects</h3>
-        <p>Real science instruments and builds the community can follow and use.</p>
-        <span class="more">See projects →</span>
-      </a>
+  <section class="wrap section band-section" style="padding-bottom: 0">
+    <div class="learn">
+      <div>
+        <h2><img class="logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" width="360" height="86" /></h2>
+        <p>Interactive lessons and courses, for class or home. The Learn part of every lesson is free, and a license unlocks the explorations, labs, and quizzes.</p>
+        <a class="btn btn-ink" href="/learn/">See lessons and courses</a>
+      </div>
+      <ul class="learn-list">
+        {learn.map((l) => (
+          <li><a href={l.url}><span>{l.title}<small>{l.summary}</small></span><span aria-hidden="true">→</span></a></li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  {lessons.length > 0 && (
-    <section class="wrap section" style="padding-top: 0">
-      <div class="learn">
+  {app && (
+    <section class="wrap section band-section" style="padding-bottom: 0">
+      <div class="apps-band">
         <div>
-          <img class="logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" width="360" height="86" />
-          <p>Interactive lessons from Starlight Studio, for class or home. The Learn part of every lesson is free, and a license unlocks the explorations, labs, and quizzes.</p>
-          <a class="btn btn-ink" href="/resources/?collection=Starlight%20Studio%20Learn">Browse Learn</a>
+          <h2><AppsLogo /></h2>
+          <p><strong>{app.data.title}{app.data.status && ` (${app.data.status})`}.</strong> {app.data.summary} The Preview is free, and a license unlocks every tool.</p>
+          <div class="btn-row">
+            <a class="btn btn-ink" href="/apps/">See our apps</a>
+            <a class="btn btn-outline" href={app.data.url}>Open {app.data.title}</a>
+          </div>
         </div>
-        <ul class="learn-list">
-          {lessons.map((l) => (
-            <li><a href={l.data.url}><span>{l.data.title}<small>{l.data.summary}</small></span><span aria-hidden="true">→</span></a></li>
-          ))}
-        </ul>
+        <a class="band-shot" href="/apps/" tabindex="-1" aria-hidden="true"><img src={app.data.image} alt="" loading="lazy" /></a>
       </div>
     </section>
   )}
 
   {games.length > 0 && (
-    <section class="wrap section" style="padding-top: 0">
+    <section class="wrap section band-section">
       <div class="arcade">
         <div>
-          <img class="logo" src="/brand/starlight-studio-arcade-logo-white.png" alt="Starlight Studio Arcade" width="360" height="90" />
-          <p>Games from Starlight Studio, free to play in your browser.</p>
-          <a class="btn btn-ghost" href="/resources/?collection=Starlight%20Studio%20Arcade">Browse the Arcade</a>
+          <h2><img class="logo" src="/brand/starlight-studio-arcade-logo-white.png" alt="Starlight Studio Arcade" width="360" height="90" /></h2>
+          <p>Free games to play in your browser, with no ads and no logins.</p>
+          <a class="btn btn-play" href="/arcade/">Go to the Arcade</a>
         </div>
-        <ul class="arcade-list">
+        <ul class="arcade-pics">
           {games.map((g) => (
-            <li><a href={g.data.url}><span>{g.data.title}<small>{g.data.summary}</small></span><span aria-hidden="true">→</span></a></li>
+            <li><a href={g.data.url}>{g.data.image && <img src={g.data.image} alt="" loading="lazy" />}<span>{g.data.title}</span></a></li>
           ))}
         </ul>
       </div>
@@ -156,6 +153,7 @@ const lessons = newestResources(allResources.filter((r) => r.data.collection ===
       <h2>Workshops</h2>
       <a href="/workshops/" style="font-weight: 600">All workshops →</a>
     </div>
+    <p style="margin: -12px 0 20px; color: var(--muted)">Five-week, hands-on sessions in local elementary schools, led by licensed teachers.</p>
     <div style="display: flex; flex-direction: column; gap: 14px">
       {upcoming.length > 0
         ? upcoming.slice(0, 3).map(({ workshop, offering }) => <WorkshopRow workshop={workshop} offering={offering} />)

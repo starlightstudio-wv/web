@@ -50,11 +50,12 @@ const workshops = defineCollection({
   }),
 });
 
+// Lessons are listed on /learn/ (with the courses), and games on /arcade/.
 const resources = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/resources' }),
   schema: z.object({
     title: z.string(),
-    type: z.enum(['Lesson', 'Game', 'Tool', 'Course']),
+    type: z.enum(['Lesson', 'Game']),
     subject: z.string(),
     // Lessons only: the Library folder in Starlight Educator, e.g. "Mechanics" or "Mechanics > Momentum".
     topic: z.string().optional(),
@@ -70,11 +71,8 @@ const resources = defineCollection({
     secondLabel: z.string().optional(),
     image: z.string().optional(),
     featured: z.boolean().default(false),
-    // When it was added to the site. The homepage Learn and Arcade sections list the newest first.
+    // When it was added to the site. The homepage lists the newest first.
     added: optionalDate,
-    // Published under a Starlight Studio brand: tagged on its card, filterable, and listed in that
-    // brand's section on the homepage.
-    collection: z.enum(['Starlight Studio Arcade', 'Starlight Studio Learn']).optional(),
     draft: z.boolean().default(false),
   }),
 });
@@ -98,7 +96,7 @@ const projects = defineCollection({
 });
 
 // A course: an ordered list of lessons with its own page at /courses/<file name>/.
-// The intro is the Markdown body. List it in Resources with a card of type Course.
+// The intro is the Markdown body. Every course is listed at the top of /learn/.
 const courses = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/courses' }),
   schema: z.object({
@@ -122,4 +120,28 @@ const courses = defineCollection({
   }),
 });
 
-export const collections = { news, workshops, resources, projects, courses };
+// An app: a full section on /apps/. The description is the Markdown body.
+const apps = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/apps' }),
+  schema: z.object({
+    title: z.string(),
+    status: z.string().optional(), // a tag next to the name, e.g. "Beta"
+    summary: z.string(),
+    url: z.string(),
+    courseUrl: z.string().optional(),
+    courseLabel: z.string().optional(),
+    image: z.string(),
+    imageAlt: z.string(),
+    imageCredit: z.string().optional(),
+    preview: z.array(z.string()).default([]), // what's free
+    unlocked: z.array(z.string()).default([]), // what a license adds
+    works: z.string().optional(), // what it runs on
+    desktop: z.string().optional(),
+    galleryTitle: z.string().optional(),
+    gallery: z.array(z.object({ image: z.string(), alt: z.string(), caption: z.string() })).default([]),
+    order: z.number().default(10),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { news, workshops, resources, projects, courses, apps };

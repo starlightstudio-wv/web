@@ -9,5 +9,4 @@ summary: Where color comes from, how rainbows happen, how your eyes and brain se
 url: /learn/color-lesson.html
 buttonLabel: Open lesson
 added: 2026-12-03
-collection: Starlight Studio Learn
 ---

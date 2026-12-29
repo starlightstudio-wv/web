@@ -9,5 +9,4 @@ summary: Alpha, beta and gamma decay, the valley of stability, half-life and rad
 url: /learn/radioactivity-lesson.html
 buttonLabel: Open lesson
 added: 2026-12-03
-collection: Starlight Studio Learn
 ---

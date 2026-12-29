@@ -9,5 +9,4 @@ summary: How forces do work, how gravity and springs convert kinetic and potenti
 url: /learn/work-energy-lesson.html
 buttonLabel: Open lesson
 added: 2026-12-08
-collection: Starlight Studio Learn
 ---

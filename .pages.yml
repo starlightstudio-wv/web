@@ -138,12 +138,12 @@ content:
         type: rich-text
 
   - name: resources
-    label: Resources & games
+    label: Lessons & games
     type: collection
     path: src/content/resources
     filename: '{primary}.md'
     create:
-      label: New resource
+      label: New lesson or game
     view:
       fields: [title, type, subject, grades]
       primary: title
@@ -156,9 +156,9 @@ content:
       - name: type
         type: select
         required: true
-        description: Not shown as a tag. It sets the default button text, and Games get the controller picture. Other cards get their subject's picture (Physics a pendulum, Environmental Science mountains, STEAM an art palette, anything else a book).
+        description: Lessons are listed on the Learn page, and Games on the Arcade page. Courses and Apps have their own forms.
         options:
-          values: [Lesson, Game, Tool, Course]
+          values: [Lesson, Game]
       - name: subject
         type: string
         required: true
@@ -180,11 +180,11 @@ content:
         label: Link
         type: string
         required: true
-        description: Where the Open / Play button goes. A page on this site (like /learn/my-file.html, or /courses/my-course/ for a Course) or a full web address.
+        description: Where the Open / Play button goes. A page on this site (like /learn/my-file.html) or a full web address.
       - name: buttonLabel
         label: Button text
         type: string
-        description: Optional. Defaults to Open (or Play for games).
+        description: Optional, lessons only. Defaults to Open lesson. Games always say Play.
       - name: creator
         type: string
         description: Who made it, e.g. Jeff Groff. Shown on the card and used in the credit line.
@@ -208,17 +208,11 @@ content:
       - name: featured
         type: boolean
         default: false
-        description: Featured resources are listed first.
+        description: Featured lessons and games are listed first.
       - name: added
         label: Date added
         type: date
-        description: The day it went on the site. The homepage Learn and Arcade sections show the two newest.
-      - name: collection
-        label: Collection (optional)
-        type: select
-        description: Published under a Starlight Studio brand. The resource gets that brand's tag in the catalog, shows up in the Collection filter, and can be listed in the brand's section on the homepage (the two newest are shown).
-        options:
-          values: [Starlight Studio Arcade, Starlight Studio Learn]
+        description: The day it went on the site. The homepage shows the two newest lessons and the two newest games.
       - name: draft
         type: boolean
         default: false
@@ -240,7 +234,7 @@ content:
       - name: subject
         type: string
         required: true
-        description: Use the same spelling as the Resources cards, e.g. Physics or Environmental Science.
+        description: Use the same spelling as the lesson cards, e.g. Physics or Environmental Science.
       - name: grades
         label: Grade level
         type: select
@@ -250,7 +244,7 @@ content:
       - name: summary
         type: text
         required: true
-        description: One sentence, shown on the Courses page and at the top of the course page.
+        description: One sentence, shown on the Learn page and at the top of the course page.
       - name: image
         type: image
         description: "Best: a landscape picture, 16:9, JPG under 500 KB."
@@ -269,7 +263,7 @@ content:
       - name: order
         type: number
         default: 10
-        description: Lower numbers are listed first on the Courses page.
+        description: Lower numbers are listed first on the Learn page. The first course is also on the homepage.
       - name: app
         label: App (optional)
         type: object
@@ -306,7 +300,7 @@ content:
           - name: topic
             label: Topic (optional)
             type: string
-            description: "Also lists the lesson in this folder in Starlight Educator's Library, outside the course. For example: Mechanics, or Mechanics > Momentum. Leave empty to list it only in its course. If the lesson has its own Resources card with a topic, that one is used."
+            description: "Also lists the lesson in this folder in Starlight Educator's Library, outside the course. For example: Mechanics, or Mechanics > Momentum. Leave empty to list it only in its course. If the lesson has its own card with a topic, that one is used."
           - name: handsOn
             label: Hands-on partner (optional)
             type: object
@@ -324,6 +318,96 @@ content:
         default: false
       - name: body
         label: Introduction
+        type: rich-text
+
+  - name: apps
+    label: Apps
+    type: collection
+    path: src/content/apps
+    filename: '{primary}.md'
+    create:
+      label: New app
+    view:
+      fields: [title, status, draft]
+      primary: title
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: status
+        label: Tag (optional)
+        type: string
+        description: 'Shown next to the name. For example: Beta.'
+      - name: summary
+        type: text
+        required: true
+        description: One sentence, shown on the Apps page and the homepage.
+      - name: url
+        label: Link
+        type: string
+        required: true
+        description: 'For example: /apps/gis/'
+      - name: courseUrl
+        label: Second button link
+        type: string
+        description: 'Optional. For example: /courses/gis/'
+      - name: courseLabel
+        label: Second button text
+        type: string
+        description: 'For example: See the course'
+      - name: image
+        label: Main picture
+        type: image
+        required: true
+        description: "Best: the app's whole window, 1600 × 1000 px."
+      - name: imageAlt
+        label: Picture description
+        type: string
+        required: true
+        description: What the picture shows, for people who can't see it.
+      - name: imageCredit
+        label: Picture credit
+        type: string
+      - name: preview
+        label: Free in Preview
+        type: string
+        list: true
+      - name: unlocked
+        label: Added by a license
+        type: string
+        list: true
+      - name: works
+        label: What it runs on
+        type: string
+      - name: desktop
+        label: Desktop app note
+        type: string
+      - name: galleryTitle
+        label: Gallery title
+        type: string
+      - name: gallery
+        type: object
+        list: true
+        fields:
+          - name: image
+            type: image
+            required: true
+          - name: alt
+            label: Picture description
+            type: string
+            required: true
+          - name: caption
+            type: string
+            required: true
+      - name: order
+        type: number
+        default: 10
+        description: Lower numbers are listed first. The first app is also on the homepage.
+      - name: draft
+        type: boolean
+        default: false
+      - name: body
+        label: Description
         type: rich-text
 
   - name: projects

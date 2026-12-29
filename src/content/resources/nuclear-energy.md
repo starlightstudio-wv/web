@@ -9,5 +9,4 @@ summary: How fission and fusion release energy, how reactors work, what went wro
 url: /learn/nuclear-energy-lesson.html
 buttonLabel: Open lesson
 added: 2026-12-03
-collection: Starlight Studio Learn
 ---

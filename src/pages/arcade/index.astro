@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getResources, gradesLabel } from '../../lib/content';
+
+const games = (await getResources()).filter((r) => r.data.type === 'Game');
+---
+<Base title="Arcade" description="Free games from Starlight Studio. Play in your browser, with no ads and no logins.">
+  <div class="arcade-page">
+    <section class="wrap arcade-top">
+      <h1><img class="hero-logo" src="/brand/starlight-studio-arcade-logo-white.png" alt="Starlight Studio Arcade" /></h1>
+      <p>Free games for your browser, with no ads and no logins. You can also put them on your phone, tablet, or computer and play without the internet.</p>
+    </section>
+    <section class="wrap game-grid" aria-label="Games">
+      {games.map((g) => (
+        <article class="game-card">
+          <a class="game-pic" href={g.data.url} tabindex="-1" aria-hidden="true">
+            {g.data.image ? <img src={g.data.image} alt="" /> : <Icon name="game" size={96} />}
+          </a>
+          <div class="game-body">
+            <h2>{g.data.title}</h2>
+            <p class="game-tags">{g.data.subject} · {gradesLabel(g.data.grades)}</p>
+            <p>{g.data.summary}</p>
+            <div class="btn-row">
+              <a class="btn btn-play" href={g.data.url}>▶ Play<span class="sr-only"> {g.data.title}</span></a>
+              {g.data.secondUrl && <a class="btn btn-ghost" href={g.data.secondUrl}>{g.data.secondLabel || 'More'}<span class="sr-only">: {g.data.title}</span></a>}
+            </div>
+            <p class="game-by">{g.data.creator && <>By {g.data.creator} · </>}<a href="/using-our-materials/">{g.data.license}</a></p>
+          </div>
+        </article>
+      ))}
+    </section>
+  </div>
+</Base>

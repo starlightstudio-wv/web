@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import AppsLogo from '../../components/AppsLogo.astro';
+import { render } from 'astro:content';
+import { getApps } from '../../lib/content';
+
+const apps = await Promise.all((await getApps()).map(async (a) => ({ id: a.id, d: a.data, Content: (await render(a)).Content })));
+---
+<Base title="Apps" description="Apps from Starlight Studio that run in your web browser, for classes, projects, and curious people." image={apps[0]?.d.image}>
+  <section class="page-hero">
+    <div class="wrap">
+      <h1><AppsLogo /></h1>
+      <p class="lead">Real tools for classes, projects, and curious people. Every app has a free Preview, and a license unlocks the rest.</p>
+    </div>
+  </section>
+
+  {apps.map(({ id, d, Content }) => (
+    <article class="wrap section app-section" id={id}>
+      <div class="app-top">
+        <div class="app-copy">
+          <h2 class="page-title">{d.title}{d.status && <> <span class="chip c-blue">{d.status}</span></>}</h2>
+          <p class="lead">{d.summary}</p>
+          <div class="app-text"><Content /></div>
+          <div class="btn-row">
+            <a class="btn btn-ink" href={d.url}>Open {d.title}</a>
+            {d.courseUrl && <a class="btn btn-outline" href={d.courseUrl}>{d.courseLabel || 'See the course'}</a>}
+          </div>
+        </div>
+        <figure class="app-shot">
+          <a href={d.url} tabindex="-1" aria-hidden="true"><img src={d.image} alt="" /></a>
+          <span class="sr-only">{d.imageAlt}</span>
+          {d.imageCredit && <figcaption>{d.imageCredit}</figcaption>}
+        </figure>
+      </div>
+
+      <div class="app-tiers">
+        <div class="card app-tier">
+          <h3>Preview <span class="chip c-green">Free</span></h3>
+          <ul>{d.preview.map((x) => <li>{x}</li>)}</ul>
+        </div>
+        <div class="card app-tier">
+          <h3>Unlocked <span class="chip c-blue">With a license</span></h3>
+          <p>Everything in Preview, plus:</p>
+          <ul>{d.unlocked.map((x) => <li>{x}</li>)}</ul>
+          <div class="app-license"><a class="btn btn-ink" href="/unlock/">Get a License</a><span>One license unlocks all of our lessons and apps.</span></div>
+        </div>
+      </div>
+
+      {(d.works || d.desktop) && (
+        <div class="app-notes">
+          {d.works && <p>{d.works}</p>}
+          {d.desktop && <p><strong>Desktop app for Mac and Windows:</strong> {d.desktop}</p>}
+        </div>
+      )}
+
+      {d.gallery.length > 0 && (
+        <section class="app-gallery">
+          <h3>{d.galleryTitle || 'Pictures'}</h3>
+          <div class="grid">
+            {d.gallery.map((g) => <figure><img src={g.image} alt={g.alt} loading="lazy" /><figcaption>{g.caption}</figcaption></figure>)}
+          </div>
+        </section>
+      )}
+    </article>
+  ))}
+</Base>

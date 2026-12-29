@@ -17,12 +17,16 @@ export default defineConfig({
     '/index.php/needle-felting': '/workshops/needle-felting/',
     '/index.php/claymation-creations-bringing-stories-to-life': '/workshops/claymation-creations/',
     '/index.php/printmaking-and-collage': '/workshops/printmaking-and-collage/',
-    '/index.php/learn': '/resources/',
-    '/index.php/starlight-arcade': '/resources/',
-    '/index.php/lemonade-and-zombies': '/resources/',
+    '/index.php/learn': '/learn/',
+    '/index.php/starlight-arcade': '/arcade/',
+    '/index.php/lemonade-and-zombies': '/arcade/',
     '/index.php/projects': '/projects/',
     '/index.php/starlight-rtk-base-station': '/projects/rtk-base-station/',
     '/index.php/about': '/about/',
     '/index.php/donate': '/support/',
+
+    // Resources became Learn, Apps, and Arcade, and the list of courses moved into Learn.
+    '/resources': '/learn/',
+    '/courses': '/learn/',
   },
 });

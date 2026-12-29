@@ -1,0 +1,131 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import ResourceCard from '../../components/ResourceCard.astro';
+import { getCourses, getResources, subjectColor, subjectIcon, gradesLabel, lessonCount } from '../../lib/content';
+
+const courses = await getCourses();
+const lessons = (await getResources()).filter((r) => r.data.type === 'Lesson');
+const all = [...courses, ...lessons].map((x) => x.data);
+const groups = [
+  { key: 'subject', label: 'Subject', options: [...new Set(all.map((d) => d.subject))].sort() },
+  { key: 'grades', label: 'Grade level', options: ['K–5', '6–8', '9–12', 'College', 'All ages'].filter((g) => all.some((d) => d.grades === g)) },
+];
+const courseSearch = (d: (typeof courses)[number]['data']) =>
+  [d.title, d.summary, d.subject, d.grades, ...d.lessons.flatMap((l) => [l.title, l.summary ?? '', l.handsOn?.title ?? '', l.handsOn?.summary ?? ''])].join(' ').toLowerCase();
+---
+<Base title="Learn" description="Interactive lessons and courses from Starlight Studio, for class or home. The Learn part of every lesson is free.">
+  <section class="page-hero">
+    <div class="wrap">
+      <h1><img class="hero-logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" /></h1>
+      <p class="lead">Interactive lessons for class or home. The Learn part of every lesson is free, and a <a href="/support/#subscribe">license</a> unlocks the explorations, labs, and quizzes.</p>
+      <label class="search">
+        <Icon name="search" size={20} />
+        <span class="sr-only">Search courses and lessons</span>
+        <input id="res-search" type="search" placeholder="Search by title, subject, or topic" autocomplete="off" />
+      </label>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="catalog">
+      <div class="filters">
+        {groups.map((g) => (
+          <fieldset>
+            <legend>{g.label}</legend>
+            <div class="pills" data-group={g.key}>
+              <button type="button" class="pill" aria-pressed="true" data-value="">All</button>
+              {g.options.map((o) => <button type="button" class="pill" aria-pressed="false" data-value={o}>{o}</button>)}
+            </div>
+          </fieldset>
+        ))}
+        <button type="button" class="linkish" id="res-reset" hidden>Clear filters</button>
+      </div>
+      <div class="catalog-results">
+        <p class="sr-only" id="res-count" aria-live="polite"></p>
+        <section class="learn-group" data-section>
+          <h2 class="section-title">Courses</h2>
+          <p class="group-note">Lessons to take in order, each one building on the last.</p>
+          <div class="course-list">
+            {courses.map((c) => (
+              <a class={`card course-card s-${subjectColor(c.data.subject)}`} href={`/courses/${c.id}/`} data-item data-subject={c.data.subject} data-grades={c.data.grades} data-search={courseSearch(c.data)}>
+                {c.data.image
+                  ? <img src={c.data.image} alt="" loading="lazy" />
+                  : <span class="course-icon"><Icon name={subjectIcon(c.data.subject)} size={72} /></span>}
+                <span class="course-body">
+                  <span class="res-tags"><span class="chip subject-chip">{c.data.subject}</span> <span class="chip">{gradesLabel(c.data.grades)}</span> <span class="chip">{lessonCount(c.data.lessons)} lessons</span></span>
+                  <strong>{c.data.title}</strong>
+                  <span class="course-summary">{c.data.summary}</span>
+                  <span class="more">View course →</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+        <section class="learn-group" data-section>
+          <h2 class="section-title">Lessons</h2>
+          <p class="group-note">Each one stands on its own.</p>
+          <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr))">
+            {lessons.map((r) => <ResourceCard resource={r} />)}
+          </div>
+        </section>
+        <div class="empty" id="res-empty" hidden>
+          <p style="margin: 0 0 8px; font-weight: 600; color: var(--ink)">Nothing matches yet.</p>
+          <p style="margin: 0">Try another subject or grade, or clear the filters.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const state: Record<string, string> = { subject: '', grades: '', q: '' };
+  const items = [...document.querySelectorAll<HTMLElement>('[data-item]')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')];
+  const count = document.getElementById('res-count')!;
+  const empty = document.getElementById('res-empty')!;
+  const reset = document.getElementById('res-reset')!;
+  const search = document.getElementById('res-search') as HTMLInputElement;
+
+  // Allow links like /learn/?subject=Physics
+  const params = new URLSearchParams(location.search);
+  for (const k of ['subject', 'grades', 'q']) if (params.get(k)) state[k] = params.get(k)!;
+  search.value = state.q;
+
+  function apply() {
+    const q = state.q.trim().toLowerCase();
+    for (const c of items) {
+      c.hidden = !((!state.subject || c.dataset.subject === state.subject)
+        && (!state.grades || c.dataset.grades === state.grades)
+        && (!q || (c.dataset.search ?? '').includes(q)));
+    }
+    for (const s of sections) s.hidden = !s.querySelector('[data-item]:not([hidden])');
+    const shown = items.filter((c) => !c.hidden).length;
+    const filtered = !!(state.subject || state.grades || q);
+    count.textContent = filtered ? `Showing ${shown} of ${items.length}` : '';
+    empty.hidden = shown > 0;
+    reset.hidden = !filtered;
+    document.querySelectorAll<HTMLElement>('.pills').forEach((group) => {
+      group.querySelectorAll<HTMLButtonElement>('.pill').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.value === state[group.dataset.group!]));
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.pills').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.pill');
+      if (!b) return;
+      state[group.dataset.group!] = b.dataset.value ?? '';
+      apply();
+    });
+  });
+  search.addEventListener('input', () => { state.q = search.value; apply(); });
+  reset.addEventListener('click', () => {
+    Object.assign(state, { subject: '', grades: '', q: '' });
+    search.value = '';
+    apply();
+    search.focus();
+  });
+  apply();
+</script>

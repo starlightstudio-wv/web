@@ -9,5 +9,4 @@ summary: How impulse changes momentum, why crumple zones, seat belts, and airbag
 url: /learn/momentum-lesson.html
 buttonLabel: Open lesson
 added: 2026-12-08
-collection: Starlight Studio Learn
 ---

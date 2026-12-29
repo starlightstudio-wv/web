@@ -59,6 +59,10 @@ export async function getResources() {
   return (await getCollection('resources', live)).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.title.localeCompare(b.data.title));
 }
 
+export async function getApps() {
+  return (await getCollection('apps', live)).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+}
+
 // Newest first by the Date added field (undated ones last), then by title.
 export const newestResources = <T extends { data: { added?: Date; title: string } }>(rs: T[]) =>
   [...rs].sort((a, b) => (b.data.added?.valueOf() ?? 0) - (a.data.added?.valueOf() ?? 0) || a.data.title.localeCompare(b.data.title));
