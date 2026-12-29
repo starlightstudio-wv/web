@@ -271,7 +271,9 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .course-list { display: flex; flex-direction: column; gap: 20px; }
 .course-card { display: flex; flex-wrap: wrap; overflow: hidden; text-decoration: none; color: var(--text); border-top: 6px solid var(--s-fill); }
 .course-card:hover { border-color: var(--s-fill); color: var(--text); box-shadow: 0 8px 24px rgba(17, 17, 20, 0.06); }
-.course-card img, .course-icon { flex: 1 1 280px; min-width: 0; width: 280px; object-fit: contain; background: var(--s-tint); }
+.course-card img, .course-icon { flex: 1 1 280px; min-width: 0; width: 280px; background: var(--s-tint); }
+/* Course pictures fill their box and get clipped at the edges. */
+.course-card img { height: auto; min-height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .course-icon { display: flex; align-items: center; justify-content: center; min-height: 160px; color: var(--s-text); }
 .course-body { flex: 1.4 1 320px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
 .course-body strong { font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--ink); }

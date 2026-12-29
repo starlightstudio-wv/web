@@ -247,7 +247,7 @@ content:
         description: One sentence, shown on the Learn page and at the top of the course page.
       - name: image
         type: image
-        description: "Best: a landscape picture, 16:9, JPG under 500 KB."
+        description: "Best: a landscape photo or map, 16:9, JPG under 500 KB. It fills its box on the Learn page, so the edges get clipped. Keep the subject near the middle, with no words near the edges."
       - name: imageCredit
         label: Picture credit
         type: string
