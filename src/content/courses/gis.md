@@ -102,4 +102,4 @@ Each of the eleven units has two lessons. Take the units in order, because each 
 
 **Using QGIS or ArcGIS Pro?** The hands-on lessons focus on Starlight GIS, but the principles are the same in every GIS. Layers, projections, joins, buffers, and raster math work the same way in QGIS and ArcGIS Pro, even where the buttons and names differ. The principles lessons don't depend on any one program, so you can also use them on their own.
 
-**What's free:** the Learn part of every principles lesson, and the Preview version of Starlight GIS. A license code unlocks everything else: the rest of the principles lessons, the hands-on lessons, and every tool in Starlight GIS. You can [try it all free for 14 days](/unlock/).
+**What's free:** the reading and the first simulation in every principles lesson, and the Preview version of Starlight GIS. A license code unlocks everything else: the rest of the principles lessons, the hands-on lessons, and every tool in Starlight GIS. You can [try it all free for 14 days](/unlock/?trial).

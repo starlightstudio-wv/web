@@ -55,4 +55,4 @@ This course grew out of Jeff Groff's Yellowstone field course. Use it in a high 
 
 Every lesson has interactive tools, maps, and photos, many of them taken by the author in the park, followed by a lab and a quiz. The lessons are written to be taken in order, but each one also stands on its own.
 
-**What's free:** the Learn part of every lesson. A license code unlocks the explorations, labs, and quizzes. You can [try it all free for 14 days](/unlock/).
+**What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).

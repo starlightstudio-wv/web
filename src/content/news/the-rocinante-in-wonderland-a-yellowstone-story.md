@@ -16,7 +16,7 @@ draft: false
 ## Get the book
 
 - Print and eBook editions released May 28, 2026.
-- Available from [Four Season Books](fourseasonsbooks.com) and [Amazon](https://www.amazon.com/dp/B0H1FVQSBD). Shepherdstown locals can also purchase at local events through the [Starlight Studio Shop](https://www.zeffy.com/en-US/ticketing/starlight-studio-shop).
+- Available from [Four Seasons Books](https://www.fourseasonsbooks.com/) and [Amazon](https://www.amazon.com/dp/B0H1FVQSBD). Shepherdstown locals can also purchase at local events through the [Starlight Studio Shop](https://www.zeffy.com/en-US/ticketing/starlight-studio-shop).
 - ISBN 979-8-9954451-0-4 (print) · 979-8-9954451-1-1 (eBook)
 
 The author receives no royalties. Starlight Studio, the publisher, is a nonprofit, and proceeds fund its educational programs, including field-based learning for students.

@@ -4,7 +4,7 @@ title: Using our materials
 summary: Teachers may use and print our lessons and games with their own students.
 ---
 
-Teachers, students, families, and libraries are all welcome to use our lessons and games on our website. Games are free, and so is the Learn part of every lesson. A license unlocks the rest.
+Teachers, students, families, and libraries are all welcome to use our lessons and games on our website. Games are free, and so is the reading in every lesson, with a first simulation to try. A license unlocks the rest.
 
 Our lessons, games, and apps are © Jeff Groff, who created them, and licensed exclusively to Starlight Studio. Unless one says otherwise, each is **all rights reserved**, with one permission: **teachers may use and print our lessons and games with their own students.**
 

@@ -8,7 +8,7 @@ import site from '../data/site.json';
 
 const news = (await getNews()).slice(0, 3);
 const { upcoming, past } = await getWorkshops();
-// Every current and upcoming offering gets a slide in the hero; with none, the featured project goes there instead.
+// Every current and upcoming offering gets a slide in the hero; with none, a picture from a lesson goes there instead.
 const heroWorkshops = upcoming.map(({ workshop, offering }) => ({ workshop, offering, st: offeringStatus(offering) }));
 const projects = await getProjects();
 const featured = projects.find((p) => p.data.featured) ?? projects[0];
@@ -29,9 +29,11 @@ const app = (await getApps())[0];
         <h1>{site.tagline}</h1>
         <p class="lead">{site.intro}</p>
         <div class="btn-row">
-          <a class="btn btn-ink" href="/workshops/">See workshops</a>
-          <a class="btn btn-outline" href="/learn/">Explore lessons</a>
+          {heroWorkshops.length > 0
+            ? <><a class="btn btn-ink" href="/workshops/">See workshops</a><a class="btn btn-outline" href="/learn/">Explore lessons</a></>
+            : <><a class="btn btn-ink" href="/learn/">Explore lessons</a><a class="btn btn-outline" href="/arcade/">Play a game</a></>}
         </div>
+        <p class="hero-trial"><a href="/unlock/?trial">Try everything free for 14 days</a>, with no card needed.</p>
       </div>
       {heroWorkshops.length > 0 ? (
         <div class="feature-wrap" data-carousel>
@@ -57,20 +59,15 @@ const app = (await getApps())[0];
             </div>
           )}
         </div>
-      ) : featured && (
+      ) : (
         <div class="feature-wrap">
-          <div class="feature-card project-feature">
-            <span class="chip c-green">Featured project</span>
-            <h2>{featured.data.title}</h2>
-            {featured.data.image
-              ? <img class="frame" src={featured.data.image} alt="" style="margin-bottom: 14px" />
-              : null}
-            <p style="margin: 0 0 18px; color: var(--muted); font-size: 15px">{featured.data.summary}</p>
-            <div class="btn-row">
-              <a class="btn btn-ink" href={`/projects/${featured.id}/`}>Learn more</a>
-              <a class="btn btn-outline" href="/projects/">All projects →</a>
-            </div>
-          </div>
+          <a class="feature-card lesson-feature" href="/learn/yellowstone/hydrothermal-lesson.html">
+            <img src="/learn/previews/hydrothermal-lesson.jpg" alt="The plumbing under a geyser in Yellowstone, from the lesson's simulation" />
+            <span class="chip">From our Yellowstone course</span>
+            <h2>What makes a geyser erupt?</h2>
+            <p>Set the heat, the water, and the plumbing, and build a geyser of your own.</p>
+            <span class="more">Open the lesson →</span>
+          </a>
         </div>
       )}
     </div>
@@ -80,7 +77,7 @@ const app = (await getApps())[0];
     <div class="learn">
       <div>
         <h2><img class="logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" width="360" height="86" /></h2>
-        <p>Interactive lessons and courses, for class or home. The Learn part of every lesson is free, and a license unlocks the explorations, labs, and quizzes.</p>
+        <p>Interactive lessons and courses, for class or home. The reading in every lesson is free, with a first simulation to try, and a license unlocks the rest.</p>
         <a class="btn btn-ink" href="/learn/">See lessons and courses</a>
       </div>
       <ul class="learn-list">
@@ -124,7 +121,7 @@ const app = (await getApps())[0];
     </section>
   )}
 
-  {heroWorkshops.length > 0 && featured && (
+  {featured && (
     <section class="wrap section" style="padding-top: 0">
       <div class="panel">
         <div>
@@ -189,6 +186,16 @@ const app = (await getApps())[0];
     </div>
   </section>
 </Base>
+
+<style>
+  .hero-trial { margin: 16px 0 0; font-size: 15px; color: var(--muted); }
+  .hero-trial a { font-weight: 600; }
+  .lesson-feature { flex: none; display: block; color: inherit; text-decoration: none; }
+  .lesson-feature::before { background: var(--green); }
+  .lesson-feature img { display: block; width: 100%; height: auto; border-radius: 12px; margin-bottom: 16px; }
+  .lesson-feature p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .lesson-feature .more { font-weight: 600; }
+</style>
 
 <script>
   // Hero workshop slides: arrows step through them when more than one is current or upcoming.

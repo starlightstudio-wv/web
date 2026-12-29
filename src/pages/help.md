@@ -16,7 +16,7 @@ Please never email us a card number. We never need it.
 
 ## Lessons, games, and apps
 
-Our games are free, with nothing to unlock. In our lessons, the **Learn** tab is free, and a license unlocks the other tabs. Lessons and games save your progress in your browser, so use the same browser on the same device to pick up where you left off.
+Our games are free, with nothing to unlock. In our lessons, the reading in the **Learn** tab is free, with a first simulation to try. A license unlocks the later simulations and questions, and the other tabs. Lessons and games save your progress in your browser, so use the same browser on the same device to pick up where you left off.
 
 Our apps are free to use in **Preview**. One license code **unlocks** every app and every lesson.
 

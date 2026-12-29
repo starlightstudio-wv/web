@@ -14,11 +14,11 @@ const groups = [
 const courseSearch = (d: (typeof courses)[number]['data']) =>
   [d.title, d.summary, d.subject, d.grades, ...d.lessons.flatMap((l) => [l.title, l.summary ?? '', l.handsOn?.title ?? '', l.handsOn?.summary ?? ''])].join(' ').toLowerCase();
 ---
-<Base title="Learn" description="Interactive lessons and courses from Starlight Studio, for class or home. The Learn part of every lesson is free.">
+<Base title="Learn" description="Interactive lessons and courses from Starlight Studio, for class or home. The reading in every lesson is free, with a first simulation to try.">
   <section class="page-hero">
     <div class="wrap">
       <h1><img class="hero-logo" src="/brand/starlight-studio-learn-logo.png" alt="Starlight Studio Learn" /></h1>
-      <p class="lead">Interactive lessons for class or home. The Learn part of every lesson is free, and a <a href="/support/#subscribe">license</a> unlocks the explorations, labs, and quizzes. Students explore, predict, measure, and explain, so <a href="/about/#learning-in-the-age-of-ai">the learning is in the work, not just the answer</a>.</p>
+      <p class="lead">Interactive lessons for class or home. The reading in every lesson is free, with a first simulation to try, and a <a href="/support/#subscribe">license</a> unlocks the rest. <a href="/unlock/?trial">Try everything free for 14 days</a>, with no card needed. Students explore, predict, measure, and explain, so <a href="/about/#learning-in-the-age-of-ai">the learning is in the work, not just the answer</a>.</p>
       <label class="search">
         <Icon name="search" size={20} />
         <span class="sr-only">Search courses and lessons</span>

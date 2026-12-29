@@ -464,6 +464,11 @@ import Subscribe from '../components/Subscribe.astro';
         if (!res || !res.ok) return;
         trialsOpen = Boolean(res.data.trialsOpen);
         renderStatus();
+        // "Try it free" links come here with ?trial, so show that card first.
+        if (new URLSearchParams(location.search).has("trial") && !trialCard.hidden) {
+          trialCard.scrollIntoView({ block: "center" });
+          document.getElementById("trial-email-in").focus({ preventScroll: true });
+        }
       } catch (_) {}
     }
 
