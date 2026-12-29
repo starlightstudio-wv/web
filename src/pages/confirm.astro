@@ -131,6 +131,10 @@ import Base from '../layouts/Base.astro';
           addButton("Approve now", "btn-ink", "approve");
           addButton("Cancel", "btn-outline", "cancel");
           addButton("Replace codes", "btn-outline", "replace");
+        } else if (data.purpose === "replace-codes" && data.justForMe) {
+          titleEl.textContent = "Replace Your Code";
+          introEl.textContent = "Press the button below to get a new Just for me code by email. The old code stops working, and any browser using it locks the next time it checks in online. Then enter the new code in your own browsers.";
+          addButton("Replace my code", "btn-ink", "");
         } else if (data.purpose === "replace-codes") {
           titleEl.textContent = "Replace Codes";
           introEl.textContent = "Press the button below to replace the codes for your license" + tail + ". Your old Educator Code and Student Code will stop working, and the new ones will be emailed to the owner email.";

@@ -4,8 +4,13 @@ const { hidden = false } = Astro.props;
 ---
 <div class="subscribe-wrap" id="subscribe" hidden={hidden}>
   <div class="card sub-card">
-    <h2>Subscribe to Unlocked</h2>
-    <p class="sub-lead">Each license gives you one Educator Code (just for you) and one Student Code (to share with your class) with the student seat limit you choose. A Starlight LIVE session holds up to 60 students at a time, even with a larger license.</p>
+    <h2>Get Unlocked</h2>
+    <div class="sub-who" id="sub-who" role="radiogroup" aria-label="Who is it for?" hidden>
+      <button type="button" role="radio" aria-checked="true" data-who="me"><strong>Just for me</strong><span>Students and adult learners</span></button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1" data-who="class"><strong>For my class</strong><span>Teachers and schools</span></button>
+    </div>
+    <p class="sub-lead" id="sub-lead-me" hidden>Every lesson and most of our apps, unlocked for you. We'll email you one code that works in two browsers, such as one on your laptop and one on your phone.</p>
+    <p class="sub-lead" id="sub-lead-class" hidden>Each license gives you one Educator Code (just for you) and one Student Code (to share with your class) with the student seat limit you choose. A Starlight LIVE session holds up to 60 students at a time, even with a larger license.</p>
 
     <div id="sub-sold-out" class="sub-sold-out" hidden>
       <p style="margin:0;font-weight:700;">Unlocked is full right now. Check back soon.</p>
@@ -13,13 +18,13 @@ const { hidden = false } = Astro.props;
 
     <form id="sub-form" class="sub-form" hidden>
       <div class="sub-grid">
-        <label class="sub-field">
+        <label class="sub-field" id="sub-size-field">
           <span>Student seats per license</span>
           <select id="sub-size" class="sub-input"></select>
         </label>
 
         <label class="sub-field">
-          <span>Billing</span>
+          <span id="sub-billing-label">Billing</span>
           <select id="sub-billing" class="sub-input">
             <option value="month">Monthly, auto-renews</option>
             <option value="year">Yearly, auto-renews</option>
@@ -27,7 +32,7 @@ const { hidden = false } = Astro.props;
           </select>
         </label>
 
-        <label class="sub-field">
+        <label class="sub-field" id="sub-count-field">
           <span>How many licenses</span>
           <input id="sub-count" class="sub-input" type="number" min="1" max="100" value="1" required />
         </label>
@@ -46,8 +51,10 @@ const { hidden = false } = Astro.props;
     <div id="sub-msg" class="sub-msg" aria-live="polite">Loading prices…</div>
   </div>
   <div class="sub-notes">
-    <p><strong>Monthly and yearly subscriptions renew automatically</strong> until you cancel. You can cancel anytime, and your license keeps working until the end of the time you've paid for. <strong>One year, no renewal</strong> is a single payment. Sales tax is added at checkout where it applies.</p>
-    <p>After you order, we'll email you a link to your license. A seat is one browser, counted per day. See <a href="/help/#seats">how many seats you need</a>, and our <a href="/policies/">refunds, privacy, and terms</a>.</p>
+    <p id="sub-terms-me" hidden><strong>One payment, and it never renews.</strong> Your code works until the end date in your email. Sales tax is added at checkout where it applies.</p>
+    <p id="sub-terms-class"><strong>Monthly and yearly subscriptions renew automatically</strong> until you cancel. You can cancel anytime, and your license keeps working until the end of the time you've paid for. <strong>One year, no renewal</strong> is a single payment. Sales tax is added at checkout where it applies.</p>
+    <p id="sub-after-me" hidden>After you order, we'll email you your code. See our <a href="/policies/">refunds, privacy, and terms</a>.</p>
+    <p id="sub-after-class">After you order, we'll email you a link to your license. A seat is one browser, counted per day. See <a href="/help/#seats">how many seats you need</a>, and our <a href="/policies/">refunds, privacy, and terms</a>.</p>
   </div>
 </div>
 
@@ -56,6 +63,25 @@ const { hidden = false } = Astro.props;
   .subscribe-wrap .sub-card { padding: 28px; }
   .subscribe-wrap h2 { font-size: var(--h-section); margin: 0 0 8px; }
   .subscribe-wrap .sub-lead { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+  .subscribe-wrap [hidden] { display: none !important; }
+  .subscribe-wrap .sub-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 16px; }
+  .subscribe-wrap .sub-who button {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: #fff;
+    color: var(--text);
+    font: 500 14px var(--font);
+    text-align: left;
+    cursor: pointer;
+  }
+  .subscribe-wrap .sub-who strong { font-size: 17px; color: var(--ink); }
+  .subscribe-wrap .sub-who button[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--wash); }
+  .subscribe-wrap .sub-grid.me { grid-template-columns: minmax(0, 340px); }
   .subscribe-wrap .sub-grid {
     display: grid;
     grid-template-columns: 1fr 1.3fr 1fr;
@@ -105,7 +131,8 @@ const { hidden = false } = Astro.props;
   .subscribe-wrap .sub-msg.err { color: var(--red-text); font-weight: 600; }
   @media (max-width: 640px) {
     .subscribe-wrap .sub-card { padding: 20px; }
-    .subscribe-wrap .sub-grid { grid-template-columns: 1fr; }
+    .subscribe-wrap .sub-grid, .subscribe-wrap .sub-grid.me { grid-template-columns: 1fr; }
+    .subscribe-wrap .sub-who button { padding: 12px; }
     .subscribe-wrap #sub-submit { width: 100%; }
   }
 </style>
@@ -128,7 +155,47 @@ const { hidden = false } = Astro.props;
     const submitBtn = document.getElementById("sub-submit");
     const msg = document.getElementById("sub-msg");
 
+    const whoBox = document.getElementById("sub-who");
+    const whoBtns = Array.from(whoBox.querySelectorAll("button"));
+
     let catalogSizes = [];
+    let who = "class";
+
+    // "Just for me" is its own license: one Student Code, one payment. "For my class" is every other license.
+    const BILLING = {
+      class: [["month", "Monthly, auto-renews"], ["year", "Yearly, auto-renews"], ["once", "One year, no renewal"]],
+      me: [["semester", "One semester (5 months)"], ["once", "One year"]],
+    };
+    let catalogMe = null;
+    function setWho(next) {
+      who = next;
+      billingSel.innerHTML = BILLING[who].map(function (b) { return '<option value="' + b[0] + '">' + b[1] + "</option>"; }).join("");
+      document.getElementById("sub-billing-label").textContent = who === "me" ? "How long" : "Billing";
+      const me = who === "me";
+      whoBtns.forEach(function (b) {
+        const on = b.dataset.who === who;
+        b.setAttribute("aria-checked", String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      ["sub-lead-me", "sub-terms-me", "sub-after-me"].forEach(function (id) { document.getElementById(id).hidden = !me; });
+      ["sub-lead-class", "sub-terms-class", "sub-after-class", "sub-size-field", "sub-count-field"].forEach(function (id) {
+        document.getElementById(id).hidden = me;
+      });
+      document.querySelector(".subscribe-wrap .sub-grid").classList.toggle("me", me);
+      countIn.disabled = me; // A hidden field must not stop the form.
+      updateTotal();
+    }
+
+    whoBtns.forEach(function (b, i) {
+      b.addEventListener("click", function () { setWho(b.dataset.who); });
+      b.addEventListener("keydown", function (e) {
+        if (!/^Arrow/.test(e.key)) return;
+        e.preventDefault();
+        const other = whoBtns[1 - i];
+        setWho(other.dataset.who);
+        other.focus();
+      });
+    });
 
     function fmtMoney(cents, currency) {
       const code = String(currency || "usd").toUpperCase();
@@ -140,10 +207,11 @@ const { hidden = false } = Astro.props;
     }
 
     function getSelection() {
-      const sizeVal = Number(sizeSel.value);
+      const me = who === "me";
+      const sizeVal = me ? catalogMe.size : Number(sizeSel.value);
       const billingVal = billingSel.value;
-      const countVal = Math.min(100, Math.max(1, Math.floor(Number(countIn.value) || 1)));
-      const entry = catalogSizes.find(function (s) { return s.size === sizeVal; });
+      const countVal = me ? 1 : Math.min(100, Math.max(1, Math.floor(Number(countIn.value) || 1)));
+      const entry = me ? catalogMe : catalogSizes.find(function (s) { return s.size === sizeVal; });
       const price = entry && entry.prices ? entry.prices[billingVal] : null;
       return { sizeVal: sizeVal, billingVal: billingVal, countVal: countVal, entry: entry, price: price };
     }
@@ -158,9 +226,10 @@ const { hidden = false } = Astro.props;
         return;
       }
       const totalCents = sel.price.amount * sel.countVal;
-      const suffix = sel.billingVal === "month" ? " / month" : sel.billingVal === "year" ? " / year" : " for one year";
+      const suffix = sel.billingVal === "month" ? " / month" : sel.billingVal === "year" ? " / year"
+        : sel.billingVal === "semester" ? " for 5 months" : " for one year";
       totalEl.textContent = fmtMoney(totalCents, sel.price.currency) + suffix;
-      totalDetailEl.textContent =
+      totalDetailEl.textContent = who === "me" ? "Every lesson and most of our apps" :
         sel.countVal + " " + (sel.countVal === 1 ? "license" : "licenses") + " × " +
         fmtMoney(sel.price.amount, sel.price.currency) +
         " (" + sel.sizeVal + " student " + (sel.sizeVal === 1 ? "seat" : "seats") + " each)";
@@ -171,6 +240,7 @@ const { hidden = false } = Astro.props;
       renewalEl.textContent =
         (sel.billingVal === "month" ? "Renews every month until you cancel."
           : sel.billingVal === "year" ? "Renews every year until you cancel."
+          : who === "me" ? "One payment. You won't be charged again."
           : "One payment. It ends after one year, and you won't be charged again.") + saves;
       submitBtn.disabled = false;
     }
@@ -191,6 +261,7 @@ const { hidden = false } = Astro.props;
           msg.textContent = "";
           return;
         }
+        catalogMe = data.me && data.me.prices ? data.me : null;
         sizeSel.innerHTML = catalogSizes
           .map(function (s) {
             return '<option value="' + s.size + '">' + s.size + " student " + (s.size === 1 ? "seat" : "seats") + "</option>";
@@ -199,7 +270,8 @@ const { hidden = false } = Astro.props;
         soldOut.hidden = true;
         form.hidden = false;
         msg.textContent = "";
-        updateTotal();
+        whoBox.hidden = !catalogMe;
+        setWho(catalogMe ? "me" : "class");
       } catch (err) {
         msg.textContent = (err && err.message) || "Could not load prices right now.";
         msg.className = "sub-msg err";

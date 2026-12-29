@@ -4,14 +4,14 @@ import Subscribe from '../components/Subscribe.astro';
 ---
 <Base
   title="Unlock Starlight Studio"
-  description="Enter your Educator Code or Student Code to unlock Starlight Studio on this browser."
+  description="Enter your code to unlock Starlight Studio on this browser."
   noindex={true}
 >
   <section class="page-hero">
     <div class="wrap">
       <p class="eyebrow">Access</p>
       <h1>Starlight Studio Access</h1>
-      <p class="lead">Each license comes with two codes: an Educator Code just for you, and a Student Code to share with your class. Either one unlocks Starlight Studio on this browser, even offline.</p>
+      <p class="lead">Your code unlocks lessons and apps on this browser, even offline.</p>
     </div>
   </section>
 
@@ -24,8 +24,8 @@ import Subscribe from '../components/Subscribe.astro';
       </div>
 
       <div class="card sl-card" id="activate">
-        <h2>Enter a Code</h2>
-        <p class="sl-muted">Type your Educator Code or Student Code to unlock this browser.</p>
+        <h2>Enter your code</h2>
+        <p class="sl-muted">Use the code we emailed you, or the one your teacher gave you.</p>
         <div id="class-link-fill-msg" class="sl-msg ok" hidden style="margin:0 0 12px;">Your teacher&#39;s code is filled in. Tap <strong>Unlock</strong> to start.</div>
         <form id="code-form" class="sl-row">
           <label class="sr-only" for="code-in">Code</label>
@@ -62,7 +62,7 @@ import Subscribe from '../components/Subscribe.astro';
           <p class="sl-muted">Move ownership of this license to a new email address. The current owner email must approve the change. If you&#39;ve lost access to the current owner email, contact <a href="/help/">support</a>.</p>
           <form id="owner-email-form" class="sl-row">
             <label class="sr-only" for="owner-email-in">New owner email</label>
-            <input id="owner-email-in" class="sl-input" type="email" placeholder="new-email@school.org" autocomplete="email" required />
+            <input id="owner-email-in" class="sl-input" type="email" placeholder="new-email@example.com" autocomplete="email" required />
             <button type="submit" id="btn-owner-email" class="btn btn-outline">Change email</button>
           </form>
           <div id="owner-email-msg" class="sl-msg" aria-live="polite"></div>
@@ -85,10 +85,10 @@ import Subscribe from '../components/Subscribe.astro';
 
       <div class="card sl-card" id="trial-card" hidden>
         <h2>Try Starlight Studio free</h2>
-        <p class="sl-muted">Start a 14-day trial with 30 student seats. We&#39;ll email a link to confirm your address.</p>
+        <p class="sl-muted">Unlock every lesson and every app for 14 days, for yourself or a class of up to 30. We&#39;ll email a link to confirm your address.</p>
         <form id="trial-form" class="sl-row">
           <label class="sr-only" for="trial-email-in">Email address</label>
-          <input id="trial-email-in" class="sl-input" type="email" placeholder="you@school.org" autocomplete="email" required />
+          <input id="trial-email-in" class="sl-input" type="email" placeholder="you@example.com" autocomplete="email" required />
           <button type="submit" id="btn-trial" class="btn btn-ink">Try Starlight Studio free</button>
         </form>
         <div id="trial-msg" class="sl-msg" aria-live="polite"></div>
@@ -98,10 +98,11 @@ import Subscribe from '../components/Subscribe.astro';
 
       <div class="card sl-card" id="recover-card">
         <h2>Email me my codes</h2>
-        <p class="sl-muted">Lost your codes? Enter the owner email for your license and we&#39;ll email your active codes (up to once a day).</p>
+        <p class="sl-muted">Lost your code? Enter the email address for your license, and we&#39;ll email its codes (up to once a day).</p>
+        <p class="sl-muted"><strong>Locked out, or is someone else using your Just for me code?</strong> The same email has a link to replace it.</p>
         <form id="recover-form" class="sl-row">
           <label class="sr-only" for="recover-email-in">Email address</label>
-          <input id="recover-email-in" class="sl-input" type="email" placeholder="you@school.org" autocomplete="email" required />
+          <input id="recover-email-in" class="sl-input" type="email" placeholder="you@example.com" autocomplete="email" required />
           <button type="submit" id="btn-recover" class="btn btn-outline">Email me my codes</button>
         </form>
         <div id="recover-msg" class="sl-msg" aria-live="polite"></div>
@@ -238,6 +239,7 @@ import Subscribe from '../components/Subscribe.astro';
   window.STARLIGHT_LICENSE_CONFIG = Object.assign(
     {
       apiBase: "https://api.starlightstudio.cc",
+      redrawOnLock: true,
       unlockUrl: "/unlock/",
       subscribeUrl: "/support/#subscribe"
     },
@@ -289,6 +291,7 @@ import Subscribe from '../components/Subscribe.astro';
       return clean.slice(0, 4) + "-" + clean.slice(4, 8);
     }
 
+    const openedForRecover = window.location.hash === "#recover-card";
     let pendingClassCode = parseClassLinkHash();
     const openedViaClassLink = Boolean(pendingClassCode);
 
@@ -376,6 +379,8 @@ import Subscribe from '../components/Subscribe.astro';
         trialCard.hidden = true;
         subscribeCard.hidden = true;
         lockNoticeText = "";
+        // Only a Just for me license has two seats. Class sizes are 1, 3, 10, 30, and 100.
+        const justForMe = st.role === "student" && st.size === 2;
         const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
         const differentClassCode = Boolean(
           pendingClassCode && normalizeCodeKey(st.code) !== normalizeCodeKey(pendingClassCode)
@@ -390,11 +395,17 @@ import Subscribe from '../components/Subscribe.astro';
           '<button type="button" id="btn-lock-browser" class="btn btn-outline ssg-hold" aria-describedby="lock-browser-hint">' +
           '<span class="ssg-hold-fill" aria-hidden="true"></span>' +
           '<span class="ssg-hold-label">Hold 2s: Lock this browser</span></button>' +
-          '<p id="lock-browser-hint" class="sl-action-note">Frees this browser&#39;s seat. Lessons and apps on this browser lock until you enter a code again.</p>';
+          '<p id="lock-browser-hint" class="sl-action-note">Frees this browser&#39;s seat. Lessons and apps on this browser lock until you enter a code again.</p>' +
+          (justForMe
+            ? '<button type="button" id="btn-replace-mine" class="btn btn-outline" style="margin-top:14px;">Replace my code</button>' +
+              '<p class="sl-action-note">Is someone else using your code? Get a new one by email, and the old one stops working.</p>'
+            : "");
         const badge = statusBox.querySelector(".sl-status-badge");
         if (badge) {
-          badge.textContent = (st.role === "educator" ? "Educator Code · " : "Student Code · ") + (st.code || "ACTIVE");
+          badge.textContent = (st.role === "educator" ? "Educator Code · " : justForMe ? "Just for me code · " : "Student Code · ") + (st.code || "ACTIVE");
         }
+        const replaceMineBtn = document.getElementById("btn-replace-mine");
+        if (replaceMineBtn) replaceMineBtn.addEventListener("click", showRecoverCard);
         const lockBtn = document.getElementById("btn-lock-browser");
         if (lockBtn) {
           wireHoldButton(lockBtn, async () => {
@@ -597,6 +608,12 @@ import Subscribe from '../components/Subscribe.astro';
     }
     loadCatalog();
 
+    function showRecoverCard() {
+      document.getElementById("recover-card").scrollIntoView({ block: "center" });
+      document.getElementById("recover-email-in").focus({ preventScroll: true });
+    }
+    if (openedForRecover) showRecoverCard();
+
     async function activateCode(code, opts) {
       const msg = document.getElementById("code-msg");
       msg.textContent = "";
@@ -622,7 +639,16 @@ import Subscribe from '../components/Subscribe.astro';
         } else if (err && err.code === "DEVICE_LIMIT_REACHED") {
           const note = document.createElement("p");
           note.className = "sl-action-note";
-          note.textContent = "Ask your teacher to free student seats from their Educator Code's browser.";
+          if (err.kind === "me") {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn btn-outline";
+            b.textContent = "Replace my code";
+            b.addEventListener("click", showRecoverCard);
+            note.appendChild(b);
+          } else {
+            note.textContent = "Ask your teacher to free student seats from their Educator Code's browser.";
+          }
           msg.appendChild(note);
         }
       }

@@ -40,6 +40,11 @@ import Base from '../../layouts/Base.astro';
       if (help) {
         help.innerHTML = 'Questions? Visit <a href="/help/">Help</a>.';
       }
+    } else if (params.has("me")) {
+      document.getElementById("thanks-lead").textContent =
+        "We're emailing your code to the address you used at checkout. It can take a minute.";
+      document.getElementById("thanks-body").innerHTML =
+        'When it arrives, enter it on the <a href="/unlock/">unlock page</a>. Every lesson and most of our apps then open on that browser.';
     } else if (params.has("billing")) {
       const eyebrow = document.getElementById("thanks-eyebrow");
       const lead = document.getElementById("thanks-lead");

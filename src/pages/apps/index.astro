@@ -41,7 +41,7 @@ const apps = await Promise.all((await getApps()).map(async (a) => ({ id: a.id, d
           <h3>Unlocked <span class="chip c-blue">With a license</span></h3>
           <p>Everything in Preview, plus:</p>
           <ul>{d.unlocked.map((x) => <li>{x}</li>)}</ul>
-          <div class="app-license"><a class="btn btn-ink" href="/unlock/">Get a License</a><span>One license unlocks all of our lessons and apps.</span></div>
+          <div class="app-license"><a class="btn btn-ink" href="/unlock/">Get a License</a><span>A license unlocks every lesson and most of our apps.</span></div>
         </div>
       </div>
 
