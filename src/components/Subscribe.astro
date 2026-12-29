@@ -1,7 +1,8 @@
 ---
-// Subscribe component for /support/#subscribe (License system v2 · Round 3)
+// Subscribe card for /support/#subscribe and /unlock/ (there, only in a locked browser).
+const { hidden = false } = Astro.props;
 ---
-<div class="subscribe-wrap" id="subscribe">
+<div class="subscribe-wrap" id="subscribe" hidden={hidden}>
   <div class="card sub-card">
     <h2>Subscribe to Unlocked</h2>
     <p class="sub-lead">Each license gives you one Educator Code (just for you) and one Student Code (to share with your class) with the student seat limit you choose. A Starlight LIVE session holds up to 60 students at a time, even with a larger license.</p>
@@ -42,6 +43,10 @@
     </form>
 
     <div id="sub-msg" class="sub-msg" aria-live="polite">Loading prices…</div>
+  </div>
+  <div class="sub-notes">
+    <p><strong>Monthly and yearly subscriptions renew automatically</strong> until you cancel. You can cancel anytime, and your license keeps working until the end of the time you've paid for. <strong>Yearly, paid once</strong> doesn't renew. Sales tax is added at checkout where it applies.</p>
+    <p>After you order, we'll email you a link to your license. A seat is one browser, counted per day. See <a href="/help/#seats">how many seats you need</a>, and our <a href="/policies/">refunds, privacy, and terms</a>.</p>
   </div>
 </div>
 
@@ -158,8 +163,12 @@
 
     async function loadCatalog() {
       try {
-        const res = await fetch(apiBase + "/catalog");
-        const data = await res.json().catch(() => ({}));
+        // One request for the page: the Unlock page reads the same answer.
+        window.slCatalog = window.slCatalog || fetch(apiBase + "/catalog").then(async function (r) {
+          return { ok: r.ok, data: await r.json().catch(() => ({})) };
+        });
+        const res = await window.slCatalog;
+        const data = res.data;
         if (!res.ok) throw new Error(data.error || "Could not load prices.");
         catalogSizes = Array.isArray(data.sizes) ? data.sizes : [];
         if (!data.forSale || catalogSizes.length === 0) {

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Subscribe from '../components/Subscribe.astro';
 ---
 <Base
   title="Unlock Starlight Studio"
@@ -32,7 +33,7 @@ import Base from '../layouts/Base.astro';
           <button type="submit" class="btn btn-ink">Unlock</button>
         </form>
         <div id="code-msg" class="sl-msg" aria-live="polite"></div>
-        <p class="sl-help-link">Need help using a code? <a href="/help/">See Help</a>.</p>
+        <p class="sl-help-link"><span id="no-code-line">Don&#39;t have a code? <a href="#subscribe">Subscribe to get one</a>. </span>Need help using a code? <a href="/help/">See Help</a>.</p>
       </div>
 
       <div class="card sl-card" id="free-seats" hidden>
@@ -92,6 +93,8 @@ import Base from '../layouts/Base.astro';
         </form>
         <div id="trial-msg" class="sl-msg" aria-live="polite"></div>
       </div>
+
+      <Subscribe hidden />
 
       <div class="card sl-card" id="recover-card">
         <h2>Email me my codes</h2>
@@ -252,6 +255,8 @@ import Base from '../layouts/Base.astro';
     const freeSeatsMsg = document.getElementById("free-seats-msg");
     const activateCard = document.getElementById("activate");
     const trialCard = document.getElementById("trial-card");
+    const subscribeCard = document.getElementById("subscribe");
+    const noCodeLine = document.getElementById("no-code-line");
     const replaceConfirm = document.getElementById("replace-codes-confirm");
     const replaceMsg = document.getElementById("replace-codes-msg");
     const classLinkFillMsg = document.getElementById("class-link-fill-msg");
@@ -369,6 +374,7 @@ import Base from '../layouts/Base.astro';
         if (activateCard) activateCard.hidden = true;
         if (classLinkFillMsg) classLinkFillMsg.hidden = true;
         trialCard.hidden = true;
+        subscribeCard.hidden = true;
         lockNoticeText = "";
         const expDate = st.expiresAt ? new Date(st.expiresAt).toLocaleDateString() : "";
         const differentClassCode = Boolean(
@@ -403,6 +409,9 @@ import Base from '../layouts/Base.astro';
       } else {
         if (activateCard) activateCard.hidden = false;
         trialCard.hidden = openedViaClassLink || !trialsOpen;
+        // Students who open a class link already have a code.
+        subscribeCard.hidden = openedViaClassLink;
+        noCodeLine.hidden = openedViaClassLink;
         if (pendingClassCode) {
           if (!classCodeFilled) {
             const codeInput = document.getElementById("code-in");
@@ -451,10 +460,9 @@ import Base from '../layouts/Base.astro';
 
     async function loadCatalog() {
       try {
-        const res = await fetch(apiBase + "/catalog");
-        if (!res.ok) return;
-        const data = await res.json();
-        trialsOpen = Boolean(data.trialsOpen);
+        const res = await window.slCatalog; // The Subscribe card asked for it.
+        if (!res || !res.ok) return;
+        trialsOpen = Boolean(res.data.trialsOpen);
         renderStatus();
       } catch (_) {}
     }
