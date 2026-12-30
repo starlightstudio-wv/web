@@ -96,6 +96,7 @@ const manageUrl = s.stripeManageUrl ?? '';
     <div class="faq">
       <details><summary>What's the difference between donating and subscribing?</summary><p>A donation is a gift: it helps us make lessons and games and keep the free parts free for everyone, and it's tax-deductible. A subscription pays for something you use: it unlocks our full lessons and apps for you or your class, so it isn't tax-deductible. Both support our work.</p></details>
       <details><summary>Can I subscribe just for myself?</summary><p>Yes, at any age. Choose <strong>Just for me</strong> on the <a href="#subscribe">Subscribe card</a>. You'll get one code that unlocks every lesson and most of our apps in two browsers, for a semester or a year. It's one payment, with nothing to cancel. Teachers need a class license, which adds an Educator Code for Starlight Educator and teacher materials.</p></details>
+      <details id="free-educator"><summary>My students buy their own licenses. Do I have to pay?</summary><p>No. If you teach a college or adult class, and your students each buy <strong>Just for me</strong>, your Educator Code is free. Email <a href="mailto:support@starlightstudio.cc?subject=Free%20Educator%20Code">support@starlightstudio.cc</a> with your name, your school, your course, about how many students you'll have, and the dates it runs. Please write from your school address, and allow three business days. For younger students, the school should get a class license.</p></details>
       <details><summary>What&rsquo;s free?</summary><p>Our games are free. So are the reading and the first simulation in our lessons, and the Preview version of our apps. A subscription unlocks the rest of the simulations and questions, the labs, and the quizzes in our lessons, and every tool in our apps. Teachers may use and print our lessons with their own students (see <a href="/using-our-materials/">Using our materials</a>).</p></details>
       <details><summary>How do I change or cancel a monthly gift?</summary><p>{manageUrl
         ? <>Use the <a href={manageUrl}>Manage your monthly gift</a> link. Enter the email you gave with, and Stripe sends you a link to change the amount, update your card, or cancel. No account or password is needed.</>
@@ -109,6 +110,14 @@ const manageUrl = s.stripeManageUrl ?? '';
 </Base>
 
 <script>
+  // A link to a question opens it.
+  const openLinked = () => {
+    const q = location.hash === '#free-educator' && document.getElementById('free-educator');
+    if (q) { (q as HTMLDetailsElement).open = true; q.scrollIntoView({ block: 'center' }); }
+  };
+  addEventListener('hashchange', openLinked);
+  openLinked();
+
   // Monthly or one time, and an amount: the big button follows the choice and opens that Stripe link.
   const box = document.getElementById('give-box')!;
   const links = JSON.parse(box.dataset.links!) as Record<string, Record<string, string>>;

@@ -40,6 +40,7 @@ A class license comes with two codes, and we email both to the license's owner:
 ### Getting a license
 
 - **Free trial:** on the [unlock page](/unlock/), tap **Try Starlight Studio free** and enter your email. Confirm it from the email we send, and we'll email your codes. A trial lasts 14 days, has 30 student seats, and is limited to one per email address.
+- **Free for some teachers:** if you teach a college or adult class, and your students each buy **Just for me**, [email us for a free Educator Code](/support/#free-educator).
 - **From a school or workshop:** whoever bought the licenses can send you a claim link. Open it, enter your email, and confirm it from the email we send. We'll email your codes.
 - **Just for me:** choose it on the [support page](/support/#subscribe), for one semester (5 months) or one year, and pay on Stripe's checkout page. We'll email your code to the address you used at checkout. It's one payment, and it never renews. To keep going after it ends, buy another one, and enter the new code in the same browser. Your work will still be there.
 - **For my class:** choose a size on the [support page](/support/#subscribe), and pay on Stripe's checkout page. We'll email you a [group page](#license-groups) link and a claim link. Open the claim link, enter your email, and confirm it from the email we send. Then we'll email your codes. This works the same way for one license or many.

@@ -425,7 +425,7 @@ h1, h2, h3 { font-family: var(--font); font-weight: 800; color: var(--ink); line
 .way-stripe { position: absolute; top: 0; left: 0; right: 0; height: 6px; }
 .s-yellow { background: var(--yellow); }
 .way-stripe.s-blue { background: var(--blue); }
-#donate, #subscribe { scroll-margin-top: 24px; }
+#donate, #subscribe, #free-educator { scroll-margin-top: 24px; }
 .sub-card { padding: 28px; max-width: 760px; }
 .sub-card p { margin: 0 0 12px; }
 .sub-notes { max-width: 760px; margin-top: 18px; font-size: 15px; color: var(--muted); }
