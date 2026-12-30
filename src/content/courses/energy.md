@@ -51,6 +51,11 @@ lessons:
     summary: "Steam engines, gasoline and diesel engines, power plants, refrigerators, and heat pumps, and what limits each one."
     url: /learn/energy/real-engines-lesson.html
     topic: Energy
+  - title: Energy-Efficient Homes
+    part: Thermal Physics
+    summary: "Where a house’s heat goes, how sunlight can warm it for free, and why heat pumps use so little electricity."
+    url: /learn/energy/energy-efficient-homes-lesson.html
+    topic: Energy
   - title: Nuclear Energy
     part: Energy Sources
     summary: "Fission and fusion, how reactors work, three accidents, and the questions of fuel, waste, and risk."
@@ -62,6 +67,6 @@ Where does your electricity come from, and what does it cost the world to make i
 
 It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
 
-**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, and Nuclear Energy are open now. Lessons on efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
+**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, Energy-Efficient Homes, and Nuclear Energy are open now. Lessons on fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
 
 **What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).
