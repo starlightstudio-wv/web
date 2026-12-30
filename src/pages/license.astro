@@ -1,0 +1,500 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base
+  title="Your Licenses"
+  description="View your Starlight Studio codes, replace codes, change your email, manage billing, or renew."
+  noindex={true}
+>
+  <meta name="referrer" content="no-referrer" slot="head" />
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Your Licenses</p>
+      <h1>Your Starlight Studio Licenses</h1>
+      <p class="lead" id="lic-lead">See your codes, manage billing, renew, or change the email address for your licenses.</p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="lic-stack">
+      <div id="lic-msg" class="sl-msg" aria-live="polite"></div>
+      <div id="lic-cards" class="lic-cards"></div>
+
+      <div class="card sl-card" id="email-card" hidden>
+        <h2>Change email</h2>
+        <p class="sl-muted">Move every license and license group for <strong id="current-email-text"></strong> to a new email address. Nothing changes until you confirm the link sent to the new address.</p>
+        <form id="email-change-form" class="sl-row">
+          <label class="sr-only" for="new-email-in">New email address</label>
+          <input id="new-email-in" class="sl-input" type="email" placeholder="new-email@example.com" autocomplete="email" required />
+          <button type="submit" id="btn-email-change" class="btn btn-ink">Send confirm link</button>
+        </form>
+        <div id="email-change-msg" class="sl-msg" aria-live="polite"></div>
+      </div>
+
+      <p class="sl-help-link"><a href="/unlock/" referrerpolicy="no-referrer">Go to the Unlock page</a> · <a href="/help/" referrerpolicy="no-referrer">Help</a></p>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  .lic-stack {
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .lic-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .lic-stack .sl-card { padding: 28px; }
+  .lic-stack .sl-card h2 { font-size: var(--h-section); margin: 0 0 8px; }
+  .lic-stack .sl-card h3 { font-size: 18px; margin: 0 0 6px; }
+  .lic-stack .sl-muted { margin: 0 0 14px; color: var(--muted); font-size: 16px; }
+  .lic-stack .sl-status-line { margin: 0 0 14px; font-size: 15.5px; color: var(--text); }
+  .lic-stack .sl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .lic-stack .btn { min-height: 44px; }
+  .lic-stack .sl-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-2);
+    background: #fff;
+    color: var(--text);
+    font: 500 16px var(--font);
+  }
+  .lic-stack .sl-code-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+  }
+  .lic-stack .sl-code-box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--wash);
+    border: 1px solid var(--line-2);
+  }
+  .lic-stack .sl-code-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .lic-stack .sl-code-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .lic-stack .sl-confirm-box {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1px solid var(--line-2);
+  }
+  .lic-stack .sl-msg { font-size: 15px; min-height: 1.3em; margin-top: 8px; }
+  .lic-stack .sl-msg.ok { color: var(--green-text); font-weight: 700; }
+  .lic-stack .sl-msg.err { color: var(--red-text); font-weight: 600; }
+  .lic-stack .sl-help-link { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .lic-stack .sl-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .lic-stack .sl-card-actions a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+  @media (max-width: 640px) {
+    .lic-stack .sl-card { padding: 20px; }
+    .lic-stack .sl-row .btn,
+    .lic-stack .sl-card-actions .btn { width: 100%; }
+  }
+</style>
+
+<script is:inline>
+  window.STARLIGHT_LICENSE_CONFIG = Object.assign(
+    { apiBase: "https://api.starlightstudio.cc" },
+    window.STARLIGHT_LICENSE_CONFIG || {}
+  );
+  (function () {
+    const apiBase = window.STARLIGHT_LICENSE_CONFIG.apiBase.replace(/\/+$/, "");
+    const ownerToken = window.location.hash ? window.location.hash.slice(1).trim() : "";
+    if (window.location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+
+    const msgEl = document.getElementById("lic-msg");
+    const cardsEl = document.getElementById("lic-cards");
+    const emailCard = document.getElementById("email-card");
+    const currentEmailText = document.getElementById("current-email-text");
+    const emailForm = document.getElementById("email-change-form");
+    const newEmailIn = document.getElementById("new-email-in");
+    const emailBtn = document.getElementById("btn-email-change");
+    const emailMsg = document.getElementById("email-change-msg");
+
+    function formatLongDate(ms) {
+      if (!ms || !Number.isFinite(ms)) return "";
+      try {
+        return new Date(ms).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+      } catch (_) {
+        return new Date(ms).toISOString().slice(0, 10);
+      }
+    }
+
+    function formatPrice(amount, currency) {
+      if (typeof amount !== "number") return "";
+      const cur = String(currency || "usd").toUpperCase();
+      try {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: cur,
+        }).format(amount / 100);
+      } catch (_) {
+        return "$" + (amount / 100).toFixed(2);
+      }
+    }
+
+    function buildStatusText(item) {
+      const dateStr = formatLongDate(item.endsAt);
+      let line = "";
+      if (item.ended) {
+        line = dateStr ? "Ended on " + dateStr + "." : "Ended.";
+      } else if (item.billing === "subscription") {
+        if (item.autoRenews === true) {
+          line = "Renews automatically on " + dateStr + ".";
+        } else if (item.autoRenews === false) {
+          line = "Ends on " + dateStr + ". It won't renew.";
+        } else {
+          line = "Paid through " + dateStr + ".";
+        }
+      } else if (item.billing === "once") {
+        line = "Paid once. It won't renew by itself. Your license works until " + dateStr + ".";
+      } else if (item.source === "trial") {
+        line = "Free trial until " + dateStr + ".";
+      } else {
+        line = "Free until " + dateStr + ".";
+      }
+      if (!item.isBuyer && item.source !== "trial" && item.source !== "dashboard") {
+        line += " Whoever bought this license handles billing and renewal.";
+      }
+      return line;
+    }
+
+    function clearEl(el) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    function makeEl(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    async function openBilling(groupId, btn, cardMsg) {
+      btn.disabled = true;
+      cardMsg.textContent = "Opening billing…";
+      cardMsg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/group/billing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ groupToken: ownerToken + "." + groupId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not open billing.");
+        if (data.url) {
+          window.location.href = data.url;
+          return;
+        }
+        cardMsg.textContent = data.message || "Check your email for a billing link.";
+        cardMsg.className = "sl-msg ok";
+      } catch (err) {
+        cardMsg.textContent = (err && err.message) || "Could not open billing.";
+        cardMsg.className = "sl-msg err";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function startRenew(groupId, choice, btn, cardMsg) {
+      btn.disabled = true;
+      cardMsg.textContent = "Opening checkout…";
+      cardMsg.className = "sl-msg";
+      try {
+        const body = { groupToken: ownerToken + "." + groupId };
+        if (choice) body.choice = choice;
+        const res = await fetch(apiBase + "/group/renew", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not start renewal.");
+        if (data.url) {
+          window.location.href = data.url;
+          return;
+        }
+      } catch (err) {
+        cardMsg.textContent = (err && err.message) || "Could not start renewal.";
+        cardMsg.className = "sl-msg err";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function seats(n) {
+      return n + " student seat" + (n === 1 ? "" : "s");
+    }
+
+    function renderCard(lic, group) {
+      const item = lic || group;
+      const groupId = lic ? lic.groupId : group.id;
+      const isMe = item.kind === "me";
+      const isBuyer = Boolean(lic ? lic.isBuyer : group && group.isBuyer);
+      const card = makeEl("div", "card sl-card");
+
+      let heading = "Class license";
+      if (isMe) {
+        heading = "Just for me license";
+      } else if (group && !lic) {
+        heading = (group.count === 1 ? "Class license you bought" : group.count + " class licenses you bought") + " (" + seats(group.size) + (group.count === 1 ? "" : " each") + ")";
+      } else if (lic) {
+        heading = "Class license (" + seats(lic.size) + ")";
+      }
+      card.appendChild(makeEl("h2", "", heading));
+      card.appendChild(makeEl("p", "sl-status-line", buildStatusText(Object.assign({}, item, { isBuyer }))));
+
+      const cardMsg = makeEl("div", "sl-msg");
+      cardMsg.setAttribute("aria-live", "polite");
+
+      let eduValEl = null;
+      let stuValEl = null;
+
+      if (lic) {
+        const grid = makeEl("div", "sl-code-grid");
+        if (!isMe) {
+          const eduBox = makeEl("div", "sl-code-box");
+          eduBox.appendChild(makeEl("div", "sl-code-label", "Educator Code"));
+          eduValEl = makeEl("div", "sl-code-val", lic.educatorCode || "—");
+          eduBox.appendChild(eduValEl);
+          grid.appendChild(eduBox);
+        }
+        const stuBox = makeEl("div", "sl-code-box");
+        stuBox.appendChild(makeEl("div", "sl-code-label", isMe ? "Your code" : "Student Code"));
+        stuValEl = makeEl("div", "sl-code-val", lic.studentCode || "—");
+        stuBox.appendChild(stuValEl);
+        grid.appendChild(stuBox);
+        card.appendChild(grid);
+      }
+
+      const actions = makeEl("div", "sl-card-actions");
+
+      // Replace codes (owner only, not ended)
+      let confirmBox = null;
+      if (lic && !lic.ended) {
+        const replaceBtn = makeEl("button", "btn btn-outline", isMe ? "Replace code" : "Replace codes");
+        replaceBtn.type = "button";
+        replaceBtn.addEventListener("click", function () {
+          if (confirmBox) confirmBox.hidden = false;
+          cardMsg.textContent = "";
+          cardMsg.className = "sl-msg";
+        });
+        actions.appendChild(replaceBtn);
+
+        confirmBox = makeEl("div", "sl-confirm-box");
+        confirmBox.hidden = true;
+        const promptText = isMe
+          ? "Your old code will stop working everywhere."
+          : "Your old codes will stop working everywhere, and your students will need the new Student Code.";
+        confirmBox.appendChild(makeEl("p", "sl-muted", promptText));
+        const confirmRow = makeEl("div", "sl-row");
+        const yesBtn = makeEl("button", "btn btn-ink", isMe ? "Replace my code" : "Replace codes");
+        yesBtn.type = "button";
+        const cancelBtn = makeEl("button", "btn btn-outline", "Cancel");
+        cancelBtn.type = "button";
+        cancelBtn.addEventListener("click", function () {
+          confirmBox.hidden = true;
+        });
+        yesBtn.addEventListener("click", async function () {
+          yesBtn.disabled = true;
+          cardMsg.textContent = "Replacing…";
+          cardMsg.className = "sl-msg";
+          try {
+            const res = await fetch(apiBase + "/owner/replace-codes", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token: ownerToken, licenseId: lic.id }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Could not replace codes.");
+            if (eduValEl && data.educatorCode) eduValEl.textContent = data.educatorCode;
+            if (stuValEl && data.studentCode) stuValEl.textContent = data.studentCode;
+            confirmBox.hidden = true;
+            cardMsg.textContent = data.message || "Codes replaced.";
+            cardMsg.className = "sl-msg ok";
+          } catch (err) {
+            cardMsg.textContent = (err && err.message) || "Could not replace codes.";
+            cardMsg.className = "sl-msg err";
+          } finally {
+            yesBtn.disabled = false;
+          }
+        });
+        confirmRow.appendChild(yesBtn);
+        confirmRow.appendChild(cancelBtn);
+        confirmBox.appendChild(confirmRow);
+      }
+
+      // Trial upsell button
+      if (item.source === "trial" && !item.ended) {
+        const seeBtn = makeEl("a", "btn btn-ink", "See licenses");
+        seeBtn.href = "/support/#subscribe";
+        seeBtn.setAttribute("referrerpolicy", "no-referrer");
+        actions.appendChild(seeBtn);
+      }
+
+      // Billing button (buyer + active subscription)
+      if (isBuyer && item.billing === "subscription" && !item.ended) {
+        const billBtn = makeEl("button", "btn btn-outline", "Manage billing");
+        billBtn.type = "button";
+        billBtn.addEventListener("click", function () {
+          openBilling(groupId, billBtn, cardMsg);
+        });
+        actions.appendChild(billBtn);
+      }
+
+      // Renew buttons (buyer + paid once)
+      if (isBuyer && item.billing === "once") {
+        const opts = Array.isArray(item.renewOptions) ? item.renewOptions : [];
+        if (opts.length > 0) {
+          for (const opt of opts) {
+            const priceText = formatPrice(opt.amount, opt.currency);
+            const label = isMe
+              ? "Renew (" + opt.label + (priceText ? ", " + priceText : "") + ")"
+              : "Renew for a year" + (priceText ? " (" + priceText + ")" : "");
+            const renewBtn = makeEl("button", "btn btn-ink", label);
+            renewBtn.type = "button";
+            renewBtn.addEventListener("click", function () {
+              startRenew(groupId, opt.choice, renewBtn, cardMsg);
+            });
+            actions.appendChild(renewBtn);
+          }
+        } else {
+          const fallbackBtn = makeEl("button", "btn btn-ink", "Renew");
+          fallbackBtn.type = "button";
+          fallbackBtn.addEventListener("click", function () {
+            startRenew(groupId, "year", fallbackBtn, cardMsg);
+          });
+          actions.appendChild(fallbackBtn);
+        }
+      }
+
+      // Group page link (buyer + class group only)
+      if (isBuyer && !isMe && groupId) {
+        const groupLink = makeEl("a", "btn btn-outline", "Open group page");
+        groupLink.href = "/group/#" + encodeURIComponent(ownerToken + "." + groupId);
+        groupLink.setAttribute("referrerpolicy", "no-referrer");
+        actions.appendChild(groupLink);
+      }
+
+      if (actions.childNodes.length > 0) card.appendChild(actions);
+      if (confirmBox) card.appendChild(confirmBox);
+      card.appendChild(cardMsg);
+      return card;
+    }
+
+    async function load() {
+      if (!ownerToken) {
+        msgEl.textContent = "Open the link in your email again.";
+        msgEl.className = "sl-msg err";
+        return;
+      }
+      msgEl.textContent = "Loading your licenses…";
+      msgEl.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/owner/view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: ownerToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "This link has expired. Ask for a new one.");
+        msgEl.textContent = "";
+        clearEl(cardsEl);
+
+        const licenses = Array.isArray(data.licenses) ? data.licenses : [];
+        const groups = Array.isArray(data.groups) ? data.groups : [];
+        const groupById = new Map();
+        for (const g of groups) groupById.set(g.id, g);
+
+        // Merge owner + buyer into one card per group/license.
+        const usedGroupIds = new Set();
+        for (const l of licenses) {
+          const g = groupById.get(l.groupId) || null;
+          if (g) usedGroupIds.add(g.id);
+          cardsEl.appendChild(renderCard(l, g));
+        }
+        for (const g of groups) {
+          if (usedGroupIds.has(g.id)) continue;
+          cardsEl.appendChild(renderCard(null, g));
+        }
+
+        if (cardsEl.childNodes.length === 0) {
+          const empty = makeEl("div", "card sl-card");
+          empty.appendChild(makeEl("p", "sl-muted", "No active or ended licenses were found for this address."));
+          cardsEl.appendChild(empty);
+        }
+
+        if (data.email) {
+          currentEmailText.textContent = data.email;
+          emailCard.hidden = false;
+        }
+      } catch (err) {
+        msgEl.textContent = (err && err.message) || "This link has expired. Ask for a new one.";
+        msgEl.className = "sl-msg err";
+      }
+    }
+
+    emailForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const newEmail = newEmailIn.value.trim();
+      emailBtn.disabled = true;
+      emailMsg.textContent = "Sending confirm link…";
+      emailMsg.className = "sl-msg";
+      try {
+        const res = await fetch(apiBase + "/owner/email-start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: ownerToken, newEmail }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not start email change.");
+        emailMsg.textContent = data.message || ("Check " + newEmail + " for a link to confirm it.");
+        emailMsg.className = "sl-msg ok";
+      } catch (err) {
+        emailMsg.textContent = (err && err.message) || "Could not start email change.";
+        emailMsg.className = "sl-msg err";
+      } finally {
+        emailBtn.disabled = false;
+      }
+    });
+
+    load();
+  })();
+</script>

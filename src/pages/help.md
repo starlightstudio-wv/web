@@ -28,7 +28,7 @@ A **Just for me** license comes with one code. It unlocks every lesson and most 
 
 **To switch to a different browser,** open the [unlock page](/unlock/) in one you no longer need, and press and hold **Lock this browser**. Its place opens up right away. Your work stays in that browser, so save it to a file first. If you can't get to that browser, its place opens up by itself after 12 hours without use.
 
-**To replace your code,** use **Email me my codes** on the [unlock page](/unlock/). The email has your code and a link to replace it. Use the link if someone else has your code, or if you're locked out. The old code stops working, and we email you a new one. The link works for 24 hours, and you can ask for the email once a day.
+**To replace your code,** choose **Email me my license link** on the [unlock page](/unlock/). Open the link, and choose **Replace code**. Do this if someone else has your code, or if you're locked out. The old code stops working, and you get a new one right away.
 
 ### For a class: two codes
 
@@ -42,7 +42,7 @@ A class license comes with two codes, and we email both to the license's owner:
 - **Free trial:** on the [unlock page](/unlock/), tap **Try Starlight Studio free** and enter your email. Confirm it from the email we send, and we'll email your codes. A trial lasts 14 days, has 30 student seats, and is limited to one per email address.
 - **Free for some teachers:** if you teach a college or adult class, and your students each buy **Just for me**, [email us for a free Educator Code](/support/#free-educator).
 - **From a school or workshop:** whoever bought the licenses can send you a claim link. Open it, enter your email, and confirm it from the email we send. We'll email your codes.
-- **Just for me:** choose it on the [support page](/support/#subscribe), for one semester (5 months) or one year, and pay on Stripe's checkout page. We'll email your code to the address you used at checkout. It's one payment, and it never renews. To keep going after it ends, buy another one, and enter the new code in the same browser. Your work will still be there.
+- **Just for me:** choose it on the [support page](/support/#subscribe), for one semester (5 months) or one year, and pay on Stripe's checkout page. We'll email your code to the address you used at checkout. It's one payment, and it won't renew by itself. To keep going, [renew it](#managing-your-license), and your code stays the same.
 - **For my class:** choose a size on the [support page](/support/#subscribe), and pay on Stripe's checkout page. We'll email you a [group page](#license-groups) link and a claim link. Open the claim link, enter your email, and confirm it from the email we send. Then we'll email your codes. This works the same way for one license or many.
 
 ### Using a code
@@ -85,14 +85,21 @@ If you have a **Just for me** code, see [how to switch browsers or replace your 
 
 ## Managing your license
 
-These are on the [unlock page](/unlock/), on a browser that has your Educator Code.
+Everything about your license is on one private page. To open it, go to the [unlock page](/unlock/), choose **Email me my license link**, and enter the email address for your license. This works for everyone: **Just for me**, class licenses, free licenses, trials, and people who bought licenses for others. The link works for 24 hours, and you can ask for it 3 times a day. Keep it private, because anyone who has it can manage your licenses.
 
-- **Replace codes:** emails the license's owner a link that makes a new Educator Code and a new Student Code. Nothing changes until the owner opens the link and presses the button. Then the old codes stop working, and the new ones arrive by email. The link works for 24 hours. Use it if a code was shared with people it shouldn't be. Your students will need the new Student Code.
-- **Change email:** moves the license to a new owner email. We email the new address to confirm it, then email the current address, which can approve, cancel, or replace the codes. **The change happens only if the current address approves it** within 7 days; otherwise nothing changes. If you can no longer get into the current owner email, contact us.
+On that page, you can:
+
+- **See your codes,** and the date your license ends or renews.
+- **Replace codes:** makes new codes, and the old ones stop working right away. We email you the new ones too. Use it if a code was shared with people it shouldn't be. For a class license, your students will need the new Student Code. You can do this 3 times a day.
+- **Change email:** moves all your licenses and license groups to a new email address. We email the new address a link, and nothing changes until you open it and confirm. If you can no longer get into your old email, contact us.
+- **Manage billing:** opens Stripe's billing page, where you can change or cancel a subscription.
+- **Renew:** if you paid once, your license won't renew by itself. You can renew it at any time, and the new time is added to the end. Your codes stay the same. We'll email you a reminder about 14 days before it ends.
+
+If someone else bought your license, they handle billing and renewal.
 
 ## Lost codes
 
-On the [unlock page](/unlock/), tap **Email me my codes** and enter the license's owner email. If it owns any licenses, we'll email their codes. You can ask once a day. For a **Just for me** code, the email also has a link to replace it.
+On the [unlock page](/unlock/), choose **Email me my license link**, and enter the email address for your license. Your codes are on the page it opens.
 
 ## License groups
 
@@ -102,9 +109,9 @@ When a school or workshop gets several licenses together, they come as a **licen
 - **Release** a license: its codes stop working, and it can be claimed again (claiming always gives new codes); and
 - **Replace claim link**, so the old claim link stops working.
 
-For a subscription, the group page also has **Manage billing**. It emails a billing link to the license manager's email, so only the manager can open Stripe's billing page. The link works for a day. To change how many licenses you have, choose **Update subscription**, pick your current size again, then change the quantity. Receipts come by email from Stripe after each payment, and your order history is on [Link](https://link.com), where you sign in with your email.
+For a subscription, the group page also has **Manage billing**. If you came from your license page, it opens Stripe's billing page. If you used the group page link, it emails a billing link to the license manager instead, so only the manager can open it. That link works for a day. To change how many licenses you have, choose **Update subscription**, pick your current size again, then change the quantity. Receipts come by email from Stripe after each payment, and your order history is on [Link](https://link.com), where you sign in with your email.
 
-If you lose the group page link, email us and we'll send it to the license manager's email.
+If you lose the group page link, choose **Email me my license link** on the [unlock page](/unlock/), and enter the license manager's email. The page it opens has **Open group page** and **Manage billing**. For licenses paid for once, it has **Renew** too.
 
 ## Keeping your license and work safe
 

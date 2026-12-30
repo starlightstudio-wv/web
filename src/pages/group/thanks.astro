@@ -32,7 +32,9 @@ import Base from '../../layouts/Base.astro';
       const help = document.getElementById("thanks-help");
       if (eyebrow) eyebrow.textContent = "Renewal Received";
       if (lead) {
-        lead.textContent = "Thank you! Your license group is renewed for another year. Your codes stay the same, so there's nothing else to do.";
+        lead.textContent = params.has("me")
+          ? "Thank you! Your license is renewed. Your code stays the same, so there's nothing else to do."
+          : "Thank you! Your license group is renewed for another year. Your codes stay the same, so there's nothing else to do.";
       }
       if (body) {
         body.textContent = "You can close this page whenever you're ready.";

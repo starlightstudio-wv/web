@@ -123,14 +123,8 @@ import Base from '../layouts/Base.astro';
           addButton("Start trial", "btn-ink", "");
         } else if (data.purpose === "email-change") {
           titleEl.textContent = "Confirm Your New Email";
-          introEl.textContent = "Press the button below to confirm this new owner email" + tail + ". The current owner email must approve this change within 7 days. Nothing changes unless they do.";
+          introEl.textContent = "Press the button below to move your Starlight Studio licenses and license groups to this email address. Old links sent to the previous address will stop working.";
           addButton("Confirm new email", "btn-ink", "");
-        } else if (data.purpose === "email-change-review") {
-          titleEl.textContent = "Review Owner Email Change";
-          introEl.textContent = "An owner email change was requested for your license" + tail + ". Nothing changes unless you approve it. Choose what to do:";
-          addButton("Approve now", "btn-ink", "approve");
-          addButton("Cancel", "btn-outline", "cancel");
-          addButton("Replace codes", "btn-outline", "replace");
         } else if (data.purpose === "replace-codes" && data.justForMe) {
           titleEl.textContent = "Replace Your Code";
           introEl.textContent = "Press the button below to get a new Just for me code by email. The old code stops working, and any browser using it locks the next time it checks in online. Then enter the new code in your own browsers.";

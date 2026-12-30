@@ -103,7 +103,6 @@ import Base from '../layouts/Base.astro';
     const renewBtn = document.getElementById("renew-year-btn");
     const newClaimBox = document.getElementById("new-claim-box");
     const newClaimUrl = document.getElementById("new-claim-url");
-    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
     function esc(v) {
       return String(v == null ? "" : v)
@@ -142,47 +141,63 @@ import Base from '../layouts/Base.astro';
           '<div class="sl-stat"><strong>' + (g.hasClaimLink ? "Active" : "None") + "</strong>Claim link</div>";
 
         billingBtn.hidden = g.billing !== "subscription";
-        const renewWindowOpen = g.billing === "once" && g.endsAt && (g.endsAt - Date.now() <= THIRTY_DAYS_MS);
-        renewBtn.hidden = !renewWindowOpen;
+        renewBtn.hidden = !(g.billing === "once" && g.status === "active" && g.kind !== "me");
 
         const rows = data.licenses || [];
-        list.innerHTML = rows.length
-          ? rows
-              .map(function (l) {
-                if (l.status !== "claimed") {
-                  return '<li><div class="sl-lic-who"><strong>Not claimed yet</strong>' +
-                    '<span>Anyone with the claim link can claim it.</span></div></li>';
+        list.innerHTML = "";
+        if (!rows.length) {
+          const li = document.createElement("li");
+          li.className = "sl-muted";
+          li.textContent = "No licenses in this group.";
+          list.appendChild(li);
+        } else {
+          rows.forEach(function (l) {
+            const li = document.createElement("li");
+            const who = document.createElement("div");
+            who.className = "sl-lic-who";
+            const strong = document.createElement("strong");
+            const span = document.createElement("span");
+            if (l.status !== "claimed") {
+              strong.textContent = "Not claimed yet";
+              span.textContent = "Anyone with the claim link can claim it.";
+              who.appendChild(strong);
+              who.appendChild(span);
+              li.appendChild(who);
+            } else {
+              const claimed = l.claimedAt ? new Date(l.claimedAt).toLocaleDateString() : "";
+              strong.textContent = l.ownerEmail || "";
+              span.textContent = "Claimed" + (claimed ? " " + claimed : "");
+              who.appendChild(strong);
+              who.appendChild(span);
+              li.appendChild(who);
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "btn btn-outline btn-release";
+              btn.textContent = "Release";
+              btn.addEventListener("click", async function () {
+                btn.disabled = true;
+                try {
+                  const r = await fetch(apiBase + "/group/release", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ groupToken: groupToken, licenseId: l.id }),
+                  });
+                  const d = await r.json().catch(() => ({}));
+                  if (!r.ok) throw new Error(d.error || "Could not release license.");
+                  msg.textContent = "License released. Its codes have stopped working.";
+                  msg.className = "sl-msg ok";
+                  await loadGroup();
+                } catch (err) {
+                  msg.textContent = err.message || "Could not release license.";
+                  msg.className = "sl-msg err";
+                  btn.disabled = false;
                 }
-                const claimed = l.claimedAt ? new Date(l.claimedAt).toLocaleDateString() : "";
-                return '<li><div class="sl-lic-who"><strong>' + esc(l.ownerEmail) + '</strong>' +
-                  '<span>Claimed' + (claimed ? " " + esc(claimed) : "") + '</span></div>' +
-                  '<button type="button" class="btn btn-outline btn-release" data-id="' + esc(l.id) + '">Release</button></li>';
-              })
-              .join("")
-          : '<li class="sl-muted">No licenses in this group.</li>';
-
-        list.querySelectorAll(".btn-release").forEach(function (b) {
-          b.addEventListener("click", async function () {
-            const licId = b.dataset.id;
-            b.disabled = true;
-            try {
-              const r = await fetch(apiBase + "/group/release", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ groupToken: groupToken, licenseId: licId }),
               });
-              const d = await r.json().catch(() => ({}));
-              if (!r.ok) throw new Error(d.error || "Could not release license.");
-              msg.textContent = "License released. Its codes have stopped working.";
-              msg.className = "sl-msg ok";
-              await loadGroup();
-            } catch (err) {
-              msg.textContent = err.message || "Could not release license.";
-              msg.className = "sl-msg err";
-              b.disabled = false;
+              li.appendChild(btn);
             }
+            list.appendChild(li);
           });
-        });
+        }
       } catch (err) {
         msg.textContent = err.message || "Could not load this license group.";
         msg.className = "sl-msg err";
@@ -223,7 +238,11 @@ import Base from '../layouts/Base.astro';
           body: JSON.stringify({ groupToken: groupToken }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Could not send billing link.");
+        if (!res.ok) throw new Error(data.error || "Could not open billing.");
+        if (data.url) {
+          window.location.href = data.url;
+          return;
+        }
         msg.textContent = data.message || "We emailed a billing link to the license manager's email.";
         msg.className = "sl-msg ok";
       } catch (err) {

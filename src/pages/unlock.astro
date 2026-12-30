@@ -58,28 +58,7 @@ import Subscribe from '../components/Subscribe.astro';
         <div id="free-seats-msg" class="sl-msg" aria-live="polite"></div>
 
         <div class="sl-owner-block">
-          <h3>Change email</h3>
-          <p class="sl-muted">Move ownership of this license to a new email address. The current owner email must approve the change. If you&#39;ve lost access to the current owner email, contact <a href="/help/">support</a>.</p>
-          <form id="owner-email-form" class="sl-row">
-            <label class="sr-only" for="owner-email-in">New owner email</label>
-            <input id="owner-email-in" class="sl-input" type="email" placeholder="new-email@example.com" autocomplete="email" required />
-            <button type="submit" id="btn-owner-email" class="btn btn-outline">Change email</button>
-          </form>
-          <div id="owner-email-msg" class="sl-msg" aria-live="polite"></div>
-        </div>
-
-        <div class="sl-owner-block">
-          <h3>Replace codes</h3>
-          <p class="sl-muted">Makes a new Educator Code and a new Student Code. The old ones stop working everywhere. We email the license&#39;s owner a link, and nothing changes until they open it.</p>
-          <button type="button" id="btn-replace-codes" class="btn btn-outline">Replace codes</button>
-          <div id="replace-codes-confirm" class="sl-confirm-box" hidden>
-            <p style="margin:0 0 10px;font-size:15px;">Email the owner a link to replace the codes? Your Student Code will change too, and students will need the new one.</p>
-            <div class="sl-row">
-              <button type="button" id="btn-replace-codes-yes" class="btn btn-ink">Email the link</button>
-              <button type="button" id="btn-replace-codes-no" class="btn btn-outline">Cancel</button>
-            </div>
-          </div>
-          <div id="replace-codes-msg" class="sl-msg" aria-live="polite"></div>
+          <p class="sl-muted" style="margin:0;">To replace your codes or change your email, use <a href="#recover-card" id="link-license-link"><strong>Email me my license link</strong></a>.</p>
         </div>
       </div>
 
@@ -97,13 +76,12 @@ import Subscribe from '../components/Subscribe.astro';
       <Subscribe hidden />
 
       <div class="card sl-card" id="recover-card">
-        <h2>Email me my codes</h2>
-        <p class="sl-muted">Lost your code? Enter the email address for your license, and we&#39;ll email its codes (up to once a day).</p>
-        <p class="sl-muted"><strong>Locked out, or is someone else using your Just for me code?</strong> The same email has a link to replace it.</p>
+        <h2>Email me my license link</h2>
+        <p class="sl-muted">Enter the email address for your license. We&#39;ll email a private link (good for 24 hours) where you can see your codes, replace them, change your email, manage billing, or renew.</p>
         <form id="recover-form" class="sl-row">
           <label class="sr-only" for="recover-email-in">Email address</label>
           <input id="recover-email-in" class="sl-input" type="email" placeholder="you@example.com" autocomplete="email" required />
-          <button type="submit" id="btn-recover" class="btn btn-outline">Email me my codes</button>
+          <button type="submit" id="btn-recover" class="btn btn-outline">Email me my license link</button>
         </form>
         <div id="recover-msg" class="sl-msg" aria-live="polite"></div>
       </div>
@@ -259,8 +237,6 @@ import Subscribe from '../components/Subscribe.astro';
     const trialCard = document.getElementById("trial-card");
     const subscribeCard = document.getElementById("subscribe");
     const noCodeLine = document.getElementById("no-code-line");
-    const replaceConfirm = document.getElementById("replace-codes-confirm");
-    const replaceMsg = document.getElementById("replace-codes-msg");
     const classLinkFillMsg = document.getElementById("class-link-fill-msg");
     const classLinkText = document.getElementById("class-link-text");
     const copyClassLinkBtn = document.getElementById("btn-copy-class-link");
@@ -503,52 +479,13 @@ import Subscribe from '../components/Subscribe.astro';
       });
     }
 
-    document.getElementById("owner-email-form").addEventListener("submit", async function (e) {
-      e.preventDefault();
-      const msg = document.getElementById("owner-email-msg");
-      const btn = document.getElementById("btn-owner-email");
-      const newEmail = document.getElementById("owner-email-in").value.trim();
-      btn.disabled = true;
-      msg.textContent = "Sending confirm link…";
-      msg.className = "sl-msg";
-      try {
-        const data = await window.StarlightLicense.startEmailChange(newEmail);
-        msg.textContent = (data && data.message) || "Check your new email address for a confirm link.";
-        msg.className = "sl-msg ok";
-      } catch (err) {
-        msg.textContent = (err && err.message) || "Could not start email change.";
-        msg.className = "sl-msg err";
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("btn-replace-codes").addEventListener("click", function () {
-      replaceConfirm.hidden = false;
-      replaceMsg.textContent = "";
-      replaceMsg.className = "sl-msg";
-    });
-    document.getElementById("btn-replace-codes-no").addEventListener("click", function () {
-      replaceConfirm.hidden = true;
-    });
-    document.getElementById("btn-replace-codes-yes").addEventListener("click", async function () {
-      const yesBtn = document.getElementById("btn-replace-codes-yes");
-      yesBtn.disabled = true;
-      replaceMsg.textContent = "Sending the link…";
-      replaceMsg.className = "sl-msg";
-      try {
-        await window.StarlightLicense.replaceCodes();
-        replaceConfirm.hidden = true;
-        replaceMsg.textContent =
-          "Check the owner email. It has a link that replaces the codes, and it works for 24 hours.";
-        replaceMsg.className = "sl-msg ok";
-      } catch (err) {
-        replaceMsg.textContent = (err && err.message) || "Could not send the link.";
-        replaceMsg.className = "sl-msg err";
-      } finally {
-        yesBtn.disabled = false;
-      }
-    });
+    const licenseLinkJump = document.getElementById("link-license-link");
+    if (licenseLinkJump) {
+      licenseLinkJump.addEventListener("click", function (e) {
+        e.preventDefault();
+        showRecoverCard();
+      });
+    }
 
     document.getElementById("trial-form").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -585,17 +522,17 @@ import Subscribe from '../components/Subscribe.astro';
       msg.textContent = "Checking…";
       msg.className = "sl-msg";
       try {
-        const res = await fetch(apiBase + "/recover", {
+        const res = await fetch(apiBase + "/owner/link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Could not send codes.");
-        msg.textContent = data.message || "If that address has licenses, they're on their way.";
+        if (!res.ok) throw new Error(data.error || "Could not send link.");
+        msg.textContent = data.message || "If that address has licenses, a link is on its way.";
         msg.className = "sl-msg ok";
       } catch (err) {
-        msg.textContent = err.message || "Could not send codes.";
+        msg.textContent = err.message || "Could not send link.";
         msg.className = "sl-msg err";
       } finally {
         btn.disabled = false;
