@@ -26,6 +26,11 @@ lessons:
     summary: "Temperature, internal energy, and heat, and why ice stays at 0 °C while it melts."
     url: /learn/energy/heat-lesson.html
     topic: Energy
+  - title: Heat Transfer
+    part: Thermal Physics
+    summary: "Conduction, convection, and radiation, and how the greenhouse effect warms Earth."
+    url: /learn/energy/heat-transfer-lesson.html
+    topic: Energy
   - title: Nuclear Energy
     part: Energy Sources
     summary: "Fission and fusion, how reactors work, three accidents, and the questions of fuel, waste, and risk."
@@ -37,6 +42,6 @@ Where does your electricity come from, and what does it cost the world to make i
 
 It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
 
-**The course is growing.** Heat and Nuclear Energy are open now. Lessons on heat transfer, gases, engines, efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
+**The course is growing.** Heat, Heat Transfer, and Nuclear Energy are open now. Lessons on gases, engines, efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
 
 **What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).
