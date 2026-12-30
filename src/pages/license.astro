@@ -66,6 +66,10 @@ import Base from '../layouts/Base.astro';
     color: var(--text);
     font: 500 16px var(--font);
   }
+  .lic-stack .sl-seats { margin: 0 0 4px; font-weight: 700; }
+  .lic-stack .sl-codes + .sl-codes { margin-top: 18px; }
+  .lic-stack .sl-manager { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line-2); }
+  .lic-stack .sl-msg:empty { min-height: 0; margin: 0; }
   .lic-stack .sl-code-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -184,14 +188,16 @@ import Base from '../layouts/Base.astro';
           line = "Paid through " + dateStr + ".";
         }
       } else if (item.billing === "once") {
-        line = "Paid once. It won't renew by itself. Your license works until " + dateStr + ".";
+        line = "Paid once. It won't renew by itself. Works until " + dateStr + ".";
       } else if (item.source === "trial") {
         line = "Free trial until " + dateStr + ".";
       } else {
         line = "Free until " + dateStr + ".";
       }
-      if (!item.isBuyer && item.source !== "trial" && item.source !== "dashboard") {
-        line += " Whoever bought this license handles billing and renewal.";
+      if (!item.isBuyer && item.source !== "trial") {
+        line += item.source === "dashboard"
+          ? " Someone else manages this license."
+          : " Someone else manages this license, and they handle billing and renewal.";
       }
       return line;
     }
@@ -263,159 +269,163 @@ import Base from '../layouts/Base.astro';
       return n + " student seat" + (n === 1 ? "" : "s");
     }
 
-    function renderCard(lic, group) {
-      const item = lic || group;
-      const groupId = lic ? lic.groupId : group.id;
-      const isMe = item.kind === "me";
-      const isBuyer = Boolean(lic ? lic.isBuyer : group && group.isBuyer);
-      const card = makeEl("div", "card sl-card");
-
-      let heading = "Class license";
-      if (isMe) {
-        heading = "Just for me license";
-      } else if (group && !lic) {
-        heading = (group.count === 1 ? "Class license you bought" : group.count + " class licenses you bought") + " (" + seats(group.size) + (group.count === 1 ? "" : " each") + ")";
-      } else if (lic) {
-        heading = "Class license (" + seats(lic.size) + ")";
+    // One license's codes, with Replace codes. The confirm box opens right under the button.
+    function renderCodes(lic, isMe, title) {
+      const wrap = makeEl("div", "sl-codes");
+      if (title) wrap.appendChild(makeEl("h3", "", title));
+      const grid = makeEl("div", "sl-code-grid");
+      function codeBox(label, value) {
+        const box = makeEl("div", "sl-code-box");
+        box.appendChild(makeEl("div", "sl-code-label", label));
+        const val = makeEl("div", "sl-code-val", value || "—");
+        box.appendChild(val);
+        grid.appendChild(box);
+        return val;
       }
-      card.appendChild(makeEl("h2", "", heading));
-      card.appendChild(makeEl("p", "sl-status-line", buildStatusText(Object.assign({}, item, { isBuyer }))));
+      const eduValEl = isMe ? null : codeBox("Educator Code (just for you)", lic.educatorCode);
+      const stuValEl = codeBox(isMe ? "Your code" : "Student Code (for your class)", lic.studentCode);
+      wrap.appendChild(grid);
+      if (lic.ended) return wrap;
+
+      const codeMsg = makeEl("div", "sl-msg");
+      codeMsg.setAttribute("aria-live", "polite");
+      const actions = makeEl("div", "sl-card-actions");
+      const replaceBtn = makeEl("button", "btn btn-outline", isMe ? "Replace code" : "Replace codes");
+      replaceBtn.type = "button";
+      actions.appendChild(replaceBtn);
+      const confirmBox = makeEl("div", "sl-confirm-box");
+      confirmBox.hidden = true;
+      confirmBox.appendChild(makeEl("p", "sl-muted", isMe
+        ? "Your old code will stop working everywhere."
+        : "Your old codes will stop working everywhere, and your students will need the new Student Code."));
+      const confirmRow = makeEl("div", "sl-row");
+      const yesBtn = makeEl("button", "btn btn-ink", isMe ? "Replace my code" : "Replace my codes");
+      yesBtn.type = "button";
+      const cancelBtn = makeEl("button", "btn btn-outline", "Cancel");
+      cancelBtn.type = "button";
+      confirmRow.appendChild(yesBtn);
+      confirmRow.appendChild(cancelBtn);
+      confirmBox.appendChild(confirmRow);
+      replaceBtn.addEventListener("click", function () {
+        confirmBox.hidden = false;
+        codeMsg.textContent = "";
+      });
+      cancelBtn.addEventListener("click", function () {
+        confirmBox.hidden = true;
+      });
+      yesBtn.addEventListener("click", async function () {
+        yesBtn.disabled = true;
+        codeMsg.textContent = "Replacing…";
+        codeMsg.className = "sl-msg";
+        try {
+          const res = await fetch(apiBase + "/owner/replace-codes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: ownerToken, licenseId: lic.id }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Could not replace codes.");
+          if (eduValEl && data.educatorCode) eduValEl.textContent = data.educatorCode;
+          if (data.studentCode) stuValEl.textContent = data.studentCode;
+          confirmBox.hidden = true;
+          codeMsg.textContent = data.message || "Codes replaced.";
+          codeMsg.className = "sl-msg ok";
+        } catch (err) {
+          codeMsg.textContent = (err && err.message) || "Could not replace codes.";
+          codeMsg.className = "sl-msg err";
+        } finally {
+          yesBtn.disabled = false;
+        }
+      });
+      wrap.appendChild(actions);
+      wrap.appendChild(confirmBox);
+      wrap.appendChild(codeMsg);
+      return wrap;
+    }
+
+    // One card for a group this person manages (with any of its licenses they own), or for a license someone else manages.
+    function renderCard(mine, group) {
+      const item = group || mine[0];
+      const isMe = item.kind === "me";
+      const many = Boolean(group) && group.count > 1;
+      const card = makeEl("div", "card sl-card");
+      card.appendChild(makeEl("h2", "", isMe
+        ? "Just for me license"
+        : many
+          ? "License group: " + group.count + " class licenses"
+          : "Class license"));
+      if (!isMe) card.appendChild(makeEl("p", "sl-seats", seats(item.size) + (many ? " for each license" : "")));
+      card.appendChild(makeEl("p", "sl-status-line", buildStatusText(item)));
+
+      if (many && mine.length) {
+        card.appendChild(makeEl("p", "sl-muted", mine.length === 1
+          ? "One of these licenses is yours."
+          : mine.length + " of these licenses are yours."));
+      }
+      mine.forEach(function (lic, i) {
+        const title = many ? (mine.length > 1 ? "Your license " + (i + 1) : "Your license") : "";
+        card.appendChild(renderCodes(lic, isMe, title));
+      });
 
       const cardMsg = makeEl("div", "sl-msg");
       cardMsg.setAttribute("aria-live", "polite");
-
-      let eduValEl = null;
-      let stuValEl = null;
-
-      if (lic) {
-        const grid = makeEl("div", "sl-code-grid");
-        if (!isMe) {
-          const eduBox = makeEl("div", "sl-code-box");
-          eduBox.appendChild(makeEl("div", "sl-code-label", "Educator Code"));
-          eduValEl = makeEl("div", "sl-code-val", lic.educatorCode || "—");
-          eduBox.appendChild(eduValEl);
-          grid.appendChild(eduBox);
-        }
-        const stuBox = makeEl("div", "sl-code-box");
-        stuBox.appendChild(makeEl("div", "sl-code-label", isMe ? "Your code" : "Student Code"));
-        stuValEl = makeEl("div", "sl-code-val", lic.studentCode || "—");
-        stuBox.appendChild(stuValEl);
-        grid.appendChild(stuBox);
-        card.appendChild(grid);
-      }
-
       const actions = makeEl("div", "sl-card-actions");
 
-      // Replace codes (owner only, not ended)
-      let confirmBox = null;
-      if (lic && !lic.ended) {
-        const replaceBtn = makeEl("button", "btn btn-outline", isMe ? "Replace code" : "Replace codes");
-        replaceBtn.type = "button";
-        replaceBtn.addEventListener("click", function () {
-          if (confirmBox) confirmBox.hidden = false;
-          cardMsg.textContent = "";
-          cardMsg.className = "sl-msg";
-        });
-        actions.appendChild(replaceBtn);
-
-        confirmBox = makeEl("div", "sl-confirm-box");
-        confirmBox.hidden = true;
-        const promptText = isMe
-          ? "Your old code will stop working everywhere."
-          : "Your old codes will stop working everywhere, and your students will need the new Student Code.";
-        confirmBox.appendChild(makeEl("p", "sl-muted", promptText));
-        const confirmRow = makeEl("div", "sl-row");
-        const yesBtn = makeEl("button", "btn btn-ink", isMe ? "Replace my code" : "Replace codes");
-        yesBtn.type = "button";
-        const cancelBtn = makeEl("button", "btn btn-outline", "Cancel");
-        cancelBtn.type = "button";
-        cancelBtn.addEventListener("click", function () {
-          confirmBox.hidden = true;
-        });
-        yesBtn.addEventListener("click", async function () {
-          yesBtn.disabled = true;
-          cardMsg.textContent = "Replacing…";
-          cardMsg.className = "sl-msg";
-          try {
-            const res = await fetch(apiBase + "/owner/replace-codes", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ token: ownerToken, licenseId: lic.id }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || "Could not replace codes.");
-            if (eduValEl && data.educatorCode) eduValEl.textContent = data.educatorCode;
-            if (stuValEl && data.studentCode) stuValEl.textContent = data.studentCode;
-            confirmBox.hidden = true;
-            cardMsg.textContent = data.message || "Codes replaced.";
-            cardMsg.className = "sl-msg ok";
-          } catch (err) {
-            cardMsg.textContent = (err && err.message) || "Could not replace codes.";
-            cardMsg.className = "sl-msg err";
-          } finally {
-            yesBtn.disabled = false;
-          }
-        });
-        confirmRow.appendChild(yesBtn);
-        confirmRow.appendChild(cancelBtn);
-        confirmBox.appendChild(confirmRow);
-      }
-
-      // Trial upsell button
-      if (item.source === "trial" && !item.ended) {
+      if (item.source === "trial") {
         const seeBtn = makeEl("a", "btn btn-ink", "See licenses");
         seeBtn.href = "/support/#subscribe";
         seeBtn.setAttribute("referrerpolicy", "no-referrer");
         actions.appendChild(seeBtn);
+        card.appendChild(actions);
+        return card;
       }
+      if (!group) return card;
 
-      // Billing button (buyer + active subscription)
-      if (isBuyer && item.billing === "subscription" && !item.ended) {
+      if (group.billing === "subscription" && !group.ended) {
         const billBtn = makeEl("button", "btn btn-outline", "Manage billing");
         billBtn.type = "button";
         billBtn.addEventListener("click", function () {
-          openBilling(groupId, billBtn, cardMsg);
+          openBilling(group.id, billBtn, cardMsg);
         });
         actions.appendChild(billBtn);
       }
-
-      // Renew buttons (buyer + paid once)
-      if (isBuyer && item.billing === "once") {
-        const opts = Array.isArray(item.renewOptions) ? item.renewOptions : [];
-        if (opts.length > 0) {
-          for (const opt of opts) {
-            const priceText = formatPrice(opt.amount, opt.currency);
-            const label = isMe
-              ? "Renew (" + opt.label + (priceText ? ", " + priceText : "") + ")"
-              : "Renew for a year" + (priceText ? " (" + priceText + ")" : "");
-            const renewBtn = makeEl("button", "btn btn-ink", label);
-            renewBtn.type = "button";
-            renewBtn.addEventListener("click", function () {
-              startRenew(groupId, opt.choice, renewBtn, cardMsg);
-            });
-            actions.appendChild(renewBtn);
-          }
-        } else {
-          const fallbackBtn = makeEl("button", "btn btn-ink", "Renew");
-          fallbackBtn.type = "button";
-          fallbackBtn.addEventListener("click", function () {
-            startRenew(groupId, "year", fallbackBtn, cardMsg);
+      if (group.billing === "once") {
+        for (const opt of group.renewOptions || []) {
+          const total = typeof opt.amount === "number" ? formatPrice(opt.amount * (isMe ? 1 : group.count), opt.currency) : "";
+          const renewBtn = makeEl("button", "btn btn-ink",
+            (many ? "Renew all " + group.count : "Renew") + " (" + opt.label + (total ? ", " + total : "") + ")");
+          renewBtn.type = "button";
+          renewBtn.addEventListener("click", function () {
+            startRenew(group.id, opt.choice, renewBtn, cardMsg);
           });
-          actions.appendChild(fallbackBtn);
+          actions.appendChild(renewBtn);
         }
       }
 
-      // Group page link (buyer + class group only)
-      if (isBuyer && !isMe && groupId) {
-        const groupLink = makeEl("a", "btn btn-outline", "Open group page");
-        groupLink.href = "/group/#" + encodeURIComponent(ownerToken + "." + groupId);
-        groupLink.setAttribute("referrerpolicy", "no-referrer");
-        actions.appendChild(groupLink);
+      if (isMe) {
+        if (actions.childNodes.length) card.appendChild(actions);
+        card.appendChild(cardMsg);
+        return card;
       }
 
-      if (actions.childNodes.length > 0) card.appendChild(actions);
-      if (confirmBox) card.appendChild(confirmBox);
-      card.appendChild(cardMsg);
+      const box = makeEl("div", "sl-manager");
+      box.appendChild(makeEl("h3", "", many ? "You manage this group" : "You manage this license"));
+      box.appendChild(makeEl("p", "sl-muted",
+        (many
+          ? (mine.length ? "" : "None of these licenses is in your name, so there are no codes to show here. Each teacher sees their own. ") +
+            "On the group page, you can see who has claimed each license, release one so someone else can claim it, or get a new claim link."
+          : item.ended
+            ? "It has ended, so its codes don't work now." + ((group.renewOptions || []).length ? " Renew it, and the same codes will work again." : "")
+          : mine.length
+            ? "To give this license to someone else, open its group page and release it."
+            : "It isn't in your name, so its codes aren't shown here. On its group page, you can see whether it's been claimed, release it, or get a new claim link.")));
+      const groupLink = makeEl("a", "btn btn-outline", "Open group page");
+      groupLink.href = "/group/#" + encodeURIComponent(ownerToken + "." + group.id);
+      groupLink.setAttribute("referrerpolicy", "no-referrer");
+      actions.insertBefore(groupLink, actions.firstChild);
+      box.appendChild(actions);
+      box.appendChild(cardMsg);
+      card.appendChild(box);
       return card;
     }
 
@@ -440,19 +450,12 @@ import Base from '../layouts/Base.astro';
 
         const licenses = Array.isArray(data.licenses) ? data.licenses : [];
         const groups = Array.isArray(data.groups) ? data.groups : [];
-        const groupById = new Map();
-        for (const g of groups) groupById.set(g.id, g);
-
-        // Merge owner + buyer into one card per group/license.
-        const usedGroupIds = new Set();
-        for (const l of licenses) {
-          const g = groupById.get(l.groupId) || null;
-          if (g) usedGroupIds.add(g.id);
-          cardsEl.appendChild(renderCard(l, g));
-        }
+        // Groups this person manages come first, each with their own licenses inside. Then licenses others manage.
         for (const g of groups) {
-          if (usedGroupIds.has(g.id)) continue;
-          cardsEl.appendChild(renderCard(null, g));
+          cardsEl.appendChild(renderCard(licenses.filter((l) => l.groupId === g.id), g));
+        }
+        for (const l of licenses) {
+          if (!groups.some((g) => g.id === l.groupId)) cardsEl.appendChild(renderCard([l], null));
         }
 
         if (cardsEl.childNodes.length === 0) {

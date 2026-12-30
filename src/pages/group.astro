@@ -16,9 +16,12 @@ import Base from '../layouts/Base.astro';
 
   <section class="wrap section">
     <div class="group-stack">
+      <p id="own-codes-line" class="sl-muted" hidden></p>
       <div id="group-msg" class="sl-msg" aria-live="polite"></div>
 
       <div class="card sl-card" id="group-summary" hidden>
+        <h2 id="group-title"></h2>
+        <p class="sl-muted" style="margin-bottom:14px;">You're the license manager.</p>
         <div id="group-kv" class="sl-stats"></div>
         <div class="sl-row">
           <button type="button" id="replace-claim-btn" class="btn btn-outline">Replace claim link</button>
@@ -34,6 +37,7 @@ import Base from '../layouts/Base.astro';
 
       <div class="card sl-card" id="licenses-card" hidden>
         <h2>Licenses</h2>
+        <p class="sl-muted">Each license belongs to whoever claimed it, and only they can see its codes. <strong>Release</strong> stops its codes, so someone else can claim it.</p>
         <ul id="licenses-list" class="sl-lic-list"></ul>
       </div>
     </div>
@@ -112,6 +116,24 @@ import Base from '../layouts/Base.astro';
         .replace(/"/g, "&quot;");
     }
 
+    // From the license page, the token is "<owner token>.<group>". Link back to it.
+    const ownerToken = groupToken.indexOf(".") > 0 ? groupToken.slice(0, groupToken.indexOf(".")) : "";
+    const ownLine = document.getElementById("own-codes-line");
+    if (groupToken) {
+      const back = document.createElement("a");
+      back.setAttribute("referrerpolicy", "no-referrer");
+      if (ownerToken) {
+        back.href = "/license/#" + ownerToken;
+        back.textContent = "← All your licenses and codes";
+        ownLine.appendChild(back);
+      } else {
+        back.href = "/unlock/#recover-card";
+        back.textContent = "Email me my license link";
+        ownLine.append("Looking for your own codes? Choose ", back, ".");
+      }
+      ownLine.hidden = false;
+    }
+
     async function loadGroup() {
       if (!groupToken) {
         msg.textContent = "This group page link is missing its token. Open the full link from your email.";
@@ -132,15 +154,16 @@ import Base from '../layouts/Base.astro';
         summaryCard.hidden = false;
         licensesCard.hidden = false;
         const g = data.group;
+        const ended = Boolean(g.endsAt && g.endsAt <= Date.now());
+        document.getElementById("group-title").textContent =
+          g.count + " class license" + (g.count === 1 ? "" : "s") + ", " + g.size + " student seat" + (g.size === 1 ? "" : "s") + (g.count === 1 ? "" : " each");
         const endDate = g.endsAt ? new Date(g.endsAt).toLocaleDateString() : "—";
         kv.innerHTML =
-          '<div class="sl-stat"><strong>' + esc(g.count) + "</strong>Licenses</div>" +
-          '<div class="sl-stat"><strong>' + esc(g.size) + "</strong>Student seats each</div>" +
-          '<div class="sl-stat"><strong>' + (g.status === "active" ? "Active" : "Cancelled") + "</strong>Status</div>" +
-          '<div class="sl-stat"><strong>' + esc(endDate) + "</strong>Ends</div>" +
+          '<div class="sl-stat"><strong>' + (g.status !== "active" ? "Canceled" : ended ? "Ended" : "Active") + "</strong>Status</div>" +
+          '<div class="sl-stat"><strong>' + esc(endDate) + "</strong>" + (ended ? "Ended" : g.autoRenews === true ? "Renews" : "Ends") + "</div>" +
           '<div class="sl-stat"><strong>' + (g.hasClaimLink ? "Active" : "None") + "</strong>Claim link</div>";
 
-        billingBtn.hidden = g.billing !== "subscription";
+        billingBtn.hidden = !(g.billing === "subscription" && g.status === "active" && !ended);
         renewBtn.hidden = !(g.billing === "once" && g.status === "active" && g.kind !== "me");
 
         const rows = data.licenses || [];
@@ -165,8 +188,8 @@ import Base from '../layouts/Base.astro';
               li.appendChild(who);
             } else {
               const claimed = l.claimedAt ? new Date(l.claimedAt).toLocaleDateString() : "";
-              strong.textContent = l.ownerEmail || "";
-              span.textContent = "Claimed" + (claimed ? " " + claimed : "");
+              strong.textContent = (l.ownerEmail || "") + (l.isYours ? " (you)" : "");
+              span.textContent = "Claimed" + (claimed ? " " + claimed : "") + (l.isYours ? ". Its codes are on your license page." : "");
               who.appendChild(strong);
               who.appendChild(span);
               li.appendChild(who);
@@ -175,6 +198,8 @@ import Base from '../layouts/Base.astro';
               btn.className = "btn btn-outline btn-release";
               btn.textContent = "Release";
               btn.addEventListener("click", async function () {
+                if (!confirm((l.isYours ? "Release your own license?" : "Release this license?") +
+                  " Its codes stop working right away, for the teacher and every student.")) return;
                 btn.disabled = true;
                 try {
                   const r = await fetch(apiBase + "/group/release", {
@@ -229,7 +254,7 @@ import Base from '../layouts/Base.astro';
 
     billingBtn.addEventListener("click", async function () {
       billingBtn.disabled = true;
-      msg.textContent = "Sending billing link…";
+      msg.textContent = ownerToken ? "Opening billing…" : "Sending billing link…";
       msg.className = "sl-msg";
       try {
         const res = await fetch(apiBase + "/group/billing", {
