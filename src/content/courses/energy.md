@@ -1,0 +1,37 @@
+---
+title: "Energy: Heat, Engines, and the Sources We Use"
+subject: Environmental Science, Physics
+grades: College
+summary: "An applied course for college students: how heat becomes work, how engines and power plants run, and what each energy source gives us and costs us. Each lesson has simulations, a lab, and a quiz."
+image: /media/energy-course.jpg
+imageCredit: "The Nesjavellir geothermal power plant in Iceland. Photo: Gretar Ívarsson, edited by Fir0002 (public domain), through Wikimedia Commons. Cropped."
+creator: Jeff Groff
+license: All rights reserved
+order: 4
+lessons:
+  - title: Work and Energy
+    part: Before You Start
+    summary: "How forces convert, add, and remove energy."
+    url: /learn/work-energy-lesson.html
+  - title: Momentum and Impulse
+    part: Before You Start
+    summary: "Impulse, collisions, and what is conserved."
+    url: /learn/momentum-lesson.html
+  - title: Radioactive Decay
+    part: Before You Start
+    summary: "Alpha, beta, and gamma decay, and half-life."
+    url: /learn/radioactivity-lesson.html
+  - title: Nuclear Energy
+    part: Energy Sources
+    summary: "Fission and fusion, how reactors work, three accidents, and the questions of fuel, waste, and risk."
+    url: /learn/energy/nuclear-energy-lesson.html
+    topic: Energy
+---
+
+Where does your electricity come from, and what does it cost the world to make it? This course follows energy from the physics of heat, through engines and power plants, to the sources we use and the choices we face.
+
+It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
+
+**The course is growing.** Nuclear Energy is the first lesson to open. Lessons on heat, gases, engines, efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
+
+**What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).

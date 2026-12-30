@@ -67,12 +67,14 @@ export async function getApps() {
 export const newestResources = <T extends { data: { added?: Date; title: string } }>(rs: T[]) =>
   [...rs].sort((a, b) => (b.data.added?.valueOf() ?? 0) - (a.data.added?.valueOf() ?? 0) || a.data.title.localeCompare(b.data.title));
 
+// A course can have two subjects, with a comma between them. The first one decides its color and icon.
+export const subjectList = (subject: string) => subject.split(',').map((s) => s.trim()).filter(Boolean);
 // Each subject has a color, used on its tag and along the top of its card.
 const SUBJECT_COLORS: Record<string, string> = { physics: 'blue', steam: 'orange', strategy: 'purple', 'environmental science': 'green' };
-export const subjectColor = (subject: string) => SUBJECT_COLORS[subject.trim().toLowerCase()] ?? 'gray';
+export const subjectColor = (subject: string) => SUBJECT_COLORS[(subjectList(subject)[0] ?? '').toLowerCase()] ?? 'gray';
 // Each subject also has a card icon (games always get the controller). Other subjects get the book.
 const SUBJECT_ICONS: Record<string, string> = { physics: 'pendulum', 'environmental science': 'mountains', steam: 'palette' };
-export const subjectIcon = (subject: string) => SUBJECT_ICONS[subject.trim().toLowerCase()] ?? 'book';
+export const subjectIcon = (subject: string) => SUBJECT_ICONS[(subjectList(subject)[0] ?? '').toLowerCase()] ?? 'book';
 export const gradesLabel = (g: string) => (/^\d|^K/.test(g) ? `Grades ${g}` : g);
 // The Learn page's grade level buttons, and the ones that find each grade level.
 export const GRADE_FILTERS = ['K–5', '6–8', '9–12', 'College', 'Adult', 'All ages'];

@@ -234,7 +234,7 @@ content:
       - name: subject
         type: string
         required: true
-        description: Use the same spelling as the lesson cards, e.g. Physics or Environmental Science.
+        description: Use the same spelling as the lesson cards, e.g. Physics or Environmental Science. For two, put a comma between them. The first one decides the color.
       - name: grades
         label: Grade level
         type: select
