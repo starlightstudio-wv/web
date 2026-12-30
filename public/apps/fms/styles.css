@@ -1656,3 +1656,76 @@ body.no-project .requires-project {
     gap: 6px;
   }
 }
+
+/* IPM Plan Print Sheet (Round 3) */
+.ipm-print-sheet {
+  display: none;
+}
+
+@media print {
+  html.printing-ipm,
+  body.printing-ipm {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.printing-ipm .app-root,
+  body.printing-ipm .modal-backdrop,
+  body.printing-ipm .bed-drawer,
+  body.printing-ipm .blank-canvas {
+    display: none !important;
+  }
+  body.printing-ipm .ipm-print-sheet {
+    display: block !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11pt;
+    line-height: 1.4;
+    padding: 0.4in;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing-ipm .ipm-print-header {
+    border-bottom: 2px solid #000;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  body.printing-ipm .ipm-print-header h1 {
+    margin: 0 0 2px;
+    font-size: 16pt;
+    color: #000;
+  }
+  body.printing-ipm .ipm-print-meta {
+    font-size: 10pt;
+    color: #000;
+  }
+  body.printing-ipm .ipm-print-entry {
+    border: 1px solid #000;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.printing-ipm .ipm-print-entry h2 {
+    margin: 0 0 4px;
+    font-size: 13pt;
+    color: #000;
+  }
+  body.printing-ipm .ipm-print-section {
+    margin-top: 6px;
+  }
+  body.printing-ipm .ipm-print-section ul {
+    margin: 2px 0 0 18px;
+    padding: 0;
+  }
+  body.printing-ipm .ipm-print-footer {
+    margin-top: 10px;
+    font-size: 9.5pt;
+    color: #000;
+  }
+}

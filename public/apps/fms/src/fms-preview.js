@@ -26,7 +26,8 @@
   const unlockedHooks = {
     onRender: [],
     onPlantingModalChange: null,
-    onDrawerRender: []
+    onDrawerRender: [],
+    onIpmAttention: null
   };
 
   function createEmptyState() {
@@ -54,6 +55,7 @@
       pesticides: [],
       supplies: [],
       plantings: [],
+      ipmPlans: [],
       logs: [],
       harvests: [],
       packs: [],
@@ -78,7 +80,7 @@
     const d = new Date(isoDate + "T12:00:00");
     if (Number.isNaN(d.getTime())) return "";
     d.setDate(d.getDate() + Number(days || 0));
-    return d.toISOString().slice(0, 10);
+    return toIsoDate(d);
   }
 
   function diffDays(isoA, isoB) {
@@ -90,7 +92,7 @@
   }
 
   function todayIso() {
-    return new Date().toISOString().slice(0, 10);
+    return toIsoDate(new Date());
   }
 
   function formatUnit(qty, unit) {
@@ -177,7 +179,7 @@
     if (btnRedo) btnRedo.disabled = !hasLoadedProject || redoStack.length === 0;
   }
 
-  const SYNC_COLLECTIONS = ["fields", "beds", "seeds", "amendments", "pesticides", "supplies", "products", "plantings", "logs", "harvests"];
+  const SYNC_COLLECTIONS = ["fields", "beds", "seeds", "amendments", "pesticides", "supplies", "products", "plantings", "ipmPlans", "logs", "harvests"];
 
   function stripSyncMeta(rec) {
     if (!rec || typeof rec !== "object") return rec;
@@ -329,6 +331,7 @@
     next.pesticides = Array.isArray(next.pesticides) ? next.pesticides : [];
     next.supplies = Array.isArray(next.supplies) ? next.supplies : [];
     next.plantings = Array.isArray(next.plantings) ? next.plantings : [];
+    next.ipmPlans = Array.isArray(next.ipmPlans) ? next.ipmPlans : [];
     next.logs = Array.isArray(next.logs) ? next.logs : [];
     next.harvests = Array.isArray(next.harvests) ? next.harvests : [];
     next.packs = Array.isArray(next.packs) ? next.packs : [];
@@ -1198,7 +1201,6 @@
     const nowMs = Date.now();
     const dayMs = 86400000;
     let maxDryDays = 0;
-    let pestBed = null;
     let phIssueBed = null;
     let seedStockIssue = null;
 
@@ -1208,10 +1210,12 @@
       if (qty > 0) plannedDemandBySeed[p.seedId] = (plannedDemandBySeed[p.seedId] || 0) + qty;
     });
 
+    let ipmAlert = null;
+    if (typeof unlockedHooks.onIpmAttention === "function") {
+      try { ipmAlert = unlockedHooks.onIpmAttention(beds, state); } catch (_) {}
+    }
+
     beds.forEach((b) => {
-      const bedLogs = state.logs.filter((l) => l.bedId === b.id);
-      const recentPest = bedLogs.find((l) => l.type === "pest_disease" && l.date && (nowMs - new Date(l.date + "T12:00:00").getTime()) <= 7 * dayMs);
-      if (recentPest && !pestBed) pestBed = b.name;
       if (b.lastWatered) {
         const dry = Math.floor((nowMs - new Date(b.lastWatered + "T12:00:00").getTime()) / dayMs);
         if (dry > maxDryDays) maxDryDays = dry;
@@ -1234,14 +1238,17 @@
       }
     });
 
-    if (pestBed) {
-      return { level: "red", label: "Needs Attention", reason: `Active IPM/pest log${beds.length > 1 ? " on " + pestBed : ""}`, bedCount: beds.length, totalSqFt };
+    if (ipmAlert && ipmAlert.level === "red") {
+      return { level: "red", label: "Needs Attention", reason: ipmAlert.reason || "IPM action needed", bedCount: beds.length, totalSqFt };
     }
     if (seedStockIssue) {
       return { level: "red", label: "Needs Attention", reason: `Insufficient seed stock for ${seedStockIssue}`, bedCount: beds.length, totalSqFt };
     }
     if (maxDryDays >= thresh.redDays) {
       return { level: "red", label: "Needs Attention", reason: `${maxDryDays}d since last watering`, bedCount: beds.length, totalSqFt };
+    }
+    if (ipmAlert && ipmAlert.level === "yellow") {
+      return { level: "yellow", label: "Watch", reason: ipmAlert.reason || "IPM check due", bedCount: beds.length, totalSqFt };
     }
     if (maxDryDays >= thresh.yellowDays) {
       return { level: "yellow", label: "Watch", reason: `${maxDryDays}d since last watering`, bedCount: beds.length, totalSqFt };
@@ -1838,14 +1845,14 @@
     const el = document.getElementById("plan-summary-strip");
     if (!el) return;
     const totalSqFt = state.beds.reduce((sum, b) => sum + Number(b.areaSqFt || (b.lengthFt * b.widthFt) || 0), 0);
-    const todayIso = new Date().toISOString().slice(0, 10);
-    const in14Iso = addDays(todayIso, 14);
+    const today = todayIso();
+    const in14Iso = addDays(today, 14);
     let upcoming = 0;
     const usedSeedIds = new Set();
     state.plantings.forEach((p) => {
       usedSeedIds.add(p.seedId);
       const { plantOut, indoorStart } = computePlantingDates(p);
-      if ((indoorStart && indoorStart >= todayIso && indoorStart <= in14Iso) || (plantOut && plantOut >= todayIso && plantOut <= in14Iso)) {
+      if ((indoorStart && indoorStart >= today && indoorStart <= in14Iso) || (plantOut && plantOut >= today && plantOut <= in14Iso)) {
         upcoming++;
       }
     });
@@ -1898,7 +1905,7 @@
         <div class="summary-stat-sub">${isLocked ? "OMRI &amp; NPK tracking" : (lowAmend > 0 ? `${lowAmend} low stock` : "Stocked")}</div>
       </div>
       <div class="summary-stat-card ${!isLocked && lowPest > 0 ? "warn" : ""}">
-        <div class="summary-stat-label">Pesticides / IPM</div>
+        <div class="summary-stat-label">Pest &amp; Weed Control</div>
         <div class="summary-stat-val">${isLocked ? "🔒 Locked" : `${pests.length} item${pests.length === 1 ? "" : "s"}`}</div>
         <div class="summary-stat-sub">${isLocked ? "PHI &amp; REI tracking" : (lowPest > 0 ? `${lowPest} low stock` : "Stocked")}</div>
       </div>
@@ -1929,6 +1936,8 @@
     const b1 = uid("bed"), b2 = uid("bed"), b3 = uid("bed"), b4 = uid("bed");
     const s1 = uid("seed"), s2 = uid("seed"), s3 = uid("seed"), s4 = uid("seed"), s5 = uid("seed");
     const p1 = uid("plan"), p2 = uid("plan"), p3 = uid("plan"), p4 = uid("plan"), p5 = uid("plan");
+    const pestPyganic = uid("pest"), pestBt = uid("pest");
+    const supRowCover = uid("sup");
 
     state = {
       schema: "starlight-fms/v1",
@@ -1937,6 +1946,10 @@
       sync: { processedDeltaIds: [], conflicts: [] },
       farmName: "Meadowbrook Homestead",
       seasonYear: 2027,
+      seasonStart: "2027-01-01",
+      seasonEnd: "2027-12-31",
+      anchorDate: "2027-04-20",
+      anchorLabel: "Last frost",
       farmZip: "26505",
       farmLat: 39.6300,
       farmLon: -79.9500,
@@ -1979,13 +1992,13 @@
         { id: uid("amend"), name: "Neptune's Harvest Fish & Seaweed", npk: "2-3-1", qty: 2.5, unit: "gal", minQty: 1, lotNumber: "AM-2705", omri: true }
       ],
       pesticides: [
-        { id: uid("pest"), name: "PyGanic Botanical 1.4%", activeIngredient: "Pyrethrins", phiDays: 0, reiHours: 12, qty: 16, unit: "oz", minQty: 8, lotNumber: "IPM-271", omri: true },
-        { id: uid("pest"), name: "Monterey B.t.", activeIngredient: "Bacillus thuringiensis", phiDays: 0, reiHours: 4, qty: 32, unit: "oz", minQty: 8, lotNumber: "IPM-274", omri: true }
+        { id: pestPyganic, name: "PyGanic Botanical 1.4%", activeIngredient: "Pyrethrins", phiDays: 0, reiHours: 12, qty: 16, unit: "oz", minQty: 8, lotNumber: "IPM-271", omri: true, controls: ["insects"] },
+        { id: pestBt, name: "Monterey B.t.", activeIngredient: "Bacillus thuringiensis", phiDays: 0, reiHours: 4, qty: 32, unit: "oz", minQty: 8, lotNumber: "IPM-274", omri: true, controls: ["insects"] }
       ],
       supplies: [
         { id: uid("sup"), name: "5/8\" Drip Tape (12\" emitter)", category: "Irrigation", qty: 1200, unit: "ft", minQty: 300, notes: "8 mil wall" },
         { id: uid("sup"), name: "72-Cell Propagation Trays", category: "Pots & Trays", qty: 24, unit: "trays", minQty: 10, notes: "Standard 1020" },
-        { id: uid("sup"), name: "Agribon AG-19 Row Cover", category: "Row Cover & Mulch", qty: 2, unit: "rolls", minQty: 1, notes: "83\" x 250 ft" }
+        { id: supRowCover, name: "Agribon AG-19 Row Cover", category: "Row Cover & Mulch", qty: 2, unit: "rolls", minQty: 1, notes: "83\" x 250 ft" }
       ],
       plantings: [
         { id: p1, bedId: b4, seedId: s1, method: "transplant", anchorOffsetDays: 0, indoorDays: 49 },
@@ -1993,6 +2006,38 @@
         { id: p3, bedId: b2, seedId: s3, method: "direct", anchorOffsetDays: -10, indoorDays: 0 },
         { id: p4, bedId: b3, seedId: s4, method: "transplant", anchorOffsetDays: -14, indoorDays: 28 },
         { id: p5, bedId: b3, seedId: s5, method: "direct", anchorOffsetDays: 20, indoorDays: 0 }
+      ],
+      ipmPlans: [
+        {
+          id: uid("ipm"),
+          pest: "Flea beetles",
+          kind: "insect",
+          crops: ["Kale"],
+          bedIds: [],
+          before: "Light shot-hole damage on young spring brassicas before row cover went on.",
+          threshold: "Type your own number from your Extension office or your records.",
+          notes: "Keep edges of row cover buried after weeding.",
+          steps: [
+            { id: uid("ipms"), group: "prevent", what: "Row cover", item: { kind: "supply", id: supRowCover, name: "Agribon AG-19 Row Cover" }, qtyPerBed: 0.25, phiDays: 0, from: "plantout", date: "", offsetDays: 0, everyDays: 0 },
+            { id: uid("ipms"), group: "scout", what: "Check leaf undersides and shot-hole feeding", item: null, qtyPerBed: 0, phiDays: 0, from: "plantout", date: "", offsetDays: 7, everyDays: 7 },
+            { id: uid("ipms"), group: "treat", what: "PyGanic Botanical 1.4%", item: { kind: "pesticide", id: pestPyganic, name: "PyGanic Botanical 1.4%" }, qtyPerBed: 1, phiDays: 0, from: "anchor", date: "", offsetDays: 0, everyDays: 0 }
+          ]
+        },
+        {
+          id: uid("ipm"),
+          pest: "Weeds in carrot bed",
+          kind: "weed",
+          crops: [],
+          bedIds: [b2],
+          before: "Fast annual weeds germinated ahead of carrots in Bed A2.",
+          threshold: "Act while weeds are still in the cotyledon / white-thread stage.",
+          notes: "Keep bed edge cultivated so weeds do not set seed.",
+          steps: [
+            { id: uid("ipms"), group: "prevent", what: "Stale seedbed", item: null, qtyPerBed: 0, phiDays: 0, from: "anchor", date: "", offsetDays: -14, everyDays: 0 },
+            { id: uid("ipms"), group: "scout", what: "Walk Bed A2 for early weed flush", item: null, qtyPerBed: 0, phiDays: 0, from: "anchor", date: "", offsetDays: -5, everyDays: 7 },
+            { id: uid("ipms"), group: "treat", what: "Shallow hoe and hand-weed between rows", item: null, qtyPerBed: 0, phiDays: 0, from: "anchor", date: "", offsetDays: 0, everyDays: 0 }
+          ]
+        }
       ],
       logs: [
         { id: uid("log"), bedId: b4, date: "2027-04-22", type: "input", omri: true, phiDays: 0, notes: "Compost tea drench at transplant" },
@@ -2371,8 +2416,27 @@
       if (sEnd) sEnd.value = swapYr(nsSourceState.seasonEnd) || `${nextYr}-12-31`;
       setAnchorLabelControls("ns", nsSourceState.anchorLabel || "Last frost");
       document.getElementById("ns-anchor-date").value = swapYr(nsSourceState.anchorDate) || `${nextYr}-04-20`;
+      const carryIpmCb = document.getElementById("ns-carry-ipm");
+      if (carryIpmCb) carryIpmCb.checked = true;
+      const sprayWarn = document.getElementById("ns-spray-records-warning");
+      const sprayWarnText = document.getElementById("ns-spray-records-warning-text");
+      const sprayCount = (nsSourceState.logs || []).filter((l) =>
+        l && l.type === "pest_disease" && l.invKind === "pesticide" && l.ipm?.result !== "skipped"
+      ).length;
+      if (sprayWarn && sprayWarnText) {
+        if (sprayCount > 0) {
+          sprayWarnText.textContent = `This season has ${sprayCount} spray record(s) that won't carry into the new season. Export them first and keep your old .slfms farm file.`;
+          sprayWarn.classList.remove("hidden");
+        } else {
+          sprayWarn.classList.add("hidden");
+        }
+      }
       newSeasonModal?.classList.add("open");
     };
+
+    document.getElementById("btn-ns-export-spray")?.addEventListener("click", () => {
+      window.StarlightFMSUnlocked?._ipm?.exportSprayRecordsCSV?.(nsSourceState || state);
+    });
 
     document.getElementById("btn-open-new-season")?.addEventListener("click", () => {
       farmSettingsModal?.classList.remove("open");
@@ -2510,6 +2574,39 @@
           seenCopiedIds.add(pl.id);
         });
         next.plantings = carried;
+      }
+
+      const carryFields = Boolean(document.getElementById("ns-carry-fields")?.checked);
+      const carryStockroom = Boolean(document.getElementById("ns-carry-stockroom")?.checked);
+      const carryIpm = Boolean(document.getElementById("ns-carry-ipm")?.checked);
+      if (carryIpm && Array.isArray(src.ipmPlans)) {
+        const oldYr = Number(src.seasonYear || next.seasonYear - 1);
+        const yearDelta = next.seasonYear - oldYr;
+        next.ipmPlans = src.ipmPlans.map((entry) => {
+          const cloned = JSON.parse(JSON.stringify(entry));
+          cloned.id = uid("ipm");
+          const oldNotes = String(cloned.notes || "").trim();
+          if (oldNotes) {
+            const prefix = Number.isFinite(oldYr) ? `${oldYr}: ${oldNotes}` : oldNotes;
+            cloned.before = cloned.before ? `${cloned.before}\n${prefix}` : prefix;
+          }
+          cloned.notes = "";
+          if (!carryFields) {
+            cloned.bedIds = [];
+          }
+          cloned.steps = (Array.isArray(cloned.steps) ? cloned.steps : []).map((st) => {
+            const nextStep = { ...st, id: uid("ipms") };
+            if (nextStep.from === "date" && /^\d{4}-\d{2}-\d{2}$/.test(nextStep.date || "")) {
+              const yr = Number(nextStep.date.slice(0, 4)) + yearDelta;
+              nextStep.date = `${yr}${nextStep.date.slice(4)}`;
+            }
+            if (!carryStockroom) {
+              nextStep.item = null;
+            }
+            return nextStep;
+          });
+          return cloned;
+        });
       }
 
       currentFileHandle = null;
@@ -3387,6 +3484,7 @@
     setActiveView: (v) => { activeView = v || "plan"; },
     setPlanFieldFilter: (id) => { planFieldFilter = id || "all"; renderPlan(); },
     hasUnsavedChanges: () => hasLoadedProject && isDirty,
+    hasOpenProject: () => hasLoadedProject,
     getVisibleBeds,
     evaluateBedAttention,
     evaluateFieldAttention,
@@ -3397,6 +3495,10 @@
     setStatus,
     uid,
     escapeHtml,
+    todayIso,
+    addDays,
+    diffDays,
+    toIsoDate,
     computePlantingDates,
     computeGanttRange,
     dateRangePct,
@@ -3423,7 +3525,8 @@
     isStockroomInStockOnly: () => Boolean(window.__StarlightFMSInStockOnly),
     registerRenderHook: (fn) => unlockedHooks.onRender.push(fn),
     registerDrawerHook: (fn) => unlockedHooks.onDrawerRender.push(fn),
-    setPlantingWarningHook: (fn) => { unlockedHooks.onPlantingModalChange = fn; }
+    setPlantingWarningHook: (fn) => { unlockedHooks.onPlantingModalChange = fn; },
+    setIpmAttentionHook: (fn) => { unlockedHooks.onIpmAttention = fn; }
   };
 
   window.StarlightFMSPreview = {

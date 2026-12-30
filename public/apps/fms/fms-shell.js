@@ -11,7 +11,8 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      canReload: () => !Boolean(window.__StarlightFMSCore?.hasUnsavedChanges?.()),
+      version: "starlight-fms-v30",
+      canReload: () => !Boolean(window.__StarlightFMSCore?.hasUnsavedChanges?.()) && !Boolean(window.__StarlightFMSCore?.hasOpenProject?.()),
       message: "A new version is ready. Save your work, then reload. (Browser autosave already protects your work.)",
       accent: "#16a34a"
     });
@@ -53,11 +54,15 @@
     const tabs = document.querySelectorAll(".plan-subtab");
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
+        if (document.body.classList.contains("is-locked") && tab.classList.contains("unlocked-lockable")) {
+          return;
+        }
         tabs.forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
         const target = tab.dataset.planTab;
         document.getElementById("subview-plan-layout")?.classList.toggle("hidden", target !== "layout");
         document.getElementById("subview-plan-schedule")?.classList.toggle("hidden", target !== "plan");
+        document.getElementById("subview-plan-ipm")?.classList.toggle("hidden", target !== "ipm");
         if (target === "plan" && window.__StarlightFMSCore?.setPlanFieldFilter) {
           const activeFid = window.__StarlightFMSCore.getActiveFieldId();
           window.__StarlightFMSCore.setPlanFieldFilter(activeFid || "all");

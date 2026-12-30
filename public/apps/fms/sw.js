@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-fms-v23";
+const CACHE_NAME = "starlight-fms-v30";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,6 @@ const APP_ASSETS = [
   "./fms-unlocked.enc.json",
   "./src/fms-preview.js",
   "./zcta-centroids.json",
-  "./manifest.json",
   "./favicon.ico",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -58,6 +57,12 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "version" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ type: "version", version: CACHE_NAME });
+  }
 });
 
 self.addEventListener("fetch", (event) => {

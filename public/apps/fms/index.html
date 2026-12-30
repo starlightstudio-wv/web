@@ -11,10 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#15803d" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Starlight FMS" />
   <meta name="application-name" content="Starlight FMS" />
   <link rel="stylesheet" href="https://starlightstudio.cc/fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
@@ -113,6 +110,7 @@
         <div class="subtab-bar">
           <button class="subtab-btn plan-subtab active" data-plan-tab="layout">Fields &amp; Beds</button>
           <button class="subtab-btn plan-subtab" data-plan-tab="plan">Planting Plan</button>
+          <button class="subtab-btn plan-subtab unlocked-lockable" data-plan-tab="ipm">IPM Plan <span class="unlocked-lock-badge">🔒</span></button>
         </div>
 
         <div id="subview-plan-layout" class="plan-subpanel">
@@ -174,6 +172,23 @@
             <table id="plan-table" class="data-table"></table>
           </div>
         </div>
+              <div id="subview-plan-ipm" class="plan-subpanel hidden">
+          <div class="panel-header">
+            <div>
+              <h2>IPM Plan</h2>
+              <p>Covers insects, diseases, weeds, and wildlife. Dates are computed from your Planting Plan and logs.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button id="btn-print-ipm-plan" class="btn-sm" type="button">Print IPM Plan</button>
+              <button id="btn-add-ipm-plan" class="btn-sm primary">+ Add IPM Entry</button>
+            </div>
+          </div>
+          <div id="ipm-focus-note" class="hidden" style="margin-bottom:10px;padding:8px 12px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:6px;font-size:12.5px;"></div>
+          <div class="data-table-wrap">
+            <table id="ipm-table" class="data-table"></table>
+          </div>
+          <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">The product label is the law. Check it every time.</p>
+        </div>
       </section>
 
       <!-- 2. Grow & Harvest View (Field Map, Weather & Operational Care) (Unlocked) -->
@@ -195,9 +210,11 @@
           <select id="grow-field-bed-jump" class="season-input" style="min-width:220px;"></select>
         </div>
         <div id="weather-strip" class="weather-strip hidden"></div>
+        <div id="grow-ipm-tasks-wrap" class="card" style="margin-bottom:14px;"></div>
         <div id="grow-geojson-map-slot">
           <div id="geojson-map-container" class="geojson-map-box hidden"></div>
         </div>
+
         <div id="grow-bed-grid" class="bed-grid"></div>
       </section>
 
@@ -264,13 +281,13 @@
         </div>
       </section>
 
-      <!-- 4. Stockroom View (Seeds, Soil Amendments, Pesticides / IPM, Supplies) -->
+      <!-- 4. Stockroom View (Seeds, Soil Amendments, Pest & Weed Control, Supplies) -->
       <section id="view-stockroom" class="view-panel hidden">
         <div id="stockroom-summary-strip" class="tab-summary-strip"></div>
         <div class="subtab-bar">
           <button class="subtab-btn stockroom-subtab active" data-stockroom-tab="seeds">Seeds</button>
           <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="amendments">Soil Amendments <span class="unlocked-lock-badge">🔒</span></button>
-          <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="pesticides">Pesticides / IPM <span class="unlocked-lock-badge">🔒</span></button>
+          <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="pesticides">Pest &amp; Weed Control <span class="unlocked-lock-badge">🔒</span></button>
           <button class="subtab-btn stockroom-subtab unlocked-lockable" data-stockroom-tab="supplies">Supplies <span class="unlocked-lock-badge">🔒</span></button>
           <button id="btn-stockroom-in-stock-only" class="btn-sm" style="margin-left:auto;" title="Show only items with quantity > 0">In Stock Only</button>
         </div>
@@ -304,10 +321,10 @@
         <div id="subview-stockroom-pesticides" class="stockroom-subpanel hidden">
           <div class="panel-header">
             <div>
-              <h2>Pesticides &amp; Crop Protection</h2>
-              <p>Track organic sprays, active ingredients, PHI/REI intervals, and stock on hand.</p>
+              <h2>Pest &amp; Weed Control</h2>
+              <p>Track sprays, dusts, repellents, active ingredients, EPA registration, PHI/REI intervals, and stock on hand.</p>
             </div>
-            <button id="btn-add-pesticide" class="btn-sm primary">+ Add Pesticide</button>
+            <button id="btn-add-pesticide" class="btn-sm primary">+ Add Product</button>
           </div>
           <div class="data-table-wrap">
             <table id="pesticides-table" class="data-table"></table>
@@ -338,9 +355,11 @@
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button id="btn-export-csv" class="btn-sm" title="Export currently filtered log rows to CSV">Export Filtered CSV</button>
+            <button id="btn-export-spray-csv" class="btn-sm" title="Export Pest &amp; Weed Control spray records to CSV">Export Spray Records CSV</button>
             <button id="btn-add-log" class="btn-sm primary">+ Log Event</button>
           </div>
         </div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin:-6px 0 10px;">West Virginia requires private applicators to keep records of restricted use pesticides for two years. Other states differ. Check with your state.</p>
         <div class="filter-bar">
           <div class="season-field">
             <label for="log-filter-type">Event Type:</label>
@@ -355,6 +374,7 @@
               <option value="weeding">Weeding / Cultivation</option>
               <option value="pest_disease">Pest / Disease</option>
               <option value="soil_test">Soil Test</option>
+              <option value="activity">Field Activity</option>
               <option value="harvest">Harvest</option>
               <option value="pack">Packing</option>
               <option value="expiration">Expiration / Shrink</option>
@@ -614,10 +634,17 @@
         <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
           <input id="ns-repeat-annuals" type="checkbox" checked /> Repeat last season's annual plantings (fresh, linked to new anchor date)
         </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;cursor:pointer;">
           <input id="ns-repeat-covers" type="checkbox" /> Repeat last season's cover crops
         </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+          <input id="ns-carry-ipm" type="checkbox" checked /> IPM Plan (moves notes to What happened before, shifts fixed dates to the new year)
+        </label>
         <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Active perennial and unfinished overwinter plantings always carry as established when Fields &amp; Beds are carried. Activity Logs, Harvests, Packs, and Orders start fresh.</div>
+      </div>
+      <div id="ns-spray-records-warning" class="hidden" style="padding:10px 12px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:12.5px;margin-bottom:8px;">
+        <div id="ns-spray-records-warning-text" style="margin-bottom:6px;"></div>
+        <button type="button" id="btn-ns-export-spray" class="btn-sm">Export Spray Records CSV</button>
       </div>
       <div class="modal-actions">
         <button id="btn-cancel-new-season" class="btn-sm">Cancel</button>
@@ -957,13 +984,65 @@
           <select id="log-inv-item" class="form-control"></select>
         </div>
         <div class="form-row">
-          <label for="log-inv-qty">Amount <span id="log-inv-unit-label" style="font-weight:400;color:var(--text-muted);"></span></label>
+          <label for="log-inv-qty"><span id="log-inv-qty-label">Amount</span> <span id="log-inv-unit-label" style="font-weight:400;color:var(--text-muted);"></span></label>
           <input id="log-inv-qty" type="number" min="0" step="any" class="form-control" placeholder="0" />
+          <div id="log-inv-total-hint" style="font-size:11.5px;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+      </div>
+      <div id="log-ipm-context-wrap" class="hidden" style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border-light);background:var(--bg-subtle);border-radius:6px;font-size:12.5px;">
+        <div id="log-ipm-summary" style="font-weight:600;margin-bottom:4px;"></div>
+        <div id="log-ipm-threshold" style="color:var(--text-muted);margin-bottom:6px;"></div>
+        <div id="log-ipm-treat-step-wrap" class="form-row hidden" style="margin-bottom:6px;">
+          <label for="log-ipm-treat-step">Treat choice</label>
+          <select id="log-ipm-treat-step" class="form-control"></select>
+        </div>
+        <div id="log-ipm-beds-wrap" class="form-row hidden" style="margin-bottom:0;">
+          <label>Apply to Beds</label>
+          <div id="log-ipm-beds-list" style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:4px 6px;border:1px solid var(--border-light);border-radius:6px;background:#fff;"></div>
+        </div>
+      </div>
+      <div id="log-ipm-result-wrap" class="form-grid-2 hidden">
+        <div class="form-row">
+          <label for="log-ipm-result">IPM Result</label>
+          <select id="log-ipm-result" class="form-control">
+            <option value="">—</option>
+            <option value="none">None seen</option>
+            <option value="below">Below threshold</option>
+            <option value="reached">Reached threshold</option>
+            <option value="done">Done</option>
+            <option value="skipped">Skip</option>
+          </select>
+        </div>
+        <div class="form-row hidden" id="log-ipm-skip-reason-wrap">
+          <label for="log-ipm-skip-reason">Skip Reason</label>
+          <input id="log-ipm-skip-reason" type="text" class="form-control" placeholder="Why was this step skipped?" />
         </div>
       </div>
       <div id="log-phi-wrap" class="form-row">
         <label for="log-phi">PHI Days (pre-harvest interval)</label>
         <input id="log-phi" type="number" min="0" max="90" class="form-control" value="0" />
+        <div style="font-size:11.5px;color:#92400e;margin-top:4px;">The product label is the law. Check it every time.</div>
+      </div>
+      <div id="log-rei-wrap" class="form-grid-2 hidden">
+        <div class="form-row">
+          <label for="log-rei-hours">REI Hours (re-entry interval)</label>
+          <input id="log-rei-hours" type="number" min="0" step="0.5" class="form-control" value="0" />
+        </div>
+        <div class="form-row">
+          <label for="log-rei-end-time">Application End Time</label>
+          <input id="log-rei-end-time" type="time" class="form-control" />
+          <div id="log-rei-display" style="font-size:11.5px;color:#92400e;margin-top:4px;"></div>
+        </div>
+      </div>
+      <div id="log-spray-fields-wrap" class="form-grid-2 hidden">
+        <div class="form-row">
+          <label for="log-dilution-rate">Dilution rate (optional)</label>
+          <input id="log-dilution-rate" type="text" class="form-control" placeholder="e.g., 1 oz per gallon" />
+        </div>
+        <div class="form-row">
+          <label for="log-applied-by">Applied by (optional)</label>
+          <input id="log-applied-by" type="text" class="form-control" placeholder="Your name" />
+        </div>
       </div>
       <div id="log-omri-wrap" class="form-row" style="display:flex;align-items:center;gap:8px;">
         <input id="log-omri" type="checkbox" />
@@ -1026,7 +1105,7 @@
   <!-- Add Pesticide Modal (Unlocked) -->
   <div id="pesticide-modal" class="modal-backdrop">
     <div class="modal-card">
-      <h3 id="pesticide-modal-title">Add Pesticide / Crop Protection</h3>
+      <h3 id="pesticide-modal-title">Add Pest &amp; Weed Control Product</h3>
       <div class="form-grid-2">
         <div class="form-row"><label for="pest-name">Product Name</label><input id="pest-name" type="text" class="form-control" placeholder="e.g., Neem Oil" /></div>
         <div class="form-row"><label for="pest-active">Active Ingredient</label><input id="pest-active" type="text" class="form-control" placeholder="e.g., Azadirachtin" /></div>
@@ -1042,7 +1121,20 @@
       <div id="pest-unit-other-wrap" class="form-row hidden"><label for="pest-unit-other">Custom unit name (max 20 chars)</label><input id="pest-unit-other" type="text" maxlength="20" class="form-control" placeholder="e.g., packets" /></div>
       <div class="form-grid-2">
         <div class="form-row"><label for="pest-min">Min Qty (Reorder At)</label><input id="pest-min" type="number" min="0" step="1" class="form-control" value="8" /></div>
-        <div class="form-row"><label for="pest-lot">Lot # (Optional)</label><input id="pest-lot" type="text" class="form-control" placeholder="e.g., EPA-123" /></div>
+        <div class="form-row"><label for="pest-lot">Lot # (Optional)</label><input id="pest-lot" type="text" class="form-control" placeholder="e.g., LOT-2027-01" /></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="pest-epa-reg">EPA Reg. # (Optional)</label><input id="pest-epa-reg" type="text" class="form-control" placeholder="e.g., 70051-2" /></div>
+        <div class="form-row"><label for="pest-formulation">Formulation (Optional)</label><input id="pest-formulation" type="text" class="form-control" placeholder="e.g., EC, WP, liquid, dust" /></div>
+      </div>
+      <div class="form-row">
+        <label>What it controls</label>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;padding-top:2px;">
+          <label style="display:flex;align-items:center;gap:4px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="pest-controls-cb" value="insects" /> Insects</label>
+          <label style="display:flex;align-items:center;gap:4px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="pest-controls-cb" value="diseases" /> Diseases</label>
+          <label style="display:flex;align-items:center;gap:4px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="pest-controls-cb" value="weeds" /> Weeds</label>
+          <label style="display:flex;align-items:center;gap:4px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="pest-controls-cb" value="wildlife" /> Wildlife</label>
+        </div>
       </div>
       <div class="form-row" style="display:flex;align-items:center;gap:8px;">
         <input id="pest-omri" type="checkbox" checked />
@@ -1052,6 +1144,61 @@
         <button id="btn-delete-pesticide" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
         <button id="btn-cancel-pesticide" class="btn-sm">Cancel</button>
         <button id="btn-confirm-pesticide" class="btn-sm primary">Save Pesticide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit IPM Plan Entry Modal (Unlocked) -->
+  <div id="ipm-plan-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:700px;max-height:90vh;overflow-y:auto;">
+      <h3 id="ipm-plan-modal-title">Add IPM Entry</h3>
+      <div class="form-grid-2">
+        <div class="form-row"><label for="ipm-pest">Pest / Problem</label><input id="ipm-pest" type="text" class="form-control" placeholder="e.g., Flea beetles, Powdery mildew" /></div>
+        <div class="form-row"><label for="ipm-kind">Kind</label><select id="ipm-kind" class="form-control"><option value="insect">Insect</option><option value="disease">Disease</option><option value="weed">Weed</option><option value="wildlife">Wildlife</option></select></div>
+      </div>
+      <div class="form-row">
+        <label>Where — Crops from Planting Plan</label>
+        <div id="ipm-crops-list" style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:6px 8px;border:1px solid var(--border-light);border-radius:6px;min-height:32px;"></div>
+      </div>
+      <div class="form-row">
+        <label>Where — Chosen Beds (optional, for bed-level entries)</label>
+        <div id="ipm-beds-list" style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:6px 8px;border:1px solid var(--border-light);border-radius:6px;min-height:32px;"></div>
+        <div id="ipm-mixed-target-note" class="hidden" style="margin-top:6px;padding:6px 8px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:6px;font-size:12px;">"From plant out" and "From first harvest" steps apply to the selected crops only. Chosen beds without crops only schedule from season-anchor dates.</div>
+      </div>
+      <div class="form-row"><label for="ipm-before">What happened before</label><textarea id="ipm-before" class="form-control" rows="2" placeholder="Past pressure, timing, what worked or failed"></textarea></div>
+      <div class="form-row">
+        <label>Prevent (short list or type your own)</label>
+        <div id="ipm-prevent-presets" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Rotation">Rotation</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Resistant variety">Resistant variety</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Row cover">Row cover</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Clean-up">Clean-up</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Mulch">Mulch</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Spacing">Spacing</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Stale seedbed">Stale seedbed</button>
+          <button type="button" class="btn-sm ipm-preset-btn" data-preset="Habitat for helpful insects">Habitat for helpful insects</button>
+        </div>
+        <div id="ipm-steps-prevent"></div>
+        <button type="button" id="btn-ipm-add-prevent" class="btn-sm" style="margin-top:4px;">+ Add Prevent Step</button>
+      </div>
+      <div class="form-row">
+        <label>Scout (how often, when to start, how to check)</label>
+        <div id="ipm-steps-scout"></div>
+        <button type="button" id="btn-ipm-add-scout" class="btn-sm" style="margin-top:4px;">+ Add Scout Step</button>
+      </div>
+      <div class="form-row"><label for="ipm-threshold">Act when (your threshold in your own words)</label><input id="ipm-threshold" type="text" class="form-control" placeholder="Your own number, from your Extension office or your records." /></div>
+      <div class="form-row">
+        <label>Treat (ordered steps — first is shown as the suggestion, others as choices)</label>
+        <div id="ipm-steps-treat"></div>
+        <button type="button" id="btn-ipm-add-treat" class="btn-sm" style="margin-top:4px;">+ Add Treat Step</button>
+        <p style="font-size:11.5px;color:#92400e;margin:6px 0 0;">The product label is the law. Check it every time.</p>
+      </div>
+      <div id="ipm-modal-notes-box" class="hidden" style="margin-bottom:10px;padding:8px 10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:6px;font-size:12px;"></div>
+      <div class="form-row"><label for="ipm-notes">Notes</label><textarea id="ipm-notes" class="form-control" rows="2"></textarea></div>
+      <div class="modal-actions">
+        <button id="btn-delete-ipm-plan" class="btn-sm danger hidden" style="margin-right:auto;">Delete</button>
+        <button id="btn-cancel-ipm-plan" class="btn-sm">Cancel</button>
+        <button id="btn-confirm-ipm-plan" class="btn-sm primary">Save Entry</button>
       </div>
     </div>
   </div>
@@ -1406,7 +1553,7 @@
         <div>
           <h3 style="margin:0;">Starlight FMS</h3>
           <div class="info-version-row">
-            <span class="info-version-badge">Version 0.5.3-beta</span>
+            <span class="info-version-badge">Version 0.6.0-beta</span>
             <span class="info-beta-badge">BETA</span>
           </div>
         </div>
@@ -1544,6 +1691,7 @@
   <script src="/shared/license-client.js"></script>
   <script src="/shared/app-updates.js"></script>
   <script src="./src/fms-preview.js"></script>
+  <div id="ipm-print-sheet" class="ipm-print-sheet" aria-hidden="true"></div>
   <script src="./fms-shell.js"></script>
 </body>
 </html>
