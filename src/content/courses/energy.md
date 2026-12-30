@@ -41,6 +41,11 @@ lessons:
     summary: "How heat and work change a gas’s energy, four basic processes, and the cycles that run every engine."
     url: /learn/energy/first-law-lesson.html
     topic: Energy
+  - title: Heat Engines
+    part: Thermal Physics
+    summary: "How engines turn heat into work, why none can be perfect, and what entropy tells us."
+    url: /learn/energy/heat-engines-lesson.html
+    topic: Energy
   - title: Nuclear Energy
     part: Energy Sources
     summary: "Fission and fusion, how reactors work, three accidents, and the questions of fuel, waste, and risk."
@@ -52,6 +57,6 @@ Where does your electricity come from, and what does it cost the world to make i
 
 It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
 
-**The course is growing.** Heat, Heat Transfer, Gases, The First Law, and Nuclear Energy are open now. Lessons on engines, efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
+**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, and Nuclear Energy are open now. Lessons on real engines, efficient homes, fossil fuels, solar, wind, and water power, the grid, transportation, and energy trends will be added here.
 
 **What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).
