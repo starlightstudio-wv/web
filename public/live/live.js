@@ -7,7 +7,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      version: "starlight-live-v25",
+      version: "starlight-live-v30",
       accent: "#86198f",
       message: "A new version is ready. Reload when you finish.",
       isBusy: function () {
@@ -71,6 +71,8 @@
     teacherMessage: "",
     teacherSeenAt: 0,
     teacherDropped: false,
+    connFails: 0,
+    isOffline: false,
     lastStateVersion: 0,
     screens: [], // [[screenId, screenKeyB64Url, flags], ...]
     curScreenId: null,
@@ -190,7 +192,7 @@
   }
 
   function draftKey(screenId, askId) {
-    return String(state.sessionId || "") + "|" + String(screenId || "") + "|" + String(askId || "");
+    return String(state.sessionId || "") + "|" + String(state.slot || 1) + "|" + String(screenId || "") + "|" + String(askId || "");
   }
 
   function localAskKey(screenId, askId) {
@@ -198,8 +200,9 @@
   }
 
   async function loadDraftsForSession(sessionId) {
+    state.drafts = {};
     var entries = await idbGetAllEntries(IDB_STORE_DRAFTS);
-    var prefix = String(sessionId) + "|";
+    var prefix = String(sessionId) + "|" + String(state.slot || 1) + "|";
     for (var i = 0; i < entries.length; i++) {
       var k = String(entries[i].key || "");
       if (k.indexOf(prefix) === 0) {
@@ -211,16 +214,55 @@
     }
   }
 
-  async function loadOutboxForSession(sessionId) {
+  async function loadOutboxForSession(sessionId, pruneOther) {
     var entries = await idbGetAllEntries(IDB_STORE_OUTBOX);
     var items = [];
     for (var i = 0; i < entries.length; i++) {
       var v = entries[i].value;
-      if (v && v.sessionId === sessionId) {
+      if (!v) continue;
+      if (v.sessionId === sessionId) {
+        if (state.joinId && v.joinId && v.joinId !== state.joinId) {
+          if (pruneOther) await idbDelete(IDB_STORE_OUTBOX, entries[i].key);
+          continue;
+        }
+        if (state.joinId && !v.joinId) {
+          if (pruneOther) await idbDelete(IDB_STORE_OUTBOX, entries[i].key);
+          continue;
+        }
         items.push(v);
       }
     }
     state.outboxItems = items;
+  }
+
+  function syncKeepAwake() {
+    if (window.StarlightKeepAwake && typeof window.StarlightKeepAwake.setActive === "function") {
+      window.StarlightKeepAwake.setActive(state.view === "waiting" || state.view === "in");
+    }
+  }
+
+  function isBrowserOffline() {
+    return typeof navigator !== "undefined" && navigator.onLine === false;
+  }
+
+  function recordPollOk() {
+    var wasOffline = Boolean(state.isOffline);
+    state.connFails = 0;
+    state.isOffline = false;
+    return wasOffline;
+  }
+
+  function recordPollFail() {
+    state.connFails = Number(state.connFails || 0) + 1;
+    var nextOff = state.connFails >= 2 || isBrowserOffline();
+    var changed = nextOff !== Boolean(state.isOffline);
+    state.isOffline = nextOff;
+    return changed;
+  }
+
+  function scheduleNextPoll(fn) {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    state.pollTimer = setTimeout(fn, POLL_MS);
   }
 
   function stopPolling() {
@@ -445,12 +487,14 @@
 
     var licStatus = window.StarlightLicense ? window.StarlightLicense.getStatus() : {};
     var savedCode = licStatus.code || "";
-    var myTag = await P.computeStudentCodeTag(savedCode, sessionId);
-    if (savedCode && licStatus.role === "student" && myTag !== hello.studentTag) {
-      state.errorMsg = "This session is for a different class.";
-      state.view = "find";
-      render();
-      return false;
+    if (hello.anyLicense !== true && savedCode && licStatus.role === "student") {
+      var myTag = await P.computeStudentCodeTag(savedCode, sessionId);
+      if (myTag !== hello.studentTag) {
+        state.errorMsg = "This session takes only your teacher's Student Code. Ask your teacher for it.";
+        state.view = "find";
+        render();
+        return false;
+      }
     }
 
     if (!hello.joining) {
@@ -498,7 +542,7 @@
       for (var i = 0; i < ids.length; i++) {
         var ok = await verifyHelloAndAdvance(ids[i], { expectedWords: state.pickedWords });
         if (ok) return;
-        if (state.view === "reload" || state.errorMsg === "This session is for a different class.") return;
+        if (state.view === "reload" || state.errorMsg === "This session takes only your teacher's Student Code. Ask your teacher for it.") return;
       }
     } catch (err) {
       var status = err && err.status;
@@ -683,6 +727,7 @@
         return;
       }
       if (resp.ok) {
+        if (recordPollOk()) render();
         if (resp.data.status === "removed" || resp.data.status === "left") {
           stopHeartbeatLoop();
           state.lastCardSecret = null;
@@ -717,7 +762,7 @@
           }
           applyRestoreList(admit.restore);
           await loadDraftsForSession(state.sessionId);
-          await loadOutboxForSession(state.sessionId);
+          await loadOutboxForSession(state.sessionId, true);
           state.view = "in";
           await saveSessionState();
           render();
@@ -727,9 +772,13 @@
           drainHandoffQueue();
           return;
         }
+      } else if (resp.status === 0 || resp.status >= 500) {
+        if (recordPollFail()) render();
       }
-    } catch (_) {}
-    state.pollTimer = setTimeout(pollMe, POLL_MS);
+    } catch (_) {
+      if (recordPollFail()) render();
+    }
+    scheduleNextPoll(pollMe);
   }
 
   function hasUnsubmittedDraftOnScreen(screenId) {
@@ -790,6 +839,7 @@
         return;
       }
       if (resp.ok) {
+        var clearedOffline = recordPollOk();
         var nextTeacherSeen = Number(resp.data.teacherSeenAt || 0);
         if (nextTeacherSeen > 0) {
           state.teacherSeenAt = nextTeacherSeen;
@@ -804,7 +854,7 @@
           pollMe();
           return;
         }
-        var stateChanged = droppedChanged;
+        var stateChanged = droppedChanged || clearedOffline;
         if (resp.data.state && Number(resp.data.version || 0) >= state.lastStateVersion) {
           try {
             var dec = await P.decryptState(state.sessionKey, P.base64ToBytes(resp.data.state));
@@ -867,9 +917,13 @@
           render();
           drainHandoffQueue();
         }
+      } else if (resp.status === 0 || resp.status >= 500) {
+        if (recordPollFail()) render();
       }
-    } catch (_) {}
-    state.pollTimer = setTimeout(pollState, POLL_MS);
+    } catch (_) {
+      if (recordPollFail()) render();
+    }
+    scheduleNextPoll(pollState);
   }
 
   async function flushOutbox(retryMs) {
@@ -895,7 +949,7 @@
     var needRetry = false;
     for (var i = 0; i < state.outboxItems.length; i++) {
       var item = state.outboxItems[i];
-      if (!item || item.sessionId !== state.sessionId) continue;
+      if (!item || item.sessionId !== state.sessionId || (item.joinId && item.joinId !== state.joinId)) continue;
       if (item.failed) { remaining.push(item); continue; }
       var k = localAskKey(item.screenId, item.partId);
       try {
@@ -1030,6 +1084,7 @@
     var outboxItem = {
       id: P.bytesToBase64Url(subBytes),
       sessionId: state.sessionId,
+      joinId: state.joinId,
       screenId: screenId,
       partId: partId,
       anon: anon,
@@ -2050,6 +2105,7 @@
     }
 
     if (state.view === "waiting") {
+      syncKeepAwake();
       root.innerHTML =
         '<div class="live-card">' +
         "<h1>Waiting for your teacher…</h1>" +
@@ -2058,12 +2114,16 @@
       return;
     }
 
+    syncKeepAwake();
     if (state.view === "in") {
       syncPageOverlayBanner();
       if (state.openPage && state.openPage.screenId !== state.selectedScreenId) {
         destroyPageOverlay();
       }
-      var droppedBanner = state.teacherDropped
+      var offlineNow = Boolean(state.isOffline || isBrowserOffline());
+      var droppedBanner = offlineNow
+        ? '<div class="teacher-dropped-banner" role="status">You\'re offline. Your answers will send when you\'re back.</div>'
+        : state.teacherDropped
         ? '<div class="teacher-dropped-banner" role="status">Your teacher\'s connection dropped. Stay on this page.</div>'
         : "";
       var nameNoticeHtml = "";
@@ -2302,16 +2362,103 @@
   }
 
   async function boot() {
-    document.getElementById("btn-live-leave")?.addEventListener("click", function () {
+    function doLeaveNow() {
       stopHeartbeatLoop();
       sendLeaveBestEffort(); // Don't wait: Leave works at once, even with no connection.
       destroyPageOverlay();
       if (S && typeof S.stopReadAloud === "function") S.stopReadAloud();
       resetToFind("");
+    }
+
+    function showLeaveUnsentPrompt(count) {
+      var existing = document.getElementById("leave-unsent-overlay");
+      if (existing) existing.remove();
+      var overlay = document.createElement("div");
+      overlay.id = "leave-unsent-overlay";
+      overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000;";
+      var msg = count === 1
+        ? "1 answer hasn't been sent yet."
+        : (count + " answers haven't been sent yet.");
+      overlay.innerHTML =
+        '<div class="live-card" style="max-width:420px;width:100%;margin:0;">' +
+        "<h1>" + msg + "</h1>" +
+        "<p>You can keep trying to send it, save a file for your teacher, or leave without sending.</p>" +
+        '<div class="btn-stack">' +
+        '<button id="btn-leave-keep-trying" class="big-btn primary" type="button">Keep trying</button>' +
+        '<button id="btn-leave-save-file" class="big-btn" type="button">Save a file for my teacher</button>' +
+        '<button id="btn-leave-anyway" class="big-btn" type="button">Leave without sending</button>' +
+        "</div></div>";
+      document.body.appendChild(overlay);
+      document.getElementById("btn-leave-keep-trying")?.addEventListener("click", function () {
+        overlay.remove();
+        flushOutbox();
+      });
+      document.getElementById("btn-leave-save-file")?.addEventListener("click", function () {
+        downloadUnsentFile();
+      });
+      document.getElementById("btn-leave-anyway")?.addEventListener("click", function () {
+        overlay.remove();
+        doLeaveNow();
+      });
+    }
+
+    document.getElementById("btn-live-leave")?.addEventListener("click", async function () {
+      var myUnsent = state.outboxItems.filter(function (it) { return it && it.joinId === state.joinId; });
+      if (myUnsent.length === 0) {
+        doLeaveNow();
+        return;
+      }
+      var btn = document.getElementById("btn-live-leave");
+      if (btn) btn.disabled = true;
+      try {
+        var deadline = Date.now() + 3000;
+        flushOutbox();
+        while (Date.now() < deadline) {
+          var leftNow = state.outboxItems.filter(function (it) { return it && it.joinId === state.joinId && !it.failed; });
+          if (leftNow.length === 0) break;
+          if (!state.outboxFlushing) flushOutbox();
+          await new Promise(function (resolve) { setTimeout(resolve, 150); });
+        }
+      } catch (_) {}
+      if (btn) btn.disabled = false;
+      var stillUnsent = state.outboxItems.filter(function (it) { return it && it.joinId === state.joinId; });
+      if (stillUnsent.length === 0) {
+        doLeaveNow();
+      } else {
+        showLeaveUnsentPrompt(stillUnsent.length);
+      }
     });
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && state.view === "in") {
-        sendHeartbeat(false);
+      if (document.visibilityState === "hidden") {
+        stopPolling();
+        return;
+      }
+      if (document.visibilityState === "visible") {
+        if (state.view === "in") {
+          sendHeartbeat(false);
+          pollState();
+        } else if (state.view === "waiting" || state.view === "joining") {
+          pollMe();
+        }
+      }
+    });
+    window.addEventListener("online", function () {
+      if (state.isOffline) {
+        state.isOffline = false;
+        state.connFails = 0;
+        render();
+      }
+      if (state.view === "in") {
+        pollState();
+        flushOutbox();
+      } else if (state.view === "waiting" || state.view === "joining") {
+        pollMe();
+      }
+    });
+    window.addEventListener("offline", function () {
+      if (!state.isOffline) {
+        state.isOffline = true;
+        render();
       }
     });
     setupHandinListener();

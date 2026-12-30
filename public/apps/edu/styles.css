@@ -2450,3 +2450,135 @@ table.grades-grid td.att-visitors { background: var(--surface-2); color: var(--t
 }
 .class-card-strip strong { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
 .class-info-right { display: flex; align-items: center; gap: 10px; }
+
+/* Teacher Round 2 (C2, C5, C7) */
+.live-conn-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #f59e0b;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.live-slim-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.live-slim-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.live-slim-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.live-slim-actions button,
+.live-deck-head button,
+.live-scr-row button,
+.live-join-strip-toggle {
+  min-height: 40px;
+}
+.live-join-strip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.live-scr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-scr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.live-scr-row-name {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  min-height: 36px;
+}
+.live-scr-row-name:hover { color: var(--accent); text-decoration: underline; }
+.live-more-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 6px 2px;
+  list-style: none;
+}
+.live-more-details > summary::before { content: "▸ "; }
+.live-more-details[open] > summary::before { content: "▾ "; }
+.live-deck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.proj-join-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent-border, #f0abfc);
+  background: var(--accent-soft, #fdf4ff);
+  color: #0f172a;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.proj-join-strip-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.proj-join-strip-pic svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.live-inline-err {
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-left: 6px;
+}

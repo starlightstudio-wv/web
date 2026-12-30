@@ -9,7 +9,7 @@ This page is for teachers using **Starlight Educator** (Starlight EDU). For code
 ## Before you start
 
 - You need an **Educator Code** to use your own classes. Without one, you can look around a sample class.
-- Your students need your **Student Code** on their devices to join a live session. The easiest way is a [class link](/help/#class-links). To see the code or copy the link, open your class and click **Class settings**.
+- Your students need your **Student Code** on their devices to join a live session, unless [they have their own codes](#students-with-their-own-codes). The easiest way is a [class link](/help/#class-links). To see the code or copy the link, open your class and click **Class settings**.
 - We recommend **Chrome or Edge on a computer** for teachers. There, **Save** updates the class file you opened. Students can use any recent browser on a phone, tablet, Chromebook, or computer.
 
 ## Your class file
@@ -48,7 +48,7 @@ Click **Class settings** in the bar with your class's name.
 
 - **Details:** the class name, the term, and **Manage sections**.
 - **Student access:** your Student Code, **Copy code**, and **Copy student link**. Check **Print the Student Code on class cards**, and each card gets a strip at the bottom with the code and where to unlock. The Student Code has 8 characters and is the same for everyone. The card code has 6 and is different for each student. If you ever replace your Student Code, print new cards.
-- **Joining:** who can join by themselves, and what happens with new code names. See [Who can join](#who-can-join).
+- **Joining:** who can join by themselves, and what happens with new code names. See [Who can join](#who-can-join-by-themselves).
 
 ## Decks
 
@@ -61,22 +61,30 @@ A **deck** is a list of up to 30 screens to show your class. A screen can have t
 - **Ready-made decks** are in the **Library**, under their lessons. **Add to my decks** puts a copy in the open class, and you can change it however you like.
 - **Preview as you build.** A question, text, picture, or lesson opens on its own page, with a preview of what students will see. Click **Save** when you're done.
 - **Questions with parts:** click **+ Part** to ask up to 8 things about the same situation. Each part has its own points and tries.
-- **Random numbers:** a number question can give each student different numbers. Put a number's name in braces, such as {m}, to show it in the question. Educator works out each student's answer from your formula, and all the parts share the same numbers.
+- **Units:** students can type a unit with a number, such as 5 m/s. Put the units you accept in the **Units** box.
+- **More options** has a question's introduction, random numbers, and **Anonymous**.
+- **Random numbers:** a number question can give each student different numbers. Click **Give each student different numbers**. Put a number's name in braces, such as {m}, to show it in the question. Educator works out each student's answer from your formula, and all the parts share the same numbers.
 - **Use an earlier answer:** a formula can use the answer to an earlier number part, such as `partA` or `partB`. Check **Give credit if it's right for their earlier answer**, and one early mistake won't cost a student the later points too.
 - **Text size:** click **Settings** beside a deck to choose standard, large, or extra large text. It changes the student page and the projector. You can rename the deck there, too.
-- **No right answer:** new multiple-choice questions start this way. Students get full points for answering, and nobody is told they're right or wrong. To grade one, mark the correct choice.
+- **Correct answers:** mark the correct choice in a multiple-choice question, or choose **No right answer**. With no right answer, students get full points for answering, and nobody is told they're right or wrong.
 
 ### Anonymous questions
 
-Check **Anonymous** on a question to collect answers without names. Students see "This poll doesn't show your name to your teacher." Educator saves each answer with its section and date, but not a name, a time, or the order answers came in. Anonymous answers can't count toward a student's grade, and we can't look up who sent one. With a very small group, you may still be able to guess.
+Under **More options**, check **Anonymous** to collect answers without names. Students see "This poll doesn't show your name to your teacher." Educator saves each answer with its section and date, but not a name, a time, or the order answers came in. Anonymous answers can't count toward a student's grade, and we can't look up who sent one. With a very small group, you may still be able to guess.
 
 ## Live sessions
 
-1. Open the class, go to **Live**, and start a session. If all sections are showing, Educator asks which one it's for.
+1. Open the class, go to **Live**, choose the section, and click **Start session**.
 2. Put the **Projector** window on your classroom screen.
 3. Students go to **starlightstudio.cc/live**, then scan the QR code or tap the three words on the screen, in order.
-4. They scan their class card, or type their card code or code name. Students with a card code or a code name join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join).
-5. Choose a deck, click **Run deck**, and use **Next** to move through the screens. Joining closes when you show the first screen. Use **Open joining** for a late student.
+4. They scan their class card, or type their card code or code name. Students with a card code or a code name join by themselves, and anyone else waits for you to let them in. You can [change that](#who-can-join-by-themselves).
+5. Choose a deck and click **Run deck**. The first screen shows right away. Use **Next** to move through the rest.
+
+**Joining stays open** until you click **Close joining**, so a late student can always get in. While a screen is up, the projector shows the three words along the bottom.
+
+**Show graph** closes a question's answers and puts the graph on the projector. **Hide graph** brings the question back.
+
+**If the internet drops,** you and your students each see a message, and everything picks up again when it's back. Keep the pages open until then.
 
 **What happens to the other screens when you show one,** with **Next** or with its own **Show** button, depends on the menu beside **Next**:
 
@@ -84,13 +92,21 @@ Check **Anonymous** on a question to collect answers without names. Students see
 - **One at a time.** They're hidden.
 - **Stop answers.** They stay up to look at, but their answers close.
 
-**A session holds up to 60 students at a time,** or as many as your license has seats, if that's fewer.
+**A session holds up to 60 students at a time,** or as many as your license has seats, if that's fewer. If students can use their own codes, it's always 60.
 
 **A student from another section** can join, too. You'll see "Visiting from" and their section. Their work goes in their own section.
 
+**If you chose the wrong section,** change it in the section menu during the session, or afterward in **Grades**, **Attendance**, by clicking the session's date.
+
 **If a student's page closes,** they can go back to starlightstudio.cc/live and join again. The answers they sent are safe.
 
-### Who can join
+### Students with their own codes
+In some courses, each student buys a license instead of using yours. On the **Live** tab, under **Who can join**, choose one:
+- **Students with my Student Code.** Classes start with this.
+- **Anyone with a Starlight code.** Students can use their own codes. You still choose who gets in, and up to 60 students can join, however many seats your license has.
+
+Educator remembers your choice for the class. You can change it during a session, and nobody is removed.
+### Who can join by themselves
 
 Each class card has a QR code and a 6-character **card code**, such as `K7M-4PX`. Scanning the card and typing its card code do the same thing. A **code name** is the one in your roster's **Code Name** column.
 
@@ -116,7 +132,11 @@ A student who joined with a card code can come back with it during the same sess
 
 - **Results** shows each student's work, or one question at a time. Anonymous answers are in their own list.
 - **Compare** shows the same question side by side for different sections or dates. If you changed the question in between, it shows both versions.
+- **Question View** shows how the class did on each question in a deck, with the most missed first.
+- **Guests** are listed below your students in Results. Choose a student's name and click **Give to this student** to move a guest's work.
 - **Grades** has your assignments. An assignment can use a deck's points, a lesson's progress, or scores you type.
+- **Skipped questions count as zero,** but only the ones a student was there to answer.
+- **"1 to score"** beside a grade means an answer is waiting for you. Click **Review one at a time** to score it.
 - A **dash** in Grades means the assignment isn't for that student's section. It doesn't count in their total.
 - To put scores in your school's gradebook, click a column and choose **Copy column**, or use **Export Gradebook CSV**.
 
@@ -137,6 +157,7 @@ Attendance shows which students joined, not proof that they were in the room. It
 - **"This deck file is from an older test version of Educator."** Educator changed how it saves decks and classes during the beta. Files from before the change won't open. For a Library deck, add it again.
 - **"A new version is ready."** Click **Reload** when it suits you, even during class. Educator keeps your class and your session, and students stay joined. Save your class file afterward, as usual.
 - **A class card doesn't work.** Cards printed before December 24, 2026, have a longer card code that no longer works. Print new cards from the **Roster**.
+- **"This session takes only your teacher's Student Code."** The student has a different code. Give them yours, or [let them use their own](#students-with-their-own-codes).
 - **"Update needed."** The student's page is an older copy. Reload it.
 - **Educator says it couldn't save your latest change.** Your browser is out of storage. Save the class to a file right away. Then, on the start page, remove classes you've already saved to files.
 

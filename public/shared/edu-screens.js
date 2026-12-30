@@ -527,33 +527,41 @@
           const statusEl = document.createElement("span");
           statusEl.className = "edu-ask-status";
 
+          let subBtn = null;
           const handle = await pDef.render(part, {
             card,
             partId,
             askId,
             slot,
+            screen: studentScreen,
+            origin,
+            usedSubs,
             screenKey: screenKeyRaw,
             values,
             draft: drafts[partId] || {},
             disabled,
             readOnly,
             statusEl,
+            onOpenPage,
             substitute: substituteFn,
             shrinkPhotoToJpeg,
             envelopeOverhead: DEFAULT_ENVELOPE_OVERHEAD,
             pdfTooLargeMsg: PDF_TOO_LARGE_MSG,
             onDraft: onDraft ? (d) => onDraft(partId, d) : null,
+            onSubmitReadyChange: (ready) => {
+              if (subBtn && !disabled) subBtn.disabled = !ready;
+            },
           });
 
           const footer = document.createElement("div");
           footer.className = "edu-ask-footer";
 
-          if (!readOnly && onSubmit && handle && typeof handle.getSubmitPayload === "function") {
-            const subBtn = document.createElement("button");
+          if (!readOnly && onSubmit && handle && !handle.noSubmit && typeof handle.getSubmitPayload === "function") {
+            subBtn = document.createElement("button");
             subBtn.type = "button";
             subBtn.className = "edu-submit-btn";
             subBtn.textContent = limitReached ? "Submitted" : "Submit";
-            subBtn.disabled = disabled;
+            subBtn.disabled = disabled || Boolean(handle.requireFileForSubmit && typeof handle.hasFile === "function" && !handle.hasFile());
             subBtn.addEventListener("click", () => {
               if (disabled) return;
               const result = handle.getSubmitPayload();
@@ -576,7 +584,8 @@
           }
 
           const statusParts = [];
-          if (submissionStatuses[partId]) statusParts.push(submissionStatuses[partId]);
+          if (handle && handle.handedInLabel) statusParts.push(handle.handedInLabel);
+          else if (submissionStatuses[partId]) statusParts.push(submissionStatuses[partId]);
           if (maxSubs > 1) statusParts.push(Math.min(usedSubs, maxSubs) + " of " + maxSubs + " sent");
           if (submissionFeedback[partId]) statusParts.push(submissionFeedback[partId]);
           statusEl.textContent = statusParts.join(" · ");

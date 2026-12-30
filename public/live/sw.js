@@ -1,4 +1,4 @@
-const CACHE_NAME = "starlight-live-v25";
+const CACHE_NAME = "starlight-live-v30";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const SHELL_ASSETS = [
   "/shared/edu-blocks.js",
   "/shared/edu-screens.js",
   "/shared/qr-scan.js",
+  "/shared/keep-awake.js",
   "./icons/icon.svg",
   "./icons/favicon-16x16.png",
   "./icons/favicon-32x32.png",

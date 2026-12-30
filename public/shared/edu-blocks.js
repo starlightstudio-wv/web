@@ -288,6 +288,134 @@
     return Math.round(num * f) / f;
   }
 
+  const SUPERSCRIPT_MAP = {
+    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
+    "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+    "⁻": "-", "⁺": "+"
+  };
+
+  function normalizeSuperscripts(s) {
+    return String(s || "").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g, (ch) => SUPERSCRIPT_MAP[ch] || ch);
+  }
+
+  function normalizeUnitKey(u) {
+    return normalizeSuperscripts(String(u || "").trim())
+      .replace(/\^/g, "")
+      .replace(/[·•*-]/g, "*")
+      .replace(/\s*([/*])\s*/g, "$1")
+      .replace(/\s+/g, " ");
+  }
+
+  function parseNumberAnswer(text, units) {
+    const raw = String(text == null ? "" : text).trim();
+    if (!raw) return { ok: false, error: "Please type a valid number." };
+    // Reject hex/binary/octal literals such as 0x10.
+    if (/^[+\u2212-]?0[xXbBoO]/.test(raw)) {
+      return { ok: false, error: "Please type a valid number." };
+    }
+    const normalized = raw.replace(/\u2212/g, "-");
+    // Match leading number with optional thousands commas, e-notation, or x/× 10^n notation.
+    const numMatch = normalized.match(
+      /^([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|[+-]?\.\d+)(?:(?:[eE][+-]?\d+)|(?:\s*[xX×*]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)))?/
+    );
+    if (!numMatch) return { ok: false, error: "Please type a valid number." };
+    const numToken = numMatch[0];
+    const rest = normalized.slice(numToken.length).trim();
+    // Reject comma-as-decimal like "1,5" or trailing malformed comma groups.
+    if (/^,\d/.test(rest)) {
+      return { ok: false, error: "Please type a valid number." };
+    }
+    const jsNumStr = numToken.replace(/,/g, "");
+    const sciMatch = jsNumStr.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*[xX×*]\s*10(?:\^?([+-]?\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+))$/);
+    let num;
+    if (sciMatch) {
+      const mant = Number(sciMatch[1]);
+      const expStr = sciMatch[2] !== undefined ? sciMatch[2] : normalizeSuperscripts(sciMatch[3]);
+      const exp = Number(expStr);
+      if (!Number.isFinite(mant) || !Number.isFinite(exp)) {
+        return { ok: false, error: "Please type a valid number." };
+      }
+      num = mant * Math.pow(10, exp);
+    } else {
+      num = Number(jsNumStr);
+    }
+    if (!Number.isFinite(num)) return { ok: false, error: "Please type a valid number." };
+    if (!rest) {
+      return { ok: true, value: num, unit: null, rawUnit: "" };
+    }
+    const allowed = Array.isArray(units) ? units.map((u) => String(u || "").trim()).filter(Boolean) : [];
+    const normRest = normalizeUnitKey(rest);
+    let matched = null;
+    for (let i = 0; i < allowed.length; i++) {
+      if (normalizeUnitKey(allowed[i]) === normRest) {
+        matched = allowed[i];
+        break;
+      }
+    }
+    if (matched !== null) {
+      return { ok: true, value: num, unit: matched, rawUnit: rest };
+    }
+    return {
+      ok: false,
+      value: num,
+      unit: null,
+      rawUnit: rest,
+      error: allowed.length > 1
+        ? "Type just the number, and choose a unit from the menu."
+        : (allowed.length === 1 ? "Type just the number. The unit is already there." : "Type just the number."),
+    };
+  }
+
+  function cutNearWordBoundary(text, maxLen) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    const limit = maxLen || 40;
+    if (clean.length <= limit) return clean;
+    const slice = clean.slice(0, limit);
+    const lastSpace = slice.lastIndexOf(" ");
+    const cut = lastSpace >= 12 ? slice.slice(0, lastSpace) : slice;
+    return cut.replace(/[,;:–—\-]+$/, "").trim() + "…";
+  }
+
+  function extractFirstTextFromShowList(list) {
+    const arr = Array.isArray(list) ? list : [];
+    for (let i = 0; i < arr.length; i++) {
+      const b = arr[i];
+      if (b && b.type === "text" && typeof b.text === "string" && b.text.trim()) {
+        return b.text.trim();
+      }
+    }
+    return "";
+  }
+
+  function screenLabel(deckScreen, index) {
+    const fallback = "Screen " + ((Number.isInteger(index) ? index : 0) + 1);
+    if (!deckScreen || typeof deckScreen !== "object") return fallback;
+    const title = typeof deckScreen.title === "string" ? deckScreen.title.trim() : "";
+    if (title) return title;
+    const blocks = Array.isArray(deckScreen.blocks) ? deckScreen.blocks : [];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!b || b.type !== "ask") continue;
+      const parts = Array.isArray(b.parts) ? b.parts : [];
+      for (let j = 0; j < parts.length; j++) {
+        const t = extractFirstTextFromShowList(parts[j] && parts[j].prompt);
+        if (t) return cutNearWordBoundary(t, 40);
+      }
+      const introText = extractFirstTextFromShowList(b.intro);
+      if (introText) return cutNearWordBoundary(introText, 40);
+    }
+    const textBlock = extractFirstTextFromShowList(blocks);
+    if (textBlock) return cutNearWordBoundary(textBlock, 40);
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b && b.type === "page" && typeof b.title === "string" && b.title.trim()) {
+        return cutNearWordBoundary(b.title.trim(), 40);
+      }
+    }
+    return fallback;
+  }
+
   function decimalsOfStep(step) {
     const str = String(step);
     const eIdx = str.search(/[eE]/);
@@ -985,17 +1113,29 @@
         }
         ctx.card.appendChild(row);
 
+        let userPickedUnit = Boolean(draft.unit && units.indexOf(draft.unit) !== -1);
+        if (unitEl) {
+          unitEl.addEventListener("change", () => { userPickedUnit = true; });
+        }
         return {
           getSubmitPayload() {
             const raw = String((currentAnswer && currentAnswer.value) || "").trim();
-            const num = Number(raw);
-            if (raw === "" || !Number.isFinite(num)) {
-              return { error: "Please type a valid number." };
+            const parsed = parseNumberAnswer(raw, units);
+            if (!parsed.ok) {
+              return { error: parsed.error || "Please type a valid number." };
+            }
+            let chosenUnit = (currentAnswer && currentAnswer.unit) || "";
+            if (parsed.unit && units.length > 1) {
+              if (userPickedUnit && chosenUnit && chosenUnit !== parsed.unit) {
+                return { error: "You typed " + parsed.rawUnit + ", but chose " + chosenUnit + ". Which one?" };
+              }
+              chosenUnit = parsed.unit;
+              if (unitEl) unitEl.value = parsed.unit;
             }
             return {
               payload: {
-                value: num,
-                unit: (currentAnswer && currentAnswer.unit) || "",
+                value: parsed.value,
+                unit: chosenUnit,
                 values: ctx.values || {},
               },
             };
@@ -1226,13 +1366,22 @@
         if (typeof src.lessonTitle === "string" && src.lessonTitle.trim()) {
           out.lessonTitle = src.lessonTitle.trim().slice(0, LIMITS.maxLessonTitleChars);
         }
+        if (typeof src.lessonPath === "string" && src.lessonPath.trim()) {
+          out.lessonPath = src.lessonPath.trim();
+        }
         return out;
       },
       buildPayload(ans, opts, helpers) {
         const out = this.toStudent(ans, opts);
-        if (out.lesson && helpers && typeof helpers.libraryTitleFor === "function") {
-          const title = helpers.libraryTitleFor(out.lesson);
-          if (title) out.lessonTitle = String(title).trim().slice(0, LIMITS.maxLessonTitleChars);
+        if (out.lesson && helpers) {
+          if (typeof helpers.libraryTitleFor === "function") {
+            const title = helpers.libraryTitleFor(out.lesson);
+            if (title) out.lessonTitle = String(title).trim().slice(0, LIMITS.maxLessonTitleChars);
+          }
+          if (typeof helpers.libraryPathFor === "function") {
+            const p = helpers.libraryPathFor(out.lesson);
+            if (p) out.lessonPath = String(p).trim();
+          }
         }
         return out;
       },
@@ -1341,10 +1490,12 @@
               bytes: shrunk.bytes,
             };
             showAttachPreview(attachState.value);
+            if (ctx && typeof ctx.onSubmitReadyChange === "function") ctx.onSubmitReadyChange(true);
             if (statusEl) statusEl.textContent = "Ready to send.";
           } catch (err) {
             attachState.value = null;
             showAttachPreview(null);
+            if (ctx && typeof ctx.onSubmitReadyChange === "function") ctx.onSubmitReadyChange(false);
             if (statusEl) statusEl.textContent = err && err.message ? err.message : "Could not read that photo.";
           }
         };
@@ -1383,13 +1534,28 @@
               bytes,
             };
             showAttachPreview(attachState.value);
+            if (ctx && typeof ctx.onSubmitReadyChange === "function") ctx.onSubmitReadyChange(true);
             if (statusEl) statusEl.textContent = "Ready to send.";
           } catch {
             attachState.value = null;
             showAttachPreview(null);
+            if (ctx && typeof ctx.onSubmitReadyChange === "function") ctx.onSubmitReadyChange(false);
             if (statusEl) statusEl.textContent = "Could not read that PDF.";
           }
         };
+
+        const lessonOnly = acceptList.length === 1 && acceptList[0] === "receipt";
+        const lessonPath = typeof spec.lessonPath === "string" ? spec.lessonPath.trim() : "";
+        const origin = (ctx && ctx.origin) || (typeof location !== "undefined" ? location.origin : "https://starlightstudio.cc");
+        const sameScreenHasLesson = Boolean(
+          lessonPath && ctx && ctx.screen && Array.isArray(ctx.screen.blocks) &&
+          ctx.screen.blocks.some((b) => b && b.type === "page" && String(b.path || "").trim() === lessonPath)
+        );
+        const canOpenLesson = Boolean(
+          acceptList.indexOf("receipt") !== -1 && spec.lesson && lessonPath && !sameScreenHasLesson &&
+          EduProtocol && EduProtocol.isAllowedPagePath(lessonPath, origin) && ctx && typeof ctx.onOpenPage === "function" && !ctx.readOnly
+        );
+        const hasFiles = acceptList.indexOf("photo") !== -1 || acceptList.indexOf("pdf") !== -1;
 
         if (acceptList.indexOf("receipt") !== -1) {
           const rNote = document.createElement("p");
@@ -1402,6 +1568,16 @@
           rNote.appendChild(btnName);
           rNote.appendChild(document.createTextNode("."));
           attachWrap.appendChild(rNote);
+          if (canOpenLesson) {
+            const openBtn = document.createElement("button");
+            openBtn.type = "button";
+            openBtn.className = "edu-open-page-btn";
+            openBtn.textContent = "Open lesson";
+            openBtn.addEventListener("click", () => {
+              ctx.onOpenPage({ type: "page", path: lessonPath, title: rawTitle || "Lesson", tab: "" });
+            });
+            btnRow.appendChild(openBtn);
+          }
         }
 
         if (acceptList.indexOf("photo") !== -1) {
@@ -1471,6 +1647,10 @@
         ctx.card.appendChild(attachWrap);
 
         return {
+          noSubmit: lessonOnly,
+          requireFileForSubmit: hasFiles,
+          hasFile() { return Boolean(attachState.value && attachState.value.bytes); },
+          handedInLabel: lessonOnly && Number(ctx.usedSubs || 0) > 0 ? "Handed in ✓" : "",
           getSubmitPayload() {
             const att = attachState.value;
             if (!att || !att.bytes) return { error: "Please choose a file first." };
@@ -1479,6 +1659,7 @@
           afterSubmit() {
             attachState.value = null;
             showAttachPreview(null);
+            if (ctx && typeof ctx.onSubmitReadyChange === "function") ctx.onSubmitReadyChange(false);
           },
         };
       },
@@ -1929,6 +2110,8 @@
     isJpegHeader,
     isPdfHeader,
     decimalsOfStep,
+    parseNumberAnswer,
+    screenLabel,
     cleanNumbers,
     cleanShowList,
     cleanAskBlock,

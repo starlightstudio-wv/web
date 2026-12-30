@@ -231,6 +231,39 @@
       margin-bottom: 8px;
       font-family: 'Manrope', var(--font);
     }
+    .proj-join-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--accent-soft);
+      border-radius: 12px;
+      font-size: clamp(15px, 1.6vw, 20px);
+      font-weight: 600;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .proj-join-strip-word {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      font-weight: 700;
+    }
+    .proj-join-strip-pic svg {
+      display: block;
+      width: 22px;
+      height: 22px;
+    }
+    .proj-shell.has-join-strip .proj-screen,
+    .proj-shell.has-join-strip .proj-graph {
+      max-height: 66vh;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -262,6 +295,8 @@
       <section id="proj-screen" class="proj-screen hidden"></section>
       <section id="proj-graph" class="proj-graph hidden"></section>
     </main>
+
+    <div id="proj-join-strip" class="proj-join-strip hidden" role="status"></div>
   </div>
 
   <script src="/shared/edu-protocol.js"></script>
@@ -269,6 +304,7 @@
   <script src="/shared/edu-math.js"></script>
   <script src="/shared/edu-blocks.js"></script>
   <script src="/shared/edu-screens.js"></script>
+  <script src="/shared/keep-awake.js"></script>
   <script>
     (function () {
       "use strict";
@@ -306,6 +342,33 @@
         var msgEl = document.getElementById("proj-msg");
 
         var mode = msg.mode || "idle";
+        if (window.StarlightKeepAwake && typeof window.StarlightKeepAwake.setActive === "function") {
+          window.StarlightKeepAwake.setActive(mode !== "idle");
+        }
+        var shellEl = document.querySelector(".proj-shell");
+        var stripEl = document.getElementById("proj-join-strip");
+        var strip = (mode === "screen" || mode === "graph") && msg.joinStrip && Array.isArray(msg.joinStrip.words) && msg.joinStrip.words.length === 3 ? msg.joinStrip : null;
+        if (stripEl) {
+          if (strip) {
+            var spP = window.StarlightEduProtocol;
+            var spPics = window.StarlightWordPictures || {};
+            var addr = strip.address ? String(strip.address) : "starlightstudio.cc/live";
+            var wordsHtml = strip.words.map(function (w) {
+              var grp = (spP && spP.wordGroup(w)) || { color: "#fff", textColor: "#0f172a" };
+              return "<span class=\"proj-join-strip-word\" style=\"background:" + esc(grp.color) + ";color:" + esc(grp.textColor) + ";\">" +
+                (spPics[w] ? "<span class=\"proj-join-strip-pic\" aria-hidden=\"true\">" + spPics[w] + "</span>" : "") +
+                esc(w) + "</span>";
+            }).join(" · ");
+            stripEl.innerHTML = "<span>Join: <strong>" + esc(addr) + "</strong> ·</span>" + wordsHtml;
+            stripEl.classList.remove("hidden");
+            if (shellEl) shellEl.classList.add("has-join-strip");
+          } else {
+            stripEl.innerHTML = "";
+            stripEl.classList.add("hidden");
+            if (shellEl) shellEl.classList.remove("has-join-strip");
+          }
+          if (mode === "screen") setTimeout(fitScreen, 0);
+        }
         idleEl.classList.toggle("hidden", mode !== "idle");
         joinEl.classList.toggle("hidden", mode !== "join");
         screenEl.classList.toggle("hidden", mode !== "screen");
