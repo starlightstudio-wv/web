@@ -4,7 +4,7 @@ title: Privacy and terms
 summary: What we collect (very little), and the terms for using our lessons, games, and apps.
 ---
 
-*Last updated: December 21, 2026*
+*Last updated: December 29, 2026*
 
 Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonprofit in the Eastern Panhandle of West Virginia. In this page, "we" means Starlight Studio. Questions about anything here go to **[support@starlightstudio.cc](mailto:support@starlightstudio.cc)**.
 
@@ -32,6 +32,8 @@ Starlight Studio is a program of the Groff Family Foundation, a 501(c)(3) nonpro
 | A scrambled form of your internet (IP) address, and of email addresses that ask for our emails | Our license server and class relay server | To block people who try to guess codes, send too many emails, or hold too many licenses in unfinished checkouts | Usually no more than a day; up to 3 days for a checkout left unfinished |
 | Emails we send you (codes, confirm links, notices, and billing links) | Sent through Resend, our email delivery service; a copy is kept on our license server | To deliver them | Our copy is deleted after 30 days |
 | Emails you send us | Our email provider (Microsoft 365) | To answer you | As long as needed to help you |
+
+We back up our license server every day and keep each backup for 7 days, so deleted records can stay in our backups for up to 7 more days. Starlight Live class sessions are never backed up.
 
 A browser ID is a random string of letters and numbers made the first time an app runs in that browser. It isn't tied to your name, and it isn't a fingerprint of your device.
 
