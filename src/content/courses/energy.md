@@ -26,6 +26,11 @@ lessons:
     summary: "Circuits, Ohm's law, and electric power, and how the wires, breakers, and safety devices in a home work."
     url: /learn/electricity-lesson.html
     topic: Electricity
+  - title: Light and Photons
+    part: Before You Start
+    summary: "Light as a wave and as photons: the spectrum, sunlight, why hot things glow, and how LEDs make their colors."
+    url: /learn/light-photons-lesson.html
+    topic: Light and Color
   - title: Heat
     part: Thermal Physics
     summary: "Temperature, internal energy, and heat, and why ice stays at 0 °C while it melts."
