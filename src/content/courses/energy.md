@@ -21,6 +21,11 @@ lessons:
     part: Before You Start
     summary: "Alpha, beta, and gamma decay, and half-life."
     url: /learn/radioactivity-lesson.html
+  - title: Electricity
+    part: Before You Start
+    summary: "Circuits, Ohm's law, and electric power, and how the wires, breakers, and safety devices in a home work."
+    url: /learn/electricity-lesson.html
+    topic: Electricity
   - title: Heat
     part: Thermal Physics
     summary: "Temperature, internal energy, and heat, and why ice stays at 0 °C while it melts."
