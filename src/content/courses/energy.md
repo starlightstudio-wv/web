@@ -71,12 +71,17 @@ lessons:
     summary: "Fission and fusion, how reactors work, three accidents, and the questions of fuel, waste, and risk."
     url: /learn/energy/nuclear-energy-lesson.html
     topic: Energy
+  - title: Solar Power
+    part: Energy Sources
+    summary: "How a solar cell turns light into electricity, what sets its best efficiency, and how to size a rooftop system."
+    url: /learn/energy/solar-power-lesson.html
+    topic: Energy
 ---
 
 Where does your electricity come from, and what does it cost the world to make it? This course follows energy from the physics of heat, through engines and power plants, to the sources we use and the choices we face.
 
 It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
 
-**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, Energy-Efficient Homes, Energy by the Numbers, Fuels from Life, and Nuclear Energy are open now. Lessons on solar, wind, and water power, the grid, transportation, and energy trends will be added here.
+**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, Energy-Efficient Homes, Energy by the Numbers, Fuels from Life, Nuclear Energy, and Solar Power are open now. Lessons on wind and water power, the grid, transportation, and energy trends will be added here.
 
 **What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).
