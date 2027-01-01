@@ -86,12 +86,17 @@ lessons:
     summary: "How power grids match supply to demand every second, and how storage helps solar and wind keep the lights on."
     url: /learn/energy/grid-lesson.html
     topic: Energy
+  - title: Transportation
+    part: Putting It Together
+    summary: "Where a car's energy goes, how gasoline, batteries, and hydrogen compare, and why planes are the hardest to change."
+    url: /learn/energy/transportation-lesson.html
+    topic: Energy
 ---
 
 Where does your electricity come from, and what does it cost the world to make it? This course follows energy from the physics of heat, through engines and power plants, to the sources we use and the choices we face.
 
 It is written for college students, and it uses algebra, not calculus. The **Before You Start** lessons cover the physics that the course builds on.
 
-**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, Energy-Efficient Homes, Energy by the Numbers, Fuels from Life, Nuclear Energy, Solar Power, Wind, Water, and Earth, and The Grid are open now. Lessons on transportation and energy trends will be added here.
+**The course is growing.** Heat, Heat Transfer, Gases, The First Law, Heat Engines, Real Engines, Energy-Efficient Homes, Energy by the Numbers, Fuels from Life, Nuclear Energy, Solar Power, Wind, Water, and Earth, The Grid, and Transportation are open now. A lesson on energy trends will be added here.
 
 **What's free:** the reading and the first simulation in every lesson. A license code unlocks the later simulations and questions, the labs, and the quizzes. You can [try it all free for 14 days](/unlock/?trial).
