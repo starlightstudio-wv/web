@@ -33,6 +33,15 @@ Educator works in one place at a time, so two copies can't change the same class
 
 These browsers don't let a website change a file on your device. **Save** downloads a new, complete copy of the class instead. The newest file is the one to keep, and it may have a number added to its name, such as `biology (1).slclass`.
 
+## Your students
+
+On the **Roster** tab, **Import CSV** reads a class list file, and **Paste List** takes names you've copied, one on each line.
+
+- **Your school's own list works.** Educator knows common column names, and it turns "Abara, Chidi" into Chidi Abara. If it can't tell which column is which, it asks you. **Change columns** lets you fix its choices.
+- **Check the preview before you add anyone.** Uncheck any row you don't want. Students who are already in the class are marked and left out.
+- **Columns it doesn't need aren't kept,** such as Grade or Email. The preview lists them.
+- **Print Class Cards** makes a card for each student to join live sessions.
+
 ## Sections
 
 If you teach the same course more than once, put every section in one class. They share decks and assignments, so you set those up once.
@@ -57,7 +66,8 @@ A **deck** is a list of up to 30 screens to show your class. A screen can have t
 - **Make a deck:** in **Decks**, click **New deck**, then **+ Screen** for each screen. **Edit** opens a screen, where **+ Show Block** and **+ Ask Block** add what's on it. The deck's name at the top takes you back.
 - **Copy from another screen**, in both of those menus, reuses something from any deck in the class.
 - **Removed something by mistake?** Click **Undo**. It's there until you change the deck again.
-- **Decks are saved in your class file.** To use a deck in another class, open the **⋯** menu and choose **Export**. Then open the other class and choose **Import**.
+- **Decks are saved in your class file.** To use them in another class, open that class, go to **Decks**, and click **Copy from another class…**. You can also copy them while you make a class, under **Copy decks from**. Only decks are copied, never students, answers, or grades. If you don't see a class, open its file once in this browser, and then come back.
+- **To share a deck with another teacher,** open the **⋯** menu and choose **Export**. They choose **Import**.
 - **Ready-made decks** are in the **Library**, under their lessons. **Add to my decks** puts a copy in the open class, and you can change it however you like.
 - **Preview as you build.** A question, text, picture, or lesson opens on its own page, with a preview of what students will see. Click **Save** when you're done.
 - **Questions with parts:** click **+ Part** to ask up to 8 things about the same situation. Each part has its own points and tries.
@@ -100,12 +110,23 @@ Under **More options**, check **Anonymous** to collect answers without names. St
 
 **If a student's page closes,** they can go back to starlightstudio.cc/live and join again. The answers they sent are safe.
 
+### When class ends
+
+After you click **End session**, a summary shows at the top of the **Live** tab, with who came, who was absent, and each deck you ran.
+
+- **Make assignment** starts an assignment from the deck, already filled in.
+- **Score 9 answers** (or however many are waiting) opens them for you to score.
+- **Name the guests** takes you to Results, where you can give their work to the right students.
+- **Done** closes the summary. Everything on it is also in Attendance, Results, and Grades.
+
 ### Students with their own codes
+
 In some courses, each student buys a license instead of using yours. On the **Live** tab, under **Who can join**, choose one:
 - **Students with my Student Code.** Classes start with this.
 - **Anyone with a Starlight code.** Students can use their own codes. You still choose who gets in, and up to 60 students can join, however many seats your license has.
 
 Educator remembers your choice for the class. You can change it during a session, and nobody is removed.
+
 ### Who can join by themselves
 
 Each class card has a QR code and a 6-character **card code**, such as `K7M-4PX`. Scanning the card and typing its card code do the same thing. A **code name** is the one in your roster's **Code Name** column.
@@ -139,6 +160,21 @@ A student who joined with a card code can come back with it during the same sess
 - **"1 to score"** beside a grade means an answer is waiting for you. Click **Review one at a time** to score it.
 - A **dash** in Grades means the assignment isn't for that student's section. It doesn't count in their total.
 - To put scores in your school's gradebook, click a column and choose **Copy column**, or use **Export Gradebook CSV**.
+
+### A report for one student
+
+Click **Print report** beside a student on the **Roster** tab, or in **Student View** in Results. Choose what to include: scores, attendance, work, and your comments. Comments are left out unless you check them.
+
+The report never includes anonymous answers, other students' names, card codes, code names, or Gradebook IDs. It has no total or average, because your school's gradebook decides those.
+
+### Work under the wrong name
+
+If a student joined as someone else, you can move the work. In **Results**, click **Student View**, choose the student and the activity, and click **Move to another student…**. Educator shows what will change before you click **Move work**.
+
+- **Nothing is deleted.** If the other student already answered a question, both answers stay where they are.
+- **Attendance can move too,** and the box for it starts checked.
+- **During a session,** end it first. To fix the name right away, click **Remove** beside the wrong name, and have the student join again.
+- **To undo it,** move the work back.
 
 ### Attendance
 

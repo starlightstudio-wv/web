@@ -7,7 +7,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      version: "starlight-live-v30",
+      version: "starlight-live-v32",
       accent: "#86198f",
       message: "A new version is ready. Reload when you finish.",
       isBusy: function () {

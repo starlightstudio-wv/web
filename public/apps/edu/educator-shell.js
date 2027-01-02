@@ -10,7 +10,7 @@
 
   if (window.StarlightUpdates && typeof window.StarlightUpdates.start === "function") {
     window.StarlightUpdates.start({
-      version: "starlight-educator-v39",
+      version: "starlight-educator-v41",
       accent: "#86198f",
       message: "A new version is ready. Save your class, then reload.",
       canReload: function () {
@@ -328,6 +328,93 @@
     applyClassesLockUI();
   }
 
+  var shellDialogStack = [];
+  function dialogFocusables(container) {
+    return Array.prototype.slice.call(container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) {
+      return el.offsetParent !== null && !el.closest("[hidden]");
+    });
+  }
+  function openShellDialog(modal, opts) {
+    if (!modal) return;
+    opts = opts || {};
+    var opener = opts.opener || document.activeElement;
+    modal.classList.add("open");
+    var rec = { modal: modal, opener: opener, onClose: opts.onClose || null };
+    shellDialogStack = shellDialogStack.filter(function (r) { return r.modal !== modal; });
+    shellDialogStack.push(rec);
+    var card = modal.querySelector('[role="dialog"]') || modal;
+    setTimeout(function () {
+      if (!modal.classList.contains("open")) return;
+      if (opts.focusEl && typeof opts.focusEl.focus === "function") {
+        opts.focusEl.focus();
+        return;
+      }
+      var firstInput = card.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])');
+      if (firstInput) { firstInput.focus(); return; }
+      var primary = card.querySelector('.modal-actions .primary:not([disabled])');
+      if (primary) { primary.focus(); return; }
+      var f = dialogFocusables(card);
+      if (f.length) f[0].focus();
+    }, 0);
+  }
+  function closeShellDialog(modal) {
+    if (!modal) return;
+    modal.classList.remove("open");
+    var rec = null;
+    for (var i = shellDialogStack.length - 1; i >= 0; i--) {
+      if (shellDialogStack[i].modal === modal) {
+        rec = shellDialogStack.splice(i, 1)[0];
+        break;
+      }
+    }
+    if (rec && rec.opener && typeof rec.opener.focus === "function" && rec.opener.isConnected) {
+      try { rec.opener.focus(); } catch (_) {}
+    }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!shellDialogStack.length) return;
+    var top = shellDialogStack[shellDialogStack.length - 1];
+    if (!top || !top.modal.classList.contains("open")) return;
+    var card = top.modal.querySelector('[role="dialog"]') || top.modal;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (top.onClose) top.onClose();
+      else closeShellDialog(top.modal);
+      return;
+    }
+    if (e.key === "Tab") {
+      var items = dialogFocusables(card);
+      if (!items.length) return;
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !card.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (document.activeElement === last || !card.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    if (e.key === "Enter" && !e.isComposing) {
+      var t = e.target;
+      if (t && t.tagName === "INPUT" && t.type !== "checkbox" && t.type !== "radio" && t.type !== "button" && card.contains(t)) {
+        var mainBtn = card.querySelector('.modal-actions .primary:not([disabled])');
+        if (mainBtn && !mainBtn.classList.contains("danger")) {
+          e.preventDefault();
+          mainBtn.click();
+        }
+      }
+    }
+  }, true);
+
   function setupUnlockModal() {
     var modal = document.getElementById("unlock-modal");
     var input = document.getElementById("unlock-code-input");
@@ -337,13 +424,12 @@
       window.StarlightLicense.attachCodeFormatter(input, { mode: "educator" });
     }
 
+    var closeModal = function () { closeShellDialog(modal); };
     var openModal = function () {
       errEl.textContent = "";
       input.value = "";
-      modal.classList.add("open");
-      setTimeout(function () { input.focus(); }, 50);
+      openShellDialog(modal, { focusEl: input, onClose: closeModal });
     };
-    var closeModal = function () { modal.classList.remove("open"); };
 
     document.getElementById("btn-open-unlock-modal")?.addEventListener("click", openModal);
     document.getElementById("btn-cancel-unlock")?.addEventListener("click", closeModal);
@@ -406,7 +492,7 @@
     var subscribeUrl = cfg.subscribeUrl || "/support/#subscribe";
     var fullDeviceId = info.deviceId || (window.StarlightLicense?.getDeviceId ? window.StarlightLicense.getDeviceId() : "");
     var shortDeviceId = fullDeviceId ? fullDeviceId.slice(-8) : "unknown";
-    var deviceHtml = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This browser: <code>dev_…' + shortDeviceId + '</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:11px;">Copy</button></div>';
+    var deviceHtml = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;"><span>This browser: <code>dev_…' + shortDeviceId + '</code></span><button type="button" id="btn-copy-device-id" class="btn-sm" style="padding:2px 7px;font-size:12.5px;">Copy</button></div>';
 
     var supportLink = document.getElementById("link-support-page");
     if (supportLink && cfg.supportUrl) supportLink.href = cfg.supportUrl;
@@ -434,9 +520,9 @@
         ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);">' +
           '<div style="font-weight:600;margin-bottom:4px;">Class link</div>' +
           (classLink
-            ? '<div id="info-class-link-text" style="font-family:var(--mono);font-size:12px;word-break:break-all;margin-bottom:6px;">' + classLink + '</div>' +
+            ? '<div id="info-class-link-text" style="font-family:var(--mono);font-size:12.5px;word-break:break-all;margin-bottom:6px;">' + classLink + '</div>' +
               '<button type="button" id="btn-info-copy-class-link" class="btn-sm">Copy class link</button>'
-            : '<div style="font-size:12px;opacity:0.85;">Go online to get your class link.</div>') +
+            : '<div style="font-size:12.5px;opacity:0.85;">Go online to get your class link.</div>') +
           "</div>"
         : "";
       box.innerHTML =
@@ -517,11 +603,11 @@
 
   function setupInfoModal(openUnlockModal) {
     var modal = document.getElementById("info-modal");
+    var close = function () { closeShellDialog(modal); };
     var open = function () {
       renderInfoModal(openUnlockModal);
-      modal?.classList.add("open");
+      openShellDialog(modal, { onClose: close });
     };
-    var close = function () { modal?.classList.remove("open"); };
     document.getElementById("btn-app-info")?.addEventListener("click", open);
     document.getElementById("btn-close-info-modal")?.addEventListener("click", close);
     document.getElementById("btn-done-info-modal")?.addEventListener("click", close);
@@ -536,7 +622,7 @@
     var modal = document.getElementById("install-modal");
     if (!modal || !url || /StarlightDesktop\//.test(ua)) return;
     document.querySelectorAll(".install-only").forEach(function (el) { el.classList.remove("hidden"); });
-    var close = function () { modal.classList.remove("open"); };
+    var close = function () { closeShellDialog(modal); };
     document.getElementById("btn-install-app")?.addEventListener("click", function () {
       document.getElementById("install-body").innerHTML =
         "<p>Starlight EDU gets its own window and works like Chrome. After it opens, unlock it with your Educator Code.</p>" +
@@ -545,7 +631,7 @@
           ? "your Mac blocks it, because we don't pay Apple to check it. Open <strong>System Settings</strong>, choose <strong>Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong>."
           : "Windows may say it protected your PC, because we don't pay to have the app signed. Click <strong>More info</strong>, and then click <strong>Run anyway</strong>.") +
         " A school computer may not allow this.</p>";
-      modal.classList.add("open");
+      openShellDialog(modal, { onClose: close });
     });
     document.getElementById("btn-close-install")?.addEventListener("click", close);
     modal.addEventListener("click", function (e) { if (e.target === modal) close(); });

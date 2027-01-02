@@ -1,9 +1,8 @@
-const CACHE_NAME = "starlight-live-v30";
+const CACHE_NAME = "starlight-live-v32";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
-  "./manifest.json",
   "./live.js",
   "/shared/license-client.js",
   "/shared/app-updates.js",
